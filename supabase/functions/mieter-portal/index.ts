@@ -737,7 +737,7 @@ async function namensschildBestellen(req: Request, b: any) {
   await sb.from("tenants").update({ namensschild: name, namensschild_at: t.namensschild_at || jetzt, namensschild_bestellt_at: jetzt }).eq("id", t.id);
   return json({ ok: true, name, an: hersteller });
 }
-// WG: ein Schild pro Wohnung mit allen Namen ("V. Nachname / ..."), Lieferung an die WG, Rechnung an D&T
+// WG: ein Schild pro Wohnung mit allen Namen ("V. Nachname / ..."); Liefer- und Rechnungsadresse: gewählter Untermieter oder D&T
 async function namensschildWgBestellen(req: Request, b: any) {
   if (!(await istAdminOderServer(req))) return fehler("Nicht berechtigt", 403);
   const { data: apt } = await sb.from("apartments").select("id, adresse, plz, ort, refnr, stockwerk, vermietungsart, type, namensschild_bestellt_at").eq("id", String(b.apt_id || "")).maybeSingle();
@@ -749,9 +749,19 @@ async function namensschildWgBestellen(req: Request, b: any) {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(an)) return fehler("Bitte die E-Mail des Schilderherstellers angeben.");
   const ortZ = [apt.plz, apt.ort].filter(Boolean).join(" ");
   const wo = `${apt.adresse}, ${ortZ}${apt.stockwerk ? `, ${apt.stockwerk}` : ""}`;
+  // Liefer- und Rechnungsadresse: ein Untermieter dieser WG (Standard) oder D&T ("dt")
+  let liefer = `D&T Homes\n${apt.adresse}\n${ortZ}`, rechnung = "D&T Partners GmbH\nVia Campeun 40\n7403 Rhäzüns";
+  const adressat = String(b.adressat || "dt");
+  if (adressat !== "dt") {
+    const { data: t0 } = await sb.from("tenants").select(MIETER_FELDER).eq("id", adressat).maybeSingle();
+    const ta = t0 ? await ladeApt(await mitRaum(t0)) : null;
+    if (!t0 || ta?.id !== apt.id) return fehler("Der gewählte Mieter wohnt nicht in dieser WG.");
+    const wer = `${t0.vorname || ""} ${t0.nachname || ""}`.trim();
+    liefer = rechnung = `${wer}\n${apt.adresse}\n${ortZ}`;
+  }
   const v = {
     betreff: `Namensschilder ${apt.adresse}`,
-    text: `Guten Tag\n\nWir bräuchten neue Namensschilder für Briefkasten und Klingel:\n\nLiegenschaft: ${wo}\nGravur: ${name}\n\nLieferadresse:\nD&T Homes\n${apt.adresse}\n${ortZ}\n\nRechnungsadresse:\nD&T Partners GmbH\nVia Campeun 40\n7403 Rhäzüns\n\nVielen Dank!\n\nFreundliche Grüsse\n\nDaan Theijse\n\nD&T Homes\nwww.dthomes.ch`,
+    text: `Guten Tag\n\nWir bräuchten neue Namensschilder für Briefkasten und Klingel:\n\nLiegenschaft: ${wo}\nGravur: ${name}\n\nLieferadresse:\n${liefer}\n\nRechnungsadresse:\n${rechnung}\n\nVielen Dank!\n\nFreundliche Grüsse\n\nDaan Theijse\n\nD&T Homes\nwww.dthomes.ch`,
   };
   if (b.vorschau) return json({ an, betreff: v.betreff, text: v.text });
   const betreff = String(b.betreff || v.betreff).trim().slice(0, 200);

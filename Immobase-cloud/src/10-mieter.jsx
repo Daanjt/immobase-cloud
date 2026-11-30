@@ -21,13 +21,14 @@ function WgNamensschild({a, ms, vorschlag}){
   const [info, setInfo] = useState(null); // {namensschild, namensschild_bestellt_at}
   const [name, setName] = useState(vorschlag);
   const [an, setAn] = useState(/^Josefstrasse\s+20[02]\b/i.test(a.adresse||"") ? "info@schluessel-mezza.ch" : "");
+  const [adressat, setAdressat] = useState(ms[0] ? String(ms[0].id) : "dt");
   const [vs, setVs] = useState(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const d = (x)=>x?new Date(x).toLocaleDateString("de-CH"):"";
   useEffect(()=>{ supabase.from("apartments").select("namensschild, namensschild_bestellt_at").eq("id", a.id).maybeSingle().then(({data})=>setInfo(data||{})); }, [a.id]);
   async function rufe(extra){
-    const res = await fetch(`${SUPABASE_URL}/functions/v1/mieter-portal`, { method:"POST", headers:{ "Content-Type":"application/json", "apikey":SUPABASE_ANON_KEY, "Authorization":`Bearer ${((await supabase.auth.getSession()).data.session||{}).access_token||""}` }, body: JSON.stringify({ aktion:"namensschild_wg_bestellen", apt_id:a.id, name:name.trim(), an:an.trim(), ...extra }) });
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/mieter-portal`, { method:"POST", headers:{ "Content-Type":"application/json", "apikey":SUPABASE_ANON_KEY, "Authorization":`Bearer ${((await supabase.auth.getSession()).data.session||{}).access_token||""}` }, body: JSON.stringify({ aktion:"namensschild_wg_bestellen", apt_id:a.id, name:name.trim(), an:an.trim(), adressat, ...extra }) });
     const j = await res.json().catch(()=>({})); if(!res.ok) throw new Error(j.error||`Fehler ${res.status}`); return j;
   }
   async function vorschau(){ setBusy(true); setMsg(""); try{ setVs(await rufe({vorschau:true})); }catch(e){ setMsg(e.message); } setBusy(false); }
@@ -48,6 +49,11 @@ function WgNamensschild({a, ms, vorschlag}){
         {(!bestellt || veraltet) && <>
           <label className="fl">Gravur (alle Bewohner)</label>
           <input className="fi" value={name} maxLength={160} onChange={e=>setName(e.target.value)} placeholder="z.B. A. Muster / B. Beispiel"/>
+          <label className="fl" style={{marginTop:8,display:"block"}}>Liefer- und Rechnungsadresse</label>
+          <select className="fi" value={adressat} onChange={e=>{setAdressat(e.target.value); setVs(null);}}>
+            {ms.map(t=><option key={t.id} value={String(t.id)}>{`${t.vorname||""} ${t.nachname||""}`.trim()} (Untermieter)</option>)}
+            <option value="dt">D&amp;T Homes (Rechnung an D&amp;T Partners GmbH)</option>
+          </select>
           <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"flex-end",marginTop:8}}>
             <div style={{flex:"1 1 220px"}}><label className="fl">Schilderhersteller (E-Mail)</label><input className="fi" value={an} onChange={e=>setAn(e.target.value)} placeholder="bestellung@hersteller.ch"/></div>
             <button className="btn btn-p btn-sm" style={{width:"auto"}} disabled={busy||name.trim().length<2||!an.trim()} onClick={vorschau}>{busy&&!vs?"Lädt…":"✓ Go: Vorschau"}</button>
