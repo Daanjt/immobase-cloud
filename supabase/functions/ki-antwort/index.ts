@@ -49,7 +49,7 @@ async function mieterDaten(sb: any, t: any): Promise<string> {
   const c = vt && vt[0];
   const dz = (x: any) => x ? fd(new Date(x)) : "";
   const vertragZeile = !c ? "" : c.status === "signiert"
-    ? `Mietvertrag: vollständig unterschrieben (Mieter am ${dz(c.signed_at)}, von uns gegengezeichnet am ${dz(c.countersigned_at)}). Der unterschriebene Vertrag wurde ihm per E-Mail zugeschickt; er findet ihn auch im Mieterportal unter Dokumente.`
+    ? `Mietvertrag: vollständig unterschrieben (Mieter am ${dz(c.signed_at)}, von uns gegengezeichnet am ${dz(c.countersigned_at)}). Der unterschriebene Vertrag wurde ihm per E-Mail zugeschickt.`
     : c.status === "mieter_signiert" ? `Mietvertrag: von ihm am ${dz(c.signed_at)} unterschrieben, unsere Gegenzeichnung folgt in Kürze; danach erhält er den unterschriebenen Vertrag per E-Mail.`
     : `Mietvertrag: am ${dz(c.sent_at || c.created_at)} per E-Mail zum digitalen Unterschreiben verschickt, noch nicht unterschrieben (Link in der E-Mail).`;
   const offen = (pay || []).filter((p: any) => new Date(p.jahr, p.monat - 1, 1) <= h);
