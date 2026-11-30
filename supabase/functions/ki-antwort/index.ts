@@ -39,11 +39,12 @@ const MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "A
 const chfF = (n: any) => `CHF ${Number(n || 0).toLocaleString("de-CH", { minimumFractionDigits: 0, maximumFractionDigits: 2 }).replace(/[’\u2019]/g, "'")}`;
 // Eigene Daten des Mieters (nur seine eigenen, nie die von anderen)
 async function mieterDaten(sb: any, t: any): Promise<string> {
-  const [{ data: pay }, { data: kue }, { data: hp }, { data: vt }] = await Promise.all([
+  const [{ data: pay }, { data: kue }, { data: hp }, { data: vt }, { data: ein }] = await Promise.all([
     sb.from("payments").select("jahr, monat, betrag_soll, betrag_ist, status, mahnung_1_sent_at").eq("tenant_id", t.id).eq("status", "offen").order("jahr").order("monat").limit(12),
     sb.from("kuendigungen").select("art, datum, status, created_at").eq("tenant_id", t.id).order("created_at", { ascending: false }).limit(1),
     sb.from("handover_protocols").select("type, status, deadline, token").eq("tenant_id", t.id).in("status", ["sent", "in_progress"]).limit(3),
     sb.from("contracts").select("contract_type, status, sent_at, signed_at, countersigned_at, created_at").or(`tenant_id.eq.${t.id}${t.email ? `,mieter_email.ilike.${String(t.email).replace(/[,()]/g, "")}` : ""}`).neq("contract_type", "parkplatz").not("status", "in", "(zurueckgezogen,storniert,abgelaufen)").order("created_at", { ascending: false }).limit(1),
+    sb.from("handover_protocols").select("created_at, status").eq("tenant_id", t.id).eq("type", "einzug").neq("status", "cancelled").order("created_at").limit(1),
   ]);
   const h = new Date();
   const c = vt && vt[0];
@@ -55,6 +56,8 @@ async function mieterDaten(sb: any, t: any): Promise<string> {
   const offen = (pay || []).filter((p: any) => new Date(p.jahr, p.monat - 1, 1) <= h);
   const z: string[] = [];
   if (vertragZeile) z.push(vertragZeile);
+  // Einzugsinfos und Übernahmeprotokoll gehen erst raus, wenn die erste Zahlung eingegangen ist
+  if (ein && ein[0]) z.push(`Einzug freigegeben: Die Einzugsinfos (Zugang, Schlüssel) und das Übernahmeprotokoll wurden ihm am ${dz(ein[0].created_at)} geschickt. Das machen wir erst, wenn die erste Zahlung vor dem Einzug (erste Miete, Kaution bzw. Möblierung) eingegangen ist. Fragt er, ob seine Zahlung vor dem Einzug angekommen ist oder ob er einziehen kann: ja, die Zahlung ist bei uns eingegangen und er kann einziehen. Sag nie, dass die Zahlung noch nicht bestätigt sei.`);
   z.push(`Eigene Mietdaten: Einzug ${t.einzug || "-"}${t.auszug ? `, Mietende ${t.auszug}` : ", unbefristet bzw. kein Auszug erfasst"}${t.mietzins ? `, Miete ${chfF(t.mietzins)} pro Monat` : ""}${t.strom ? ` plus Strom ${chfF(t.strom)}` : ""}.`);
   if (t.kaution_betrag) z.push(`Kaution: ${chfF(t.kaution_betrag)}${t.kaution_art ? ` (${t.kaution_art})` : ""}, ${t.kaution_eingegangen_am ? `eingegangen am ${fd(pd(t.kaution_eingegangen_am) || new Date(t.kaution_eingegangen_am))}` : "Eingang im System nicht vermerkt (das Feld wird nicht immer gepflegt: sag dem Mieter NICHT, dass die Kaution fehlt, sondern dass wir es prüfen, und setze \"eskalieren\": true)"}.`);
   z.push(offen.length ? `Offene Mietzahlungen laut unserer Buchhaltung: ${offen.map((p: any) => `${MONATE[p.monat - 1]} ${p.jahr} (${chfF(p.betrag_soll - (p.betrag_ist || 0))} offen${p.mahnung_1_sent_at ? ", gemahnt" : ""})`).join(", ")}. Zahlungen der letzten Tage sind evtl. noch nicht verbucht.` : "Offene Mietzahlungen: keine.");
