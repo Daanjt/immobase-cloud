@@ -63,6 +63,8 @@ export function normTelefon(t: string | null | undefined): string | null {
   if (!s) return null;
   if (s.startsWith("00")) s = "+" + s.slice(2);
   if (!s.startsWith("+")) { if (s.startsWith("0")) s = "+41" + s.slice(1); else return null; }
+  // Nationale Null nach der Landesvorwahl entfernen (z.B. "+49 0179..." -> "+49179...", "+41 079..." -> "+4179...")
+  s = s.replace(/^\+(41|49|43|33|31|32|44)0(?=\d)/, "+$1");
   const ziffern = s.slice(1);
   if (!/^\d{8,15}$/.test(ziffern)) return null;
   return s;
