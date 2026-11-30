@@ -3,6 +3,7 @@
 //    1. Erinnerung 3 Tage nach Versand, 2. (letzte) Erinnerung 7 Tage nach Versand.
 //    contracts.erinnerung_aus = true schaltet die Erinnerungen fuer einen Vertrag ab.
 // 2) Parkplatz-Schluesselprotokolle, die versendet aber nicht bestaetigt sind: nach 3 und 7 Tagen.
+// 3) Danach automatischer Abschluss (frühestens 14 Tage nach Versand, 7 Tage nach der letzten Erinnerung).
 // Uebernahme-/Abgabeprotokolle erinnert bereits process-handover-deadlines.
 // Body {"dry":true} zeigt nur, wer eine Mail bekaeme.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -98,6 +99,18 @@ Deno.serve(async (req) => {
     if (!upd?.length) continue;
     try { await mail(email, m.betreff, m.text, en); res.push({ art: "schluessel", id: p.id, nr: nr + 1, ok: true }); }
     catch (e) { await sb.from("parkplaetze").update({ schluessel_erinnert_count: nr }).eq("id", p.id); res.push({ art: "schluessel", id: p.id, error: String(e).slice(0, 200) }); }
+  }
+  // 3) Parkplatz-Schluesselprotokolle automatisch abschliessen (wie das Uebergabeprotokoll):
+  //    nach allen Erinnerungen, fruehestens 14 Tage nach Versand und 7 Tage nach der letzten Erinnerung.
+  //    Ohne Schluesselnummer, aber hinterlegt, dass der Mieter die Schluessel hat.
+  const { data: zu } = await sb.from("parkplaetze").select("id, schluessel_gesendet_am, schluessel_erinnert_at")
+    .not("schluessel_gesendet_am", "is", null).is("schluessel_bestaetigt_am", null).gte("schluessel_erinnert_count", STUFEN.length).limit(200);
+  for (const p of zu || []) {
+    const ab = Math.max(Date.parse(p.schluessel_gesendet_am) + 14 * TAG, p.schluessel_erinnert_at ? Date.parse(p.schluessel_erinnert_at) + 7 * TAG : 0);
+    if (isNaN(ab) || jetzt < ab) continue;
+    if (dry) { res.push({ art: "schluessel_auto", id: p.id }); continue; }
+    const { error } = await sb.from("parkplaetze").update({ schluessel_bestaetigt_am: new Date().toISOString(), schluessel_unterschrift: "automatisch (Frist abgelaufen)" }).eq("id", p.id).is("schluessel_bestaetigt_am", null);
+    res.push({ art: "schluessel_auto", id: p.id, ok: !error });
   }
   return json({ dry: !!dry, anzahl: res.length, res });
 });

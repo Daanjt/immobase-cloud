@@ -538,7 +538,9 @@ function ParkVertragModal({pp, apts, tenants, rooms, vertraege, onClose, onChang
           <div style={{fontWeight:600,marginBottom:6}}>🔑 Übergabeprotokoll Schlüssel</div>
           {pp.schluessel_bestaetigt_am ? (
             <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",justifyContent:"space-between"}}>
-              <span>{(pp.schluessel_nrs||[]).length}× (Nr. {(pp.schluessel_nrs||[]).join(", ")}) · vom Mieter bestätigt am {new Date(pp.schluessel_bestaetigt_am).toLocaleDateString("de-CH")}</span>
+              {String(pp.schluessel_unterschrift||"").startsWith("automatisch")
+                ? <span>{parseInt(pp.schluessel_anzahl)>0?`${pp.schluessel_anzahl}× Schlüssel`:"Schlüssel"} übergeben · automatisch abgeschlossen am {new Date(pp.schluessel_bestaetigt_am).toLocaleDateString("de-CH")} (Mieter hat nicht bestätigt, keine Nummer erfasst)</span>
+                : <span>{(pp.schluessel_nrs||[]).length}× (Nr. {(pp.schluessel_nrs||[]).join(", ")}) · vom Mieter bestätigt am {new Date(pp.schluessel_bestaetigt_am).toLocaleDateString("de-CH")}</span>}
               {pp.schluessel_pdf_path && <button className="btn btn-g btn-sm" style={{width:"auto"}} onClick={async()=>{ const w=window.open("about:blank","_blank"); const {data,error}=await supabase.storage.from("documents").createSignedUrl(pp.schluessel_pdf_path,600); if(error||!data){ if(w) w.close(); toast("PDF konnte nicht geöffnet werden","error"); return; } if(w) w.location.href=data.signedUrl; else window.location.href=data.signedUrl; }}>📄 Protokoll</button>}
             </div>
           ) : !(parseInt(pp.schluessel_anzahl)>0) ? (
