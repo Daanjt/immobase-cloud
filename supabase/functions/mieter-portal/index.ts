@@ -29,7 +29,52 @@ const CORS = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-portal-sitzung",
 };
 const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
-const fehler = (m: string, s = 400) => json({ error: m }, s);
+// Fehlermeldungen zusaetzlich auf Englisch mitgeben (Portal zeigt error_en, wenn Englisch eingestellt ist)
+const FEHLER_EN: Record<string, string> = {
+  "Dieser Link ist ungültig oder nicht mehr aktiv.": "This link is invalid or no longer active.",
+  "Für dich ist keine E-Mail-Adresse hinterlegt. Bitte melde dich bei uns.": "We have no email address on file for you. Please contact us.",
+  "Zu viele Codes angefordert. Bitte versuche es in einer Stunde nochmals.": "Too many codes requested. Please try again in an hour.",
+  "Der Code ist abgelaufen. Bitte fordere einen neuen an.": "The code has expired. Please request a new one.",
+  "Zu viele Versuche. Bitte fordere einen neuen Code an.": "Too many attempts. Please request a new code.",
+  "Auf diesem Gerät ist keine Face ID eingerichtet.": "Face ID is not set up on this device.",
+  "Face ID nicht erkannt. Bitte melde dich mit Code an.": "Face ID not recognised. Please sign in with a code.",
+  "Die Anfrage ist abgelaufen. Bitte nochmals versuchen.": "The request has expired. Please try again.",
+  "Face ID konnte nicht bestätigt werden.": "Face ID could not be confirmed.",
+  "Link ungültig.": "Invalid link.",
+  "Ungültiger Link.": "Invalid link.",
+  "Bitte ein PDF oder Foto (JPG, PNG, HEIC) hochladen.": "Please upload a PDF or photo (JPG, PNG, HEIC).",
+  "Bitte kurz beschreiben, was kaputt ist.": "Please briefly describe what is broken.",
+  "Bitte beschreibe den Schaden genauer.": "Please describe the damage in more detail.",
+  "Bitte nur Fotos hochladen (JPG, PNG, HEIC).": "Please upload photos only (JPG, PNG, HEIC).",
+  "Eine Kündigung ist für dich nicht mehr möglich. Du kannst aber einen Nachmieter vorschlagen.": "Termination is no longer possible for you. You can, however, propose a successor tenant.",
+  "Bitte wähle einen gültigen Termin.": "Please choose a valid date.",
+  "Bitte bestätige die Kündigung.": "Please confirm the termination.",
+  "Du hast bereits gekündigt. Bei Fragen melde dich bitte bei uns.": "You have already given notice. If you have any questions, please contact us.",
+  "Bitte den Namen angeben.": "Please enter the name.",
+  "Bitte eine gültige E-Mail-Adresse angeben.": "Please enter a valid email address.",
+  "Du hast heute schon mehrere Nachmieter vorgeschlagen. Bitte versuche es morgen wieder.": "You have already proposed several successors today. Please try again tomorrow.",
+  "Bitte ein gültiges Datum wählen.": "Please choose a valid date.",
+  "Das Namensschild ist nur bei ganzen Wohnungen möglich.": "The name sign is only available for entire apartments.",
+  "Bitte gib den Namen für das Namensschild ein.": "Please enter the name for the name sign.",
+  "Bitte einen gültigen Namen (2 bis 60 Zeichen) angeben.": "Please enter a valid name (2 to 60 characters).",
+  "Bitte zuerst die Anzahl Schlüssel beim Parkplatz eintragen.": "Please first enter the number of keys for the parking space.",
+  "Die Schlüssel wurden bereits bestätigt.": "The keys have already been confirmed.",
+  "Bitte bei jedem Schlüssel die Nummer eintragen.": "Please enter the number for each key.",
+  "Bitte unterschreiben.": "Please sign.",
+  "Bitte melde dich neu an.": "Please sign in again.",
+  "Es ist ein Fehler aufgetreten. Bitte versuche es nochmals.": "An error occurred. Please try again.",
+  "Das Protokoll kann gerade nicht gestartet werden. Bitte melde dich bei uns.": "The protocol cannot be started right now. Please contact us.",
+};
+function fehlerEn(m: string): string | undefined {
+  if (FEHLER_EN[m]) return FEHLER_EN[m];
+  const a = m.match(/^Dein Zugang zum Mieterportal ist am (.+?) abgelaufen \(3 Monate nach dem Auszug\)\./);
+  if (a) return `Your access to the tenant portal expired on ${a[1]} (3 months after moving out). If you have any questions, contact us at info@dthomes.ch.`;
+  const b = m.match(/^Du kannst das Protokoll ab deinem Einzug \((.+?)\) starten\.$/);
+  if (b) return `You can start the protocol from your move-in date (${b[1]}).`;
+  if (m.includes(" / ")) return m.split(" / ").slice(1).join(" / ");
+  return undefined;
+}
+const fehler = (m: string, s = 400) => json({ error: m, error_en: fehlerEn(m) }, s);
 
 const TAG = 86400000;
 const SITZUNG_TAGE = 90;

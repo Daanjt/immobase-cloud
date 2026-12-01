@@ -155,8 +155,9 @@ function useIstHandy() {
   }, []);
   return m;
 }
-function VertragVorschauModal({ vorschau, email, busy, progress, onClose, onConfirm, bestaetigenText }) {
+function VertragVorschauModal({ vorschau, email, busy, progress, onClose, onConfirm, bestaetigenText, whatsappTelefon }) {
   const [idx, setIdx] = useState(0);
+  const [mitWa, setMitWa] = useState(true);
   const handy = useIstHandy();
   const docs = React.useMemo(() => {
     if (!vorschau) return [];
@@ -206,9 +207,14 @@ function VertragVorschauModal({ vorschau, email, busy, progress, onClose, onConf
             : <iframe key={cur.url} src={cur.url} title={cur.name} style={{flex:1,width:"100%",minHeight:300,border:"1px solid #d8d0c0",borderRadius:6,background:"#fff"}}/>)}
         </div>
         {busy && progress && <div style={{padding:"6px 16px",fontSize:11.5,color:"#6e6a62",flexShrink:0}}>⏳ {progress}</div>}
-        <div style={{padding:handy?"10px 12px calc(10px + env(safe-area-inset-bottom))":"12px 20px",borderTop:"1px solid #e8e3d8",display:"flex",flexDirection:handy?"column-reverse":"row",justifyContent:"flex-end",gap:8,flexShrink:0,background:"#fefcf7"}}>
+        {whatsappTelefon !== undefined && <div style={{padding:handy?"8px 14px 0":"10px 20px 0",borderTop:"1px solid #e8e3d8",flexShrink:0,background:"#fefcf7",fontSize:12.5,color:"#4a4439"}}>
+          {whatsappTelefon
+            ? <label style={{display:"flex",alignItems:"center",gap:8,cursor:"pointer"}}><input type="checkbox" checked={mitWa} disabled={busy} onChange={e=>setMitWa(e.target.checked)}/>Zusätzlich per WhatsApp senden (an {whatsappTelefon}, von der D&T-Nummer)</label>
+            : <span style={{color:"#8a8174"}}>WhatsApp nicht möglich: beim Mieter ist keine Telefonnummer erfasst. Es geht nur die E-Mail raus.</span>}
+        </div>}
+        <div style={{padding:handy?"10px 12px calc(10px + env(safe-area-inset-bottom))":"12px 20px",borderTop:whatsappTelefon !== undefined?"none":"1px solid #e8e3d8",display:"flex",flexDirection:handy?"column-reverse":"row",justifyContent:"flex-end",gap:8,flexShrink:0,background:"#fefcf7"}}>
           <button onClick={()=>!busy&&onClose()} disabled={busy} style={{fontSize:handy?14:12.5,padding:handy?"12px 16px":"9px 16px",background:"#f0ebe1",color:"#4a4439",border:"1px solid #d8d0c0",borderRadius:6,cursor:busy?"wait":"pointer"}}>Zurück zum Bearbeiten</button>
-          <button onClick={onConfirm} disabled={busy} style={{fontSize:handy?14.5:12.5,padding:handy?"14px 18px":"9px 18px",background:"#3a5230",color:"#fefcf7",border:"1px solid #2f4527",borderRadius:6,cursor:busy?"wait":"pointer",fontWeight:600}}>{busy?"Wird gesendet…":(handy?"✓ Bestätigen und senden":(bestaetigenText||"✓ Bestätigen und Vertrag digital senden"))}</button>
+          <button onClick={()=>onConfirm(whatsappTelefon !== undefined ? { whatsapp: !!whatsappTelefon && mitWa } : undefined)} disabled={busy} style={{fontSize:handy?14.5:12.5,padding:handy?"14px 18px":"9px 18px",background:"#3a5230",color:"#fefcf7",border:"1px solid #2f4527",borderRadius:6,cursor:busy?"wait":"pointer",fontWeight:600}}>{busy?"Wird gesendet…":(handy?"✓ Bestätigen und senden":(bestaetigenText||"✓ Bestätigen und Vertrag digital senden"))}</button>
         </div>
       </div>
     </div>
@@ -431,11 +437,13 @@ async function sendSingleDocForSigning(person, html, opts) {
   const emailRes = await fetch(`${SUPABASE_URL}/functions/v1/send-contract-email`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": `Bearer ${((await supabase.auth.getSession()).data.session||{}).access_token||SUPABASE_ANON_KEY}` },
-    body: JSON.stringify({ contractId: contractRow.id }),
+    body: JSON.stringify({ contractId: contractRow.id, ...(opts.whatsapp === false ? { whatsapp: false } : {}) }),
   });
+  let waStatus = null;
   if (!emailRes.ok) { console.error("Email-Versand fehlgeschlagen:", await emailRes.text()); }
+  else { try { const j = await emailRes.json(); waStatus = j && j.whatsapp ? j.whatsapp.status : null; } catch (e) {} }
   progress("Fertig!", 1.0);
-  return { contractId: contractRow.id, token, signUrl: `https://mieter.dthomes.ch/${token}`, emailSent: emailRes.ok };
+  return { contractId: contractRow.id, token, signUrl: `https://mieter.dthomes.ch/${token}`, emailSent: emailRes.ok, waStatus };
 }
 
 // ─── Gegenzeichnung: Button + Vorschau-Modal (wiederverwendbar) ─────────

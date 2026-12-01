@@ -92,7 +92,7 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   if (!(await istAdminOderServer(req))) return json({ error: "Nicht berechtigt" }, 403);
   try {
-    const { contractId } = await req.json();
+    const { contractId, whatsapp: mitWhatsapp } = await req.json();
     if (!contractId) return json({ error: "Missing contractId" }, 400);
     const contracts = await rest(`contracts?id=eq.${encodeURIComponent(contractId)}&select=*`);
     if (!contracts.length) return json({ error: "Contract not found" }, 404);
@@ -197,7 +197,8 @@ Deno.serve(async (req: Request) => {
     const resendData = await resendRes.json();
     // zusaetzlich per WhatsApp (falls YCloud eingerichtet und Nummer vorhanden)
     let whatsapp: any = null;
-    try {
+    if (mitWhatsapp === false) whatsapp = { status: "nicht_gewuenscht" };
+    else try {
       const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
       const tel = await telefonVon(sb, { tenant_id: c.tenant_id, bewerber_id: c.bewerber_id, fallback: c.contract_data?.bewerber?.phone || c.contract_data?.mieter_telefon || null });
       whatsapp = await waSenden(sb, { art: "vertrag", ref: `${c.id}:${c.token}`, telefon: tel, en, params: [String(c.mieter_vorname || "").trim().split(/\s+/)[0] || T("zusammen", "there"), signUrl] });

@@ -465,7 +465,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
     } catch(e){ alert("Vorschau fehlgeschlagen: " + (e.message||e)); }
     finally { setNachBusy(false); setNachProgress(null); }
   }
-  async function sendNachtrag(pre){
+  async function sendNachtrag(pre, wahl){
     if(!nd) return;
     const t = nd._tenant;
     if(!nd.mietende){ alert("Bitte das neue Enddatum (verlängert bis) angeben."); return; }
@@ -479,7 +479,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
       const vFull = cdata ? { ...cdata.v, einzug: nd.mietbeginn || cdata.v.einzug, auszug: nd.mietende, mietende: nd.mietende } : null;
       const res = await sendSingleDocForSigning(t, html, {
         docName:"Verlängerung", docType:"verlaengerung", contractType:"verlaengerung",
-        aptId: nd.aptId, roomId: nd.roomId, tenantId: t.id, vertrag: vFull, preBlob: pre && pre.blob,
+        aptId: nd.aptId, roomId: nd.roomId, tenantId: t.id, vertrag: vFull, preBlob: pre && pre.blob, whatsapp: !(wahl && wahl.whatsapp === false),
         onProgress:(msg,p)=>setNachProgress({msg,p}),
       });
       setNachResult({ok:true, ...res}); setVorschauN(null);
@@ -1390,6 +1390,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
                 {nachResult.ok ? (<>
                   <div style={{fontWeight:700,color:"#3d4f2f",marginBottom:6}}>✓ Verlängerung verschickt</div>
                   <div>Der Mieter hat eine E-Mail zum Unterschreiben erhalten{nachResult.emailSent?"":" (E-Mail-Status unklar, bitte prüfen)"}.</div>
+                  {nachResult.waStatus && nachResult.waStatus!=="nicht_gewuenscht" && <div>WhatsApp: {({gesendet:"zusätzlich per WhatsApp gesendet", accepted:"zusätzlich per WhatsApp gesendet", keine_nummer:"nicht gesendet, keine gültige Nummer", testmodus:"nicht gesendet (Testmodus)", aus:"nicht eingerichtet", schon_gesendet:"wurde schon gesendet", fehler:"Fehler beim Senden"})[nachResult.waStatus]||nachResult.waStatus}</div>}
                   <div style={{marginTop:6,fontSize:11.5,color:"var(--muted)"}}>Signatur-Link: {nachResult.signUrl}</div>
                 </>) : (<>
                   <div style={{fontWeight:700,color:"var(--error)",marginBottom:6}}>Fehler</div>
@@ -1465,7 +1466,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
         </div>
         );
       })()}
-      {vorschauN && nd && <VertragVorschauModal vorschau={vorschauN} email={nd._tenant.email} busy={nachBusy} progress={nachProgress && nachProgress.msg} bestaetigenText="✓ Bestätigen und Verlängerung senden" onClose={()=>setVorschauN(null)} onConfirm={()=>sendNachtrag(vorschauN)}/>}
+      {vorschauN && nd && <VertragVorschauModal vorschau={vorschauN} email={nd._tenant.email} busy={nachBusy} progress={nachProgress && nachProgress.msg} bestaetigenText="✓ Bestätigen und Verlängerung senden" whatsappTelefon={nd._tenant.phone||""} onClose={()=>setVorschauN(null)} onConfirm={(w)=>sendNachtrag(vorschauN, w)}/>}
       {tvModal && tvData && (() => { const t = tvData._tenant; return (
         <div className="ov" onClick={e=>e.target===e.currentTarget&&setTvModal(false)}>
           <div className="modal" style={{width:600}}>

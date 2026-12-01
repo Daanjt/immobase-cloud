@@ -142,14 +142,14 @@ ${en?`<div class="box">This English version is a translation for your understand
   <div class="sig-block">
     <div class="role">${T("Mieter*in","Tenant")}</div>
     <div class="name">${E(d.name)}</div>
-    <div class="sig-row"><span class="lbl">Ort, Datum:</span><span class="line"></span></div>
-    <div class="sig-row"><span class="lbl">Unterschrift:</span><span class="line"></span></div>
+    <div class="sig-row"><span class="lbl">${T("Ort, Datum:","Place, date:")}</span><span class="line"></span></div>
+    <div class="sig-row"><span class="lbl">${T("Unterschrift:","Signature:")}</span><span class="line"></span></div>
   </div>
   <div class="sig-block">
     <div class="role">${T("Vermieterin","Landlord")}</div>
     <div class="name">D&amp;T Partners GmbH</div>
-    <div class="sig-row"><span class="lbl">Ort, Datum:</span><span class="line"></span></div>
-    <div class="sig-row"><span class="lbl">Unterschrift:</span><span class="line"></span></div>
+    <div class="sig-row"><span class="lbl">${T("Ort, Datum:","Place, date:")}</span><span class="line"></span></div>
+    <div class="sig-row"><span class="lbl">${T("Unterschrift:","Signature:")}</span><span class="line"></span></div>
   </div>
 </div>
 </body></html>`;
