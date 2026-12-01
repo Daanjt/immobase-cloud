@@ -40,6 +40,19 @@ const ZH_RING = new Set([
 ]);
 const inRegion = (zip) => { const z = Number(zip); if (!z) return false; if (z >= 8000 && z <= 8099) return true; if (z >= 3000 && z <= 3018) return true; /* Bern Stadt inkl. Innenstadt/Altstadt 3011 */ return ZH_RING.has(z); };
 
+const BEFRIST_RX = /(^|[^a-zäöüA-ZÄÖÜ])(befrist|befr\.|zwischennutzung|zwischenmiete|temporär|temporaer|temporary\b|fixed[- ]term|limited (period|time|term|lease))/i;
+function textBefristet(r) {
+  for (const f of [r.description_title, r.pitch_title, r.public_title, r.description]) {
+    const t = String(f || "").replace(/[*_#]+/g, "");
+    const m = BEFRIST_RX.exec(t);
+    if (!m) continue;
+    const vor = t.slice(Math.max(0, m.index - 12), m.index + m[1].length).toLowerCase();
+    if (/(nicht|keine?|ohne|not|no)\s*$/.test(vor)) continue;
+    return true;
+  }
+  return false;
+}
+
 async function ff(offset, limit = PAGE) {
   const r = await fetch(`${FLATFOX}?limit=${limit}&offset=${offset}`,
     { headers: { "User-Agent": "Mozilla/5.0 (DTHomes ImmoBase MarktRadar)" } });
@@ -87,7 +100,8 @@ Deno.serve(async (req) => {
       const agency = r.agency && r.agency.name ? r.agency.name : null;
       if (!agency) continue;                  // nur Verwaltung / professionell
       if (blockTerms.some((t) => agency.toLowerCase().includes(t))) continue;  // Ausschlussliste
-      const befristet = !!r.is_temporary;
+      // Viele Inserate sind auf Flatfox als unbefristet markiert, nennen die Befristung aber im Text
+      const befristet = !!r.is_temporary || textBefristet(r);
       if (!befristet) {
         const rooms = Number(r.number_of_rooms);
         const price = Number(r.rent_gross);
