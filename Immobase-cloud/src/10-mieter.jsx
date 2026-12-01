@@ -417,6 +417,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
   const [vorschauN, setVorschauN] = useState(null);
   const [nachProgress, setNachProgress] = useState(null);
   const [nachResult, setNachResult] = useState(null);
+  const [verlAnfrage, setVerlAnfrage] = useState(null); // {busy, status, fehler} WhatsApp-Anfrage, ob verlaengert werden soll
   function openNachtrag(t){
     const data = buildContractDataForTenant(t);
     const room = data && data.v.room, apt = data && data.v.apt;
@@ -434,7 +435,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
       einzug: "",
       mietende: (apt && apt.mietende) || "",
     });
-    setNachResult(null); setNachProgress(null); setNachModal(true);
+    setNachResult(null); setNachProgress(null); setVerlAnfrage(null); setNachModal(true);
   }
   const ND = (k)=>(e)=>{ const val = e && e.target ? e.target.value : e; setNd(p=>({...p,[k]:val})); };
   async function downloadNachtrag(){
@@ -1454,6 +1455,42 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
               <div className="frow">
                 <div className="fg"><label className="fl">Verlängert bis *</label><input className="fi" type="date" value={toDateInputValue(nd.mietende)} onChange={ND("mietende")}/><div style={{fontSize:10.5,color:"var(--muted)",marginTop:3,lineHeight:1.4}}>{(nd.mietende)?"Automatisch aus der Wohnung übernommen, bei Bedarf anpassbar.":"Enddatum der Wohnung ist nicht hinterlegt, bitte angeben."}</div></div>
               </div>
+              {(() => {
+                // Schritt 1 (optional): per WhatsApp fragen, ob der Mieter verlaengern moechte
+                const bisDE = nd.mietende ? fmtDateDE(nd.mietende) : "";
+                const tel = t.phone || "";
+                const objektTxt = `${nd.adresse||""}, ${nd.ort||"Zürich"}`;
+                const en = t.sprache === "en";
+                const vn = String(t.vorname||"").trim().split(/\s+/)[0];
+                const vorschau = en
+                  ? `Hi ${vn}, this is ${(t.owner||"Daan").split(" ")[0]} from D&T Homes.\n\nYour tenancy at ${objektTxt} can be extended until ${bisDE||"…"}. Are you interested in an extension?\n\nJust reply here in the chat and we will send you the addendum to sign digitally.\n\nKind regards`
+                  : `Hallo ${vn}, hier ist ${(t.owner||"Daan").split(" ")[0]} von D&T Homes.\n\nDein Mietverhältnis an der ${objektTxt} kann bis ${bisDE||"…"} verlängert werden. Hast du Interesse an einer Verlängerung?\n\nAntworte einfach hier im Chat, dann schicken wir dir den Nachtrag zur digitalen Unterschrift.\n\nLiebe Grüsse`;
+                const st = verlAnfrage && verlAnfrage.status;
+                const stTxt = st ? ({gesendet:"✓ WhatsApp gesendet. Die Antwort kommt in den WhatsApp-Tab.", accepted:"✓ WhatsApp gesendet. Die Antwort kommt in den WhatsApp-Tab.", schon_gesendet:"Für dieses Datum wurde schon angefragt.", keine_nummer:"Keine gültige Telefonnummer beim Mieter.", testmodus:"Testmodus aktiv: nicht gesendet.", aus:"WhatsApp ist nicht eingerichtet.", fehler:"Fehler beim Senden"+(verlAnfrage.fehler?": "+verlAnfrage.fehler:"")})[st] || st : "";
+                return (
+                  <div style={{marginBottom:14,padding:"12px 14px",border:"1px solid #c5d5b0",background:"#f4f7ee",borderRadius:8,fontSize:12.5,lineHeight:1.55}}>
+                    <div style={{fontWeight:600,color:"#3a5230",marginBottom:4}}>💬 Zuerst fragen, ob {vn||"der Mieter"} verlängern möchte</div>
+                    {tel ? <>
+                      <div style={{color:"#4a4439",whiteSpace:"pre-wrap",background:"#fff",border:"1px solid #e1e8d6",borderRadius:6,padding:"8px 10px",margin:"6px 0 8px"}}>{vorschau}</div>
+                      <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}>
+                        <button type="button" className="btn btn-sm" style={{background:"#4e7d55",color:"#fff",borderColor:"#4e7d55"}} disabled={!bisDE || (verlAnfrage&&verlAnfrage.busy)} onClick={async()=>{
+                          setVerlAnfrage({busy:true});
+                          try {
+                            const tok = ((await supabase.auth.getSession()).data.session||{}).access_token||"";
+                            const res = await fetch(`${SUPABASE_URL}/functions/v1/whatsapp`, { method:"POST", headers:{ "Content-Type":"application/json", apikey:SUPABASE_ANON_KEY, Authorization:`Bearer ${tok}` }, body: JSON.stringify({ aktion:"verlaengerung_angebot", tenant_id: t.id, bis: bisDE, apt_id: nd.aptId || undefined, absender: t.owner || "Daan" }) });
+                            const j = await res.json().catch(()=>({}));
+                            if (!res.ok || j.error) throw new Error(j.error || `Fehler ${res.status}`);
+                            setVerlAnfrage({status:j.status, fehler:j.fehler});
+                          } catch(e) { setVerlAnfrage({status:"fehler", fehler:e.message}); }
+                        }}>{verlAnfrage&&verlAnfrage.busy?"Senden …":"Per WhatsApp anfragen"}</button>
+                        <span style={{fontSize:11.5,color:"var(--muted)"}}>an {tel}, von der D&T-Nummer{!bisDE?" · zuerst «Verlängert bis» angeben":""}</span>
+                      </div>
+                      {stTxt && <div style={{marginTop:6,fontWeight:600,color:(st==="gesendet"||st==="accepted")?"#3a5230":"#8a3a2e"}}>{stTxt}</div>}
+                      <div style={{fontSize:11,color:"var(--muted)",marginTop:6}}>Sagt der Mieter zu, unten den Nachtrag über «Vorschau und senden» schicken.</div>
+                    </> : <div style={{color:"var(--muted)"}}>Keine Telefonnummer beim Mieter erfasst, deshalb nicht per WhatsApp möglich.</div>}
+                  </div>
+                );
+              })()}
               {nachProgress && <div style={{fontSize:12.5,color:"var(--muted)",marginBottom:10}}>{nachProgress.msg}</div>}
               <div className="ma" style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}>
                 <button className="btn btn-g btn-sm" disabled={nachBusy} onClick={downloadNachtrag}>{nachBusy?"⏳ …":"📄 Herunterladen"}</button>
