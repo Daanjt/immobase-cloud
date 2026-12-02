@@ -70,7 +70,7 @@ function MainApp({rolle}) {
 
   const seiteErlaubt = sichtbareSeiten.some(p => p.id === page);
   const Page = seiteErlaubt
-    ? {dashboard:(rolle==="vermietung"?VermietungDashboard:Dashboard),bewerber:Bewerber,nachvermietung:Nachvermietung,portfoliowatch:PortfolioWatch,marktradar:MarktRadar,bauradar:Bauradar,pipeline:Pipeline,partnerpipeline:PartnerPipeline,kontakte:Kontakte,werbung:WerbungTab,dokumente:DokumenteSection,wohnungen:Wohnungen,zimmer:Zimmer,parkplaetze:ParkplaetzePage,namensschilder:NamensschilderPage,kiwissen:KiWissenPage,whatsapp:WhatsAppPage,reinigung:ReinigungPage,schaeden:SchaedenPage,kuendigungen:KuendigungenPage,datencheck:DatencheckPage,mieter:Mieter,uebergaben:Uebergaben,zahlungen:Zahlungen,partner:PartnerPage,todos:TodoPage,finanzen:FinanzenSection,auslagen:AuslagenPage,lohn:LohnPage,passwoerter:PasswoerterPage,zeit:(rolle==="admin"?Zeiterfassung:MitarbeiterZeit)}[page]
+    ? {dashboard:(rolle==="vermietung"?VermietungDashboard:Dashboard),bewerber:Bewerber,nachvermietung:Nachvermietung,portfoliowatch:PortfolioWatch,marktradar:MarktRadar,bauradar:Bauradar,pipeline:Pipeline,partnerpipeline:PartnerPipeline,kontakte:Kontakte,werbung:WerbungTab,dokumente:DokumenteSection,wohnungen:Wohnungen,zimmer:Zimmer,parkplaetze:ParkplaetzePage,namensschilder:NamensschilderPage,kiwissen:KiWissenPage,whatsapp:WhatsAppPage,reinigung:ReinigungPage,schaeden:SchaedenPage,kuendigungen:KuendigungenPage,datencheck:DatencheckPage,mieter:Mieter,uebergaben:Uebergaben,zahlungen:Zahlungen,partner:PartnerPage,todos:TodoPage,finanzen:FinanzenSection,auslagen:AuslagenPage,lohn:LohnPage,passwoerter:PasswoerterPage,airbnbeinkaeufe:AirbnbEinkaeufePage,zeit:(rolle==="admin"?Zeiterfassung:MitarbeiterZeit)}[page]
     : KeinZugriff;
   const freeCount=data.rooms.filter(r=>!r.occupied).length;
   const nachvermietungOffen=(()=>{
@@ -187,7 +187,7 @@ function MainApp({rolle}) {
             const knopf=(p,sub)=>(<button key={p.id} className={`nb${page===p.id?" on":""}${sub?" nb-sub":""}`} onClick={()=>{setPage(p.id);setNavTarget(null);setSidebarOpen(false);}}>
               <span className="ni">{p.icon}</span><span style={{flex:1}}>{p.label}</span>{badge(p.id)}
             </button>);
-            const oben=sichtbareSeiten.filter(p=>!p.group);
+            const oben=sichtbareSeiten.filter(p=>!p.group&&!p.unten); const ganzUnten=sichtbareSeiten.filter(p=>!p.group&&p.unten);
             return (<>
               {oben.map(p=>knopf(p,false))}
               {NAV_GRUPPEN.map(g=>{
@@ -205,6 +205,7 @@ function MainApp({rolle}) {
                   {offen && seiten.map(p=>knopf(p,true))}
                 </div>);
               })}
+              {ganzUnten.map(p=>knopf(p,false))}
             </>);
           })()}
         </div>
