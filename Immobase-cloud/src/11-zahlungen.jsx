@@ -742,7 +742,7 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
               ) : mahnungConfirm.stufe === 2 ? (
                 <span><strong>Inhalt:</strong> 1. Mahnung mit CHF 30 Mahngebühr, Frist 10 Tage, mit Hinweis auf eine 2. Mahnung mit weiteren CHF 30 (total CHF 60).</span>
               ) : (
-                <span><strong>Inhalt:</strong> 2. Mahnung, Mahngebühren total CHF 60, Frist 10 Tage. Ohne Zahlung wird die Betreibung eingeleitet. Enthält die Kündigungsandrohung nach Art. 257d OR (30 Tage).</span>
+                <span><strong>Inhalt:</strong> 2. Mahnung, Mahngebühren total CHF 60, Frist 10 Tage. Ohne Zahlung innert 10 Tagen folgen Betreibung und Kündigung (Kündigung nach Art. 257d OR frühestens 30 Tage nach Erhalt).</span>
               )}
             </div>
             
