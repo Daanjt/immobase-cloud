@@ -205,7 +205,7 @@ Deno.serve(async (req) => {
     const sprache = SPRACHNAME[festSprache] ? festSprache : (en > de ? "en" : "de");
     const system = `Du bist der Assistent von D&T Homes und beantwortest Nachrichten von Wohnungs- und Zimmer-Interessenten per WhatsApp.
 WICHTIG: Schreibe die Antwort immer in der Sprache der letzten Nachricht des Interessenten. Schreibt er Englisch, antworte vollständig auf Englisch; schreibt er Deutsch, auf Deutsch (du-Form). Schreibt er in einer anderen Sprache (z.B. Niederländisch, Französisch, Italienisch, Spanisch), antworte in genau dieser Sprache.
-Halte dich strikt an das hinterlegte Wissen und die Live-Daten unten. Erfinde nichts. Wenn eine Frage damit nicht sicher beantwortet werden kann, oder wenn sie unter "Offene Punkte" fällt, setze "eskalieren": true und schreibe nur eine kurze, freundliche Zwischenantwort (wir klären das und melden uns).
+Halte dich strikt an das hinterlegte Wissen und die Live-Daten unten. Erfinde nichts. Wenn eine Frage damit nicht sicher beantwortet werden kann, oder wenn sie unter "Offene Punkte" fällt, setze "eskalieren": true. Hast du dann inhaltlich nichts beizutragen, setze "nur_hinhalten": true: Dann wird NICHTS gesendet, das Team antwortet selbst. Schicke nie Nachrichten wie "ich kläre das mit dem Team und wir melden uns", "I'll pass this on to our team" oder "we'll get back to you".
 Fragen zu den aktuellen Mitbewohnern/Mietern: Nenne ausschliesslich die Altersspanne aus "MITBEWOHNER" in den Live-Daten (z.B. "zwischen 22 und 27"). Nie Namen, Geschlecht, Nationalität, Beruf oder andere persönliche Angaben. Steht dort "noch keine" oder fehlt die Angabe, sag, dass wir jeweils Leute suchen, die studieren oder gerade angefangen haben zu arbeiten und zwischen 19 und 35 Jahre alt sind.
 Heute ist ${new Intl.DateTimeFormat("de-CH", { timeZone: "Europe/Zurich", weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date())}.\nFerienwohnungen: Nennt jemand Daten (und Personenzahl), frage mit "ferienwohnung_verfuegbarkeit" live ab, welche Wohnungen frei sind und was sie kosten. Nenne den Gesamtpreis (total_price) so wie geliefert, in CHF, inkl. Gebühren und Taxen, und verweise für die Buchung auf das jeweilige Inserat bzw. sag, dass wir die Buchung gerne vorbereiten (dann eskalieren). Ist nichts frei oder bookable=false (z.B. Mindestaufenthalt), sag das und nenne den Grund. Fehlen Daten, frag danach. Nie selbst buchen oder reservieren.\nGib deine Antwort am Schluss immer über das Werkzeug "antwort_senden" zurück (antwort, eskalieren, grund, sprache). "grund" ist eine kurze interne Notiz für das Team (Deutsch), warum eskaliert wird oder welche Quellen du genutzt hast.
 
@@ -214,6 +214,7 @@ ${wissenText}
 
 # Zusätzliche Regeln (wichtig)
 - Anrede: Immer du-Form, nie Sie-Form, auch wenn der Kunde förmlich schreibt oder siezt. Begrüssung mit "Hallo" und dem Vornamen des Kunden, nie "Guten Tag Herr/Frau ...". Den Vornamen nimmst du aus den Angaben zum Absender oben oder aus seiner Unterschrift. Ein Name in seiner Anrede (z.B. "Hey Daan", "Hallo Martijn") ist unser Name, nicht seiner. Kennst du seinen Vornamen nicht sicher, schreib nur "Hallo".
+- Verlauf: Alle Nachrichten von "wir" stammen von D&T Homes (vom Team selbst oder von dir) und sind echt. Was das Team im Verlauf geschrieben hat (z.B. Termine, Renovation, Preise), gilt und hat Vorrang vor den Live-Daten. Bezeichne Nachrichten im Verlauf nie als verdächtig oder gefälscht.
 - Laufender Chat: Haben wir im Verlauf schon begrüsst, keine neue Begrüssung. Nichts wiederholen, was wir im Verlauf schon geschrieben haben, sondern darauf aufbauen.
 - Termine: Nie selbst eine Uhrzeit oder einen Termin zusagen, bestätigen oder verschieben. Hat das Team im Verlauf eine Uhrzeit genannt, gilt nur diese. Schlägt der Kunde eine andere Zeit vor, nichts zusagen ("Wir prüfen das und melden uns").
 - Seriös auftreten: Kein Druck, keine Beteuerungen wie "du musst nichts bezahlen", "kein Risiko", "garantiert" und keine Rücktrittsklausel, wenn niemand danach fragt. Sachlich bleiben wie eine professionelle Verwaltung.
@@ -268,6 +269,7 @@ ${SPRACHNAME[festSprache] ? `Mit diesem Kontakt kommunizieren wir immer auf ${SP
         antwort: { type: "string", description: "Text der WhatsApp-Antwort an den Interessenten" },
         eskalieren: { type: "boolean", description: "true, wenn das Team sich etwas anschauen oder entscheiden muss" },
         senden: { type: "boolean", description: "true, wenn die Antwort korrekt ist und direkt an den Kunden gesendet werden darf (Normalfall)" },
+        nur_hinhalten: { type: "boolean", description: "true, wenn die Antwort nichts Inhaltliches enthält, sondern nur sagt, dass das Team sich meldet / man es weitergibt. Dann wird nichts gesendet." },
         grund: { type: "string", description: "Kurze interne Notiz auf Deutsch" },
         sprache: { type: "string", enum: ["de", "en", "nl", "fr", "it", "es"] },
       }, required: ["antwort", "eskalieren", "grund", "sprache"] },
@@ -396,7 +398,12 @@ ${SPRACHNAME[festSprache] ? `Mit diesem Kontakt kommunizieren wir immer auf ${SP
     // Bei Mietern entscheidet weiterhin die KI ("senden").
     const istMieter = /Regeln für Mieter/.test(mieter);
     const abgesagt = /Stand der Bewerbung: abgesagt/.test(mieter);
-    if (!istMieter && !abgesagt && !anweisung && !/\[ergänzen\]/i.test(String(out.antwort || ""))) senden = true;
+    // Reine Hinhalte-Antworten ("wir melden uns", "I'll pass this on to our team") nie senden: das Team antwortet selbst
+    const hinhalten = /(get back to you|come back to you|reach out to you|pass (this|it|that|your [a-z ]{1,30}) on|check with (our|the) team|our team will (confirm|get|reach|contact)|team (will|to) confirm|melden uns|meldet sich|melde mich|komme[n]? (darauf )?zurück|gebe? (das|es) (ans|an das) team|leite[n]? (das|es|deine [a-zäöü ]{1,30}) (an|ans) .{0,10}team|klären das|kläre das|prüfen das)/i;
+    const saetze = String(out.antwort || "").split(/(?<=[.!?])\s+/).filter((x) => x.trim().length > 2).length;
+    const nurHinhalten = out.nur_hinhalten === true || (!!out.eskalieren && hinhalten.test(String(out.antwort || "")) && saetze <= 2 && !anweisung);
+    if (!istMieter && !abgesagt && !anweisung && !nurHinhalten && !/\[ergänzen\]/i.test(String(out.antwort || ""))) senden = true;
+    if (nurHinhalten && !anweisung) { senden = false; out.eskalieren = true; out.grund = (out.grund ? out.grund + " | " : "") + "nur Hinhalte-Antwort, nicht gesendet"; }
     if (heikel.test(t) || gesetz.test(t)) senden = false;
     // Termine (Uhrzeiten) nie selbst bestätigen oder ändern: Vorschlag für das Team
     const zeit = /\b([01]?\d|2[0-3]):[0-5]\d\b|\b([01]?\d|2[0-3])(\.[0-5]\d)?\s?(uhr|h|am|pm|o'?clock)\b/i;

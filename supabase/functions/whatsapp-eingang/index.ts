@@ -107,16 +107,29 @@ Deno.serve(async (req) => {
   if (chat?.ki_aus) { await melden("KI ist für diesen Chat ausgeschaltet"); return ok({ gespeichert: true, ki: "aus" }); }
   // Habt ihr kürzlich selbst geantwortet, gilt dasselbe wie sonst: die KI antwortet nur, wenn sie es sicher weiss (siehe unten)
 
+  // Mehrere Nachrichten kurz hintereinander: kurz warten, nur die letzte loest eine (einzige) KI-Antwort aus
+  await new Promise((res) => setTimeout(res, 9000));
+  if (neu) {
+    const { data: neuere } = await sb.from("wa_nachrichten").select("id").eq("telefon", tel).eq("richtung", "ein").gt("id", neu.id).neq("typ", "reaction").limit(1);
+    if (neuere && neuere.length) return ok({ gespeichert: true, ki: "spaeter_nachricht" });
+  }
   // Verlauf der letzten 7 Tage fuer diese Nummer
   const seit = new Date(Date.now() - 7 * 86400000).toISOString();
-  const { data: hist } = await sb.from("wa_nachrichten").select("richtung, text, wamid").eq("telefon", tel).gte("created_at", seit).order("created_at", { ascending: true }).limit(30);
+  const { data: hist0 } = await sb.from("wa_nachrichten").select("id, richtung, text, wamid, typ").eq("telefon", tel).gte("created_at", seit).order("created_at", { ascending: false }).limit(30);
+  const hist = (hist0 || []).filter((x: any) => x.typ !== "reaction").reverse();
+  // Alle Kundennachrichten seit unserer letzten Nachricht zusammen beantworten
+  let lAus = -1; hist.forEach((x: any, i: number) => { if (x.richtung === "aus") lAus = i; });
+  const offen = hist.slice(lAus + 1).filter((x: any) => x.richtung === "ein" && x.wamid !== (m.wamid || m.id) && String(x.text || "").trim());
+  if (offen.length) text = [...offen.map((x: any) => String(x.text)), text].join("\n");
+  const offenIds = new Set(offen.map((x: any) => x.wamid));
   // reine Bestätigungen ("ok", "danke", "👍") brauchen keine Antwort: nicht antworten und Chat als erledigt markieren
-  const nurText = String(text || "").replace(/[\p{Extended_Pictographic}\p{Emoji_Modifier}\u200d\ufe0f]/gu, " ").replace(/[!.,]+/g, " ").trim();
-  if (String(text || "").trim() && (!nurText || /^(ok(ay)?|oki|okey|super|perfekt|perfect|great|top|alles klar|passt( so)?|danke( dir| schön| vielmals)?|vielen dank|merci( vielmals)?|thx|thanks?( a lot| you)?|thank you( so much)?|cool|nice|gut|sehr gut|bis bald|bis dann|bis morgen|see you( soon)?|tschüss|ciao|bye|gracias|grazie|dank je( wel)?|bedankt|top danke|super danke|ok danke|okay danke)( ?(dir|euch|you))?$/i.test(nurText))) {
+  const BEST = /^(ok(ay)?|oki|okey|super|perfekt|perfect|great|top|alles klar|passt( so)?|danke( dir| schön| vielmals)?|vielen dank|merci( vielmals)?|thx|thanks?( a lot| you)?|thank you( so much)?|cool|nice|gut|sehr gut|bis bald|bis dann|bis morgen|see you( soon)?|tschüss|ciao|bye|gracias|grazie|dank je( wel)?|bedankt|top danke|super danke|ok danke|okay danke)( ?(dir|euch|you))?$/i;
+  const istBestaetigung = (z: string) => { const n = String(z || "").replace(/[\p{Extended_Pictographic}\p{Emoji_Modifier}\u200d\ufe0f]/gu, " ").replace(/[!.,]+/g, " ").trim(); return !n || BEST.test(n); };
+  if (String(text || "").trim() && String(text).split(/\n+/).every(istBestaetigung)) {
     await sb.from("wa_chats").upsert({ telefon: tel, erledigt_at: new Date().toISOString(), updated_at: new Date().toISOString() }, { onConflict: "telefon" });
     return ok({ gespeichert: true, ki: "bestaetigung" });
   }
-  const verlauf = (hist || []).filter((x: any) => x.wamid !== (m.wamid || m.id)).slice(-12).map((x: any) => ({ von: x.richtung === "ein" ? "kunde" : "wir", text: x.text || "" }));
+  const verlauf = (hist || []).filter((x: any) => x.wamid !== (m.wamid || m.id) && !offenIds.has(x.wamid)).slice(-12).map((x: any) => ({ von: x.richtung === "ein" ? "kunde" : "wir", text: x.text || "" }));
   const r = await fetch(`${URL_}/functions/v1/ki-antwort`, { method: "POST", headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({ nachricht: text, verlauf, telefon: tel }) });
   const k = await r.json().catch(() => ({}));
   if (!r.ok || !k.antwort) { console.error("ki-antwort", k); await melden("Die KI konnte keine Antwort erstellen"); return ok({ ki: "fehler" }); }
