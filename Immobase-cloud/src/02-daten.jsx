@@ -700,6 +700,7 @@ function useSupabaseData() {
         bemerkung: p.bemerkung,
         mahnung1SentAt: p.mahnung_1_sent_at,
         mahnung2SentAt: p.mahnung_2_sent_at,
+        mahnung3SentAt: p.mahnung_3_sent_at,
         mahnungFee: p.mahnung_fee,
         createdAt: p.created_at,
       })));
@@ -853,7 +854,7 @@ function useSupabaseData() {
       if (error) { alert("Fehler beim Senden: " + (error.message || error)); return false; }
       if (data?.error) { alert("Fehler beim Senden: " + (typeof data.error === 'string' ? data.error : JSON.stringify(data.error))); return false; }
       await loadPayments();
-      const stufeLabel = stufe === 1 ? "1. Mahnung" : "2. Mahnung (inkl. Gebühr)";
+      const stufeLabel = stufe === 1 ? "Zahlungserinnerung" : stufe === 2 ? "1. Mahnung (inkl. CHF 30 Gebühr)" : "2. Mahnung (Gebühren total CHF 60)";
       alert(`✓ ${stufeLabel} erfolgreich an ${data?.sent_to || "Mieter"} gesendet.`);
       return true;
     } catch (e) {

@@ -322,10 +322,9 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
   function sendNextMahnung(row) {
     const p = row.payment;
     
-    if (p?.mahnung1SentAt && p?.mahnung2SentAt) {
-      const d1 = new Date(p.mahnung1SentAt).toLocaleDateString("de-CH");
-      const d2 = new Date(p.mahnung2SentAt).toLocaleDateString("de-CH");
-      alert(`Beide Mahnungen wurden bereits gesendet:\n• 1. Mahnung: ${d1}\n• 2. Mahnung: ${d2}\n\nFür weitere Schritte (Betreibung) bitte manuell vorgehen.`);
+    if (p?.mahnung1SentAt && p?.mahnung2SentAt && p?.mahnung3SentAt) {
+      const d = (x) => new Date(x).toLocaleDateString("de-CH");
+      alert(`Alle Stufen wurden bereits gesendet:\n• Zahlungserinnerung: ${d(p.mahnung1SentAt)}\n• 1. Mahnung: ${d(p.mahnung2SentAt)}\n• 2. Mahnung: ${d(p.mahnung3SentAt)}\n\nNächster Schritt: Betreibung einleiten (manuell).`);
       return;
     }
     
@@ -334,7 +333,7 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
       return;
     }
     
-    const stufe = p?.mahnung1SentAt ? 2 : 1;
+    const stufe = p?.mahnung2SentAt ? 3 : p?.mahnung1SentAt ? 2 : 1;
     const monatLabel = `${MONATS_NAMEN[monat-1]} ${jahr}`;
     
     // Modal öffnen (statt direkt senden)
@@ -626,12 +625,17 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
                       )}
                       {row.payment?.mahnung1SentAt && row.status !== "bezahlt" && (
                         <div style={{fontSize:9.5,color:"#9b4a3e",marginTop:4,letterSpacing:".02em"}}>
-                          ⚠ 1. Mahnung {new Date(row.payment.mahnung1SentAt).toLocaleDateString("de-CH",{day:"2-digit",month:"2-digit"})}
+                          ⏰ Erinnerung {new Date(row.payment.mahnung1SentAt).toLocaleDateString("de-CH",{day:"2-digit",month:"2-digit"})}
                         </div>
                       )}
                       {row.payment?.mahnung2SentAt && row.status !== "bezahlt" && (
                         <div style={{fontSize:9.5,color:"#7a3a2e",fontWeight:600,marginTop:2,letterSpacing:".02em"}}>
-                          🚨 2. Mahnung {new Date(row.payment.mahnung2SentAt).toLocaleDateString("de-CH",{day:"2-digit",month:"2-digit"})}
+                          ⚠ 1. Mahnung {new Date(row.payment.mahnung2SentAt).toLocaleDateString("de-CH",{day:"2-digit",month:"2-digit"})}
+                        </div>
+                      )}
+                      {row.payment?.mahnung3SentAt && row.status !== "bezahlt" && (
+                        <div style={{fontSize:9.5,color:"#7a1f14",fontWeight:700,marginTop:2,letterSpacing:".02em"}}>
+                          🚨 2. Mahnung {new Date(row.payment.mahnung3SentAt).toLocaleDateString("de-CH",{day:"2-digit",month:"2-digit"})}{(()=>{ const f=new Date(row.payment.mahnung3SentAt); f.setDate(f.getDate()+10); return f<new Date()?" · Frist abgelaufen, Betreibung":""; })()}
                         </div>
                       )}
                     </td>
@@ -641,14 +645,14 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
                           {isPaid ? "↺ Zurücksetzen" : "✓ Bezahlt"}
                         </button>
                         {!isErlassen && (((row.soll||0) - (+(row.payment&&row.payment.betragIst)||0)) > 0.01) && (() => {
-                          const both = row.payment?.mahnung1SentAt && row.payment?.mahnung2SentAt;
-                          const nextStufe = row.payment?.mahnung1SentAt ? 2 : 1;
-                          const label = both ? "✓ Mahnungen" : (nextStufe === 1 ? "⚠ 1. Mahnung" : "🚨 2. Mahnung");
-                          const bg = both ? "#e8e3d8" : (nextStufe === 1 ? "#fdf2e0" : "#fbeae6");
+                          const both = row.payment?.mahnung1SentAt && row.payment?.mahnung2SentAt && row.payment?.mahnung3SentAt;
+                          const nextStufe = row.payment?.mahnung2SentAt ? 3 : row.payment?.mahnung1SentAt ? 2 : 1;
+                          const label = both ? "✓ Alle gesendet" : (nextStufe === 1 ? "⏰ Erinnerung" : nextStufe === 2 ? "⚠ 1. Mahnung" : "🚨 2. Mahnung");
+                          const bg = both ? "#e8e3d8" : (nextStufe === 1 ? "#fdf2e0" : nextStufe === 2 ? "#fbeae6" : "#f6d9d2");
                           const color = both ? "#5a5249" : (nextStufe === 1 ? "#7a5c3c" : "#8a3a2e");
                           const border = both ? "1px solid #d8d0c0" : (nextStufe === 1 ? "1px solid #e8c89c" : "1px solid #e8c5be");
                           return (
-                            <button onClick={()=>sendNextMahnung(row)} disabled={both} title={both ? "Beide Mahnungen wurden bereits gesendet" : `${nextStufe}. Mahnung per Email senden`} style={{fontSize:11,padding:"5px 10px",background:bg,color:color,border:border,borderRadius:6,cursor:both?"not-allowed":"pointer",opacity:both?0.6:1,fontWeight:500}}>
+                            <button onClick={()=>sendNextMahnung(row)} disabled={both} title={both ? "Erinnerung und beide Mahnungen wurden gesendet, nächster Schritt: Betreibung" : (nextStufe === 1 ? "Zahlungserinnerung per Email senden" : `${nextStufe-1}. Mahnung per Email senden`)} style={{fontSize:11,padding:"5px 10px",background:bg,color:color,border:border,borderRadius:6,cursor:both?"not-allowed":"pointer",opacity:both?0.6:1,fontWeight:500}}>
                               {label}
                             </button>
                           );
@@ -675,8 +679,8 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
         <div className="ov" onClick={e=>e.target===e.currentTarget&&setMahnungConfirm(null)}>
           <div className="modal" style={{width:560,maxHeight:"90vh",overflowY:"auto"}}>
             <div className="mt" style={{display:"flex",alignItems:"center",gap:10,marginBottom:14}}>
-              <span style={{fontSize:24}}>{mahnungConfirm.stufe === 1 ? "⚠" : "🚨"}</span>
-              <span>{mahnungConfirm.stufe}. Mahnung versenden</span>
+              <span style={{fontSize:24}}>{mahnungConfirm.stufe === 1 ? "⏰" : mahnungConfirm.stufe === 2 ? "⚠" : "🚨"}</span>
+              <span>{mahnungConfirm.stufe === 1 ? "Zahlungserinnerung versenden" : `${mahnungConfirm.stufe-1}. Mahnung versenden`}</span>
             </div>
             
             <div style={{background:mahnungConfirm.stufe===1?"#fdf2e0":"#fbeae6",border:`1px solid ${mahnungConfirm.stufe===1?"#e8c89c":"#e8c5be"}`,borderRadius:8,padding:"14px 16px",marginBottom:16}}>
@@ -709,18 +713,24 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
                 </>)}
                 <div style={{color:"#8a8174"}}>Offener Betrag</div>
                 <div style={{display:"flex",alignItems:"center",gap:6}}><span style={{fontSize:12,color:"#8a8174"}}>CHF</span><input type="number" step="0.01" value={mahnBetrag} onChange={e=>setMahnBetrag(e.target.value)} style={{width:110,padding:"5px 8px",border:"1px solid #d8d0c0",borderRadius:6,fontSize:13,fontWeight:600,fontFamily:"inherit"}}/>{String(mahnBetrag)!==String(mahnBetragStart) && <span style={{fontSize:11,color:"#9b4a3e"}}>angepasst: Mail ohne Aufstellung</span>}</div>
-                {mahnungConfirm.stufe === 2 && (
+                {mahnungConfirm.stufe >= 2 && (() => { const geb = (mahnVorschau && mahnVorschau.gebuehr != null) ? +mahnVorschau.gebuehr : (mahnungConfirm.stufe === 3 ? 60 : 30); return (
                   <>
-                    <div style={{color:"#8a8174"}}>Mahnungsgebühr</div>
-                    <div style={{color:"#9b4a3e",fontWeight:600}}>+ CHF 30</div>
+                    <div style={{color:"#8a8174"}}>{mahnungConfirm.stufe === 3 ? "Mahngebühren total" : "Mahngebühr"}</div>
+                    <div style={{color:"#9b4a3e",fontWeight:600}}>+ CHF {geb.toLocaleString("de-CH",{minimumFractionDigits:0,maximumFractionDigits:2})}</div>
                     <div style={{color:"#1a1814",fontWeight:700,borderTop:"1.5px solid #1a1814",paddingTop:10,marginTop:4}}>Total fällig</div>
-                    <div style={{color:"#1a1814",fontWeight:700,fontSize:15,borderTop:"1.5px solid #1a1814",paddingTop:10,marginTop:4}}>CHF {((+mahnBetrag||0) + 30).toLocaleString("de-CH", {minimumFractionDigits:2, maximumFractionDigits:2})}</div>
+                    <div style={{color:"#1a1814",fontWeight:700,fontSize:15,borderTop:"1.5px solid #1a1814",paddingTop:10,marginTop:4}}>CHF {((+mahnBetrag||0) + geb).toLocaleString("de-CH", {minimumFractionDigits:2, maximumFractionDigits:2})}</div>
                   </>
-                )}
+                ); })()}
                 {mahnungConfirm.row.payment?.mahnung1SentAt && (
                   <>
-                    <div style={{color:"#8a8174"}}>1. Mahnung am</div>
+                    <div style={{color:"#8a8174"}}>Erinnerung am</div>
                     <div style={{color:"#4a4439"}}>{new Date(mahnungConfirm.row.payment.mahnung1SentAt).toLocaleDateString("de-CH")}</div>
+                  </>
+                )}
+                {mahnungConfirm.row.payment?.mahnung2SentAt && (
+                  <>
+                    <div style={{color:"#8a8174"}}>1. Mahnung am</div>
+                    <div style={{color:"#4a4439"}}>{new Date(mahnungConfirm.row.payment.mahnung2SentAt).toLocaleDateString("de-CH")}</div>
                   </>
                 )}
               </div>
@@ -728,9 +738,11 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
             
             <div style={{background:"#faf8f3",borderRadius:6,padding:"12px 16px",marginBottom:18,fontSize:12,color:"#4a4439",lineHeight:1.55}}>
               {mahnungConfirm.stufe === 1 ? (
-                <span><strong>Inhalt:</strong> Freundliche Erinnerung an ausstehende Miete, Frist 10 Tage, mit Hinweis auf CHF 30 Gebühr bei 2. Mahnung.</span>
+                <span><strong>Inhalt:</strong> Freundliche Zahlungserinnerung ohne Gebühr, Frist 10 Tage, mit Hinweis auf CHF 30 Gebühr bei einer Mahnung.</span>
+              ) : mahnungConfirm.stufe === 2 ? (
+                <span><strong>Inhalt:</strong> 1. Mahnung mit CHF 30 Mahngebühr, Frist 10 Tage, mit Hinweis auf eine 2. Mahnung mit weiteren CHF 30 (total CHF 60).</span>
               ) : (
-                <span><strong>Inhalt:</strong> Bestimmter Ton, inkl. CHF 30 Gebühr aufgeschlüsselt, 10-Tage-Frist, mit Hinweis auf weitere rechtliche Schritte (Betreibung).</span>
+                <span><strong>Inhalt:</strong> 2. Mahnung, Mahngebühren total CHF 60, Frist 10 Tage. Ohne Zahlung wird die Betreibung eingeleitet. Enthält die Kündigungsandrohung nach Art. 257d OR (30 Tage).</span>
               )}
             </div>
             
@@ -739,7 +751,7 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
                 Abbrechen
               </button>
               <button onClick={executeMahnung} style={{padding:"10px 22px",fontSize:13,background:mahnungConfirm.stufe===1?"#7a5c3c":"#8a3a2e",color:"#fff",border:"none",borderRadius:6,fontWeight:600,cursor:"pointer"}}>
-                ✉ {mahnungConfirm.stufe}. Mahnung jetzt senden
+                ✉ {mahnungConfirm.stufe === 1 ? "Erinnerung" : `${mahnungConfirm.stufe-1}. Mahnung`} jetzt senden
               </button>
             </div>
           </div>

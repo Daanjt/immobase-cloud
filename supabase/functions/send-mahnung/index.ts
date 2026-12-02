@@ -111,9 +111,9 @@ ${inhalt}
 }
 
 function buildEmailHtml(opts: any, logoSrc: string) {
-  const { stufe, vorname, monatLabel, betragSoll, mahnungFee, totalOffen, frist, mahnung1Datum, en, posten } = opts;
+  const { stufe, vorname, monatLabel, betragSoll, mahnungFee, totalOffen, frist, mahnung1Datum, mahnung2Datum, en, posten } = opts;
   const T = (de: string, e: string) => (en ? e : de);
-  const eyebrow = stufe === 1 ? T("Zahlungserinnerung", "Payment reminder") : T("Zweite Mahnung", "Second reminder");
+  const eyebrow = stufe === 1 ? T("Zahlungserinnerung", "Payment reminder") : stufe === 2 ? T("1. Mahnung", "First reminder") : T("2. Mahnung", "Second reminder");
   const M = en ? MONTHS_EN : MONATE;
   const postenLabel = (x: Posten) => x.label === "frueher" ? T("Übertrag aus früheren Monaten", "Carried over from earlier months")
     : x.label === "guthaben" ? T("Guthaben aus Vormonat", "Credit from previous month")
@@ -121,10 +121,10 @@ function buildEmailHtml(opts: any, logoSrc: string) {
   const td = (txt: string, rechts = false, extra = "") => `<td${rechts ? ' width="38%"' : ' width="62%"'} style="${rechts ? "width:38%;text-align:right;white-space:nowrap;" : "width:62%;color:#4a4439;"}padding:7px ${rechts ? "0" : "8px 7px 0"};vertical-align:top;${extra}">${txt}</td>`;
   const zeilen = (posten as Posten[]).map((x, i) => `<tr>${td(postenLabel(x), false, i ? "border-top:1px solid #efe7d6;" : "")}${td(x.betrag < 0 ? "− " + chf(-x.betrag) : chf(x.betrag), true, i ? "border-top:1px solid #efe7d6;" : "")}</tr>`).join("");
   const sumLine = (label: string, wert: string) => `<tr><td width="62%" style="width:62%;padding:10px 8px 2px 0;font-weight:600;border-top:2px solid #1a1814;">${label}</td><td width="38%" style="width:38%;padding:10px 0 2px;text-align:right;font-weight:600;white-space:nowrap;border-top:2px solid #1a1814;">${wert}</td></tr>`;
-  const feeLine = stufe === 2 ? `<tr>${td(T("Mahngebühr", "Reminder fee"), false, "border-top:1px solid #efe7d6;")}${td("+ " + chf(mahnungFee), true, "border-top:1px solid #efe7d6;")}</tr>` : "";
+  const feeLine = stufe >= 2 ? `<tr>${td(stufe === 3 ? T("Mahngebühren (1. und 2. Mahnung)", "Reminder fees (1st and 2nd reminder)") : T("Mahngebühr", "Reminder fee"), false, "border-top:1px solid #efe7d6;")}${td("+ " + chf(mahnungFee), true, "border-top:1px solid #efe7d6;")}</tr>` : "";
   const tabelle = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;margin:0 0 22px;"><tr><td bgcolor="#faf8f3" style="background:#faf8f3;border-left:3px solid #1a1814;padding:14px 18px;">
 <div style="font-size:10px;color:#8a8174;letter-spacing:.22em;text-transform:uppercase;margin-bottom:6px;">${T("Offene Beträge", "Outstanding amounts")}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;table-layout:fixed;font-size:13.5px;color:#1a1814;border-collapse:collapse;">${zeilen}${feeLine}${sumLine(stufe === 2 ? T("Total fällig", "Total due") : T("Total offen", "Total outstanding"), chf(totalOffen))}</table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;table-layout:fixed;font-size:13.5px;color:#1a1814;border-collapse:collapse;">${zeilen}${feeLine}${sumLine(stufe >= 2 ? T("Total fällig", "Total due") : T("Total offen", "Total outstanding"), chf(totalOffen))}</table>
 </td></tr></table>`;
   const mehrere = (posten as Posten[]).length > 1;
 
@@ -134,7 +134,7 @@ function buildEmailHtml(opts: any, logoSrc: string) {
   : T(`uns ist aufgefallen, dass für deine Miete <strong>${monatLabel}</strong> noch ein offener Betrag von <strong>${chf(betragSoll)}</strong> aussteht. Vermutlich ist es einfach untergegangen.`, `we noticed that an amount of <strong>${chf(betragSoll)}</strong> is still outstanding for your rent for <strong>${monatLabel}</strong>. It has probably just slipped through.`)}</p>
 ${tabelle}
 <div style="background:#fdf7e8;border:1px solid #e8d2a8;border-radius:8px;padding:14px 18px;margin:0 0 22px;font-size:13.5px;color:#8a6a2e;line-height:1.6;">
-⏱ ${T(`Bitte überweise den offenen Betrag innert 10 Tagen, spätestens bis zum <strong>${frist}</strong>. Danach müssten wir eine zweite Mahnung mit einer Mahngebühr von ${chf(mahnungFee)} zustellen.`, `Please transfer the outstanding amount within 10 days, by <strong>${frist}</strong> at the latest. Otherwise we would have to send a second reminder with a reminder fee of ${chf(mahnungFee)}.`)}
+⏱ ${T(`Bitte überweise den offenen Betrag innert 10 Tagen, spätestens bis zum <strong>${frist}</strong>. Danach müssten wir eine Mahnung mit einer Mahngebühr von ${chf(30)} zustellen.`, `Please transfer the outstanding amount within 10 days, by <strong>${frist}</strong> at the latest. Otherwise we would have to send a formal reminder with a reminder fee of ${chf(30)}.`)}
 </div>
 <p style="font-size:14px;margin:0 0 18px;">${T("Falls du den Betrag bereits überwiesen hast, betrachte diese Erinnerung als gegenstandslos.", "If you have already paid, please disregard this reminder.")}</p>`;
 
@@ -144,10 +144,19 @@ ${tabelle}
   : T(`trotz unserer Erinnerung vom <strong>${mahnung1Datum}</strong> ist für deine Miete <strong>${monatLabel}</strong> noch ein offener Betrag ausstehend. Gemäss Mietvertrag fällt dafür eine Mahngebühr an.`, `despite our reminder of <strong>${mahnung1Datum}</strong>, an amount is still outstanding for your rent for <strong>${monatLabel}</strong>. According to your agreement, a reminder fee applies.`)}</p>
 ${tabelle}
 <div style="background:#fdebe5;border:1px solid #e0bcb0;border-radius:8px;padding:14px 18px;margin:0 0 22px;font-size:13.5px;color:#9b4a3e;line-height:1.6;">
-⚠️ ${T(`Bitte überweise den Gesamtbetrag innert 10 Tagen, spätestens bis zum <strong>${frist}</strong>. Sollte auch danach keine Zahlung eingehen, behalten wir uns weitere rechtliche Schritte vor.`, `Please transfer the total amount within 10 days, by <strong>${frist}</strong> at the latest. If no payment is received after that, we reserve the right to take further legal steps.`)}
+⚠️ ${T(`Bitte überweise den Gesamtbetrag innert 10 Tagen, spätestens bis zum <strong>${frist}</strong>. Sollte bis dann keine Zahlung eingehen, folgt eine zweite Mahnung mit einer weiteren Mahngebühr von ${chf(30)} (Mahngebühren total ${chf(60)}).`, `Please transfer the total amount within 10 days, by <strong>${frist}</strong> at the latest. If no payment is received by then, a second reminder will follow with a further fee of ${chf(30)} (fees ${chf(60)} in total).`)}
 </div>`;
 
-  return mailStil(huelle(stufe === 1 ? inhalt1 : inhalt2, eyebrow, logoSrc, en));
+  const inhalt3 = `<p style="font-size:14.5px;margin:0 0 14px;">Hi ${vorname},</p>
+<p style="font-size:14px;margin:0 0 18px;">${T(`trotz unserer Zahlungserinnerung vom <strong>${mahnung1Datum}</strong> und unserer Mahnung vom <strong>${mahnung2Datum}</strong> ist für deine Miete (<strong>${monatLabel}</strong>) noch ein Betrag offen. Mit dieser zweiten Mahnung fällt eine weitere Mahngebühr an. Hier die Aufstellung:`, `despite our payment reminder of <strong>${mahnung1Datum}</strong> and our reminder of <strong>${mahnung2Datum}</strong>, an amount is still outstanding for your rent (<strong>${monatLabel}</strong>). This second reminder incurs a further fee. Here is the breakdown:`)}</p>
+${tabelle}
+<div style="background:#fdebe5;border:1px solid #e0bcb0;border-radius:8px;padding:14px 18px;margin:0 0 16px;font-size:13.5px;color:#9b4a3e;line-height:1.6;">
+⚠️ ${T(`Bitte überweise den Gesamtbetrag innert 10 Tagen, spätestens bis zum <strong>${frist}</strong>. Geht bis dahin keine Zahlung ein, leiten wir die <strong>Betreibung</strong> ein.`, `Please transfer the total amount within 10 days, by <strong>${frist}</strong> at the latest. If no payment is received by then, we will initiate <strong>debt collection proceedings (Betreibung)</strong>.`)}
+</div>
+<p style="font-size:13.5px;margin:0 0 18px;color:#4a4439;">${T(`Zudem weisen wir dich darauf hin, dass wir das Mietverhältnis gemäss Art. 257d OR kündigen können, wenn der offene Betrag nicht innert 30 Tagen nach Erhalt dieser Mahnung bezahlt ist.`, `We also inform you that, under Art. 257d of the Swiss Code of Obligations, we may terminate the tenancy if the outstanding amount is not paid within 30 days of receiving this reminder.`)}</p>
+<p style="font-size:14px;margin:0 0 18px;">${T("Falls du den Betrag bereits überwiesen hast oder es ein Problem gibt, melde dich bitte direkt bei uns.", "If you have already paid or there is a problem, please contact us directly.")}</p>`;
+
+  return mailStil(huelle(stufe === 1 ? inhalt1 : stufe === 2 ? inhalt2 : inhalt3, eyebrow, logoSrc, en));
 }
 
 serve(async (req) => {
@@ -163,8 +172,8 @@ serve(async (req) => {
 
     const body = await req.json();
     const { payment_id, stufe, betrag, preview } = body;
-    if (!payment_id || ![1, 2].includes(Number(stufe))) {
-      return new Response(JSON.stringify({ error: "payment_id und stufe (1 oder 2) erforderlich" }), { status: 400, headers: { ...CORS, "Content-Type": "application/json" } });
+    if (!payment_id || ![1, 2, 3].includes(Number(stufe))) {
+      return new Response(JSON.stringify({ error: "payment_id und stufe (1, 2 oder 3) erforderlich" }), { status: 400, headers: { ...CORS, "Content-Type": "application/json" } });
     }
     const stufeNum = Number(stufe);
     const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
@@ -175,10 +184,14 @@ serve(async (req) => {
       ? Number(betrag)
       : Math.max(0, (Number(payment.betrag_soll||0) + Number(payment.uebertrag||0)) - Number(payment.betrag_ist||0));
     if (!preview && payment.status === "bezahlt" && _restOffen <= 0.01) return new Response(JSON.stringify({ error: "Diese Zahlung ist bereits vollstaendig bezahlt." }), { status: 400, headers: { ...CORS, "Content-Type": "application/json" } });
-    if (!preview && stufeNum === 1 && payment.mahnung_1_sent_at) return new Response(JSON.stringify({ error: "1. Mahnung wurde bereits am " + new Date(payment.mahnung_1_sent_at).toLocaleDateString("de-CH") + " gesendet." }), { status: 400, headers: { ...CORS, "Content-Type": "application/json" } });
+    if (!preview && stufeNum === 1 && payment.mahnung_1_sent_at) return new Response(JSON.stringify({ error: "Die Zahlungserinnerung wurde bereits am " + new Date(payment.mahnung_1_sent_at).toLocaleDateString("de-CH") + " gesendet." }), { status: 400, headers: { ...CORS, "Content-Type": "application/json" } });
     if (!preview && stufeNum === 2) {
-      if (!payment.mahnung_1_sent_at) return new Response(JSON.stringify({ error: "Sende erst die 1. Mahnung bevor du die 2. sendest." }), { status: 400, headers: { ...CORS, "Content-Type": "application/json" } });
-      if (payment.mahnung_2_sent_at) return new Response(JSON.stringify({ error: "2. Mahnung wurde bereits am " + new Date(payment.mahnung_2_sent_at).toLocaleDateString("de-CH") + " gesendet." }), { status: 400, headers: { ...CORS, "Content-Type": "application/json" } });
+      if (!payment.mahnung_1_sent_at) return new Response(JSON.stringify({ error: "Sende erst die Zahlungserinnerung, bevor du die 1. Mahnung sendest." }), { status: 400, headers: { ...CORS, "Content-Type": "application/json" } });
+      if (payment.mahnung_2_sent_at) return new Response(JSON.stringify({ error: "Die 1. Mahnung wurde bereits am " + new Date(payment.mahnung_2_sent_at).toLocaleDateString("de-CH") + " gesendet." }), { status: 400, headers: { ...CORS, "Content-Type": "application/json" } });
+    }
+    if (!preview && stufeNum === 3) {
+      if (!payment.mahnung_2_sent_at) return new Response(JSON.stringify({ error: "Sende erst die 1. Mahnung, bevor du die 2. Mahnung sendest." }), { status: 400, headers: { ...CORS, "Content-Type": "application/json" } });
+      if (payment.mahnung_3_sent_at) return new Response(JSON.stringify({ error: "Die 2. Mahnung wurde bereits am " + new Date(payment.mahnung_3_sent_at).toLocaleDateString("de-CH") + " gesendet." }), { status: 400, headers: { ...CORS, "Content-Type": "application/json" } });
     }
 
     const { data: tenant, error: tErr } = await supabase.from("tenants").select("vorname, nachname, email, sprache").eq("id", payment.tenant_id).single();
@@ -206,23 +219,32 @@ serve(async (req) => {
       : (monate.every((x) => x.jahr === monate[0].jahr)
         ? monate.slice(0, -1).map((x) => M[x.monat - 1]).join(", ") + und + `${M[monate[monate.length - 1].monat - 1]} ${monate[0].jahr}`
         : monate.slice(0, -1).map((x) => `${M[x.monat - 1]} ${x.jahr}`).join(", ") + und + `${M[monate[monate.length - 1].monat - 1]} ${monate[monate.length - 1].jahr}`);
-    const mahnungFee = Number(payment.mahnung_fee || 30);
-    const totalOffen = betragSoll + (stufeNum === 2 ? mahnungFee : 0);
+    // Gebuehren: 1. Mahnung CHF 30, 2. Mahnung weitere CHF 30 (total CHF 60). mahnung_fee = Gebuehr total dieser Zahlung (0 = erlassen)
+    const bisherFee = payment.mahnung_2_sent_at ? (payment.mahnung_fee != null && payment.mahnung_fee !== "" ? Number(payment.mahnung_fee) : 30) : 0;
+    const mahnungFee = stufeNum === 2 ? (payment.mahnung_fee != null && payment.mahnung_fee !== "" && Number(payment.mahnung_fee) > 0 ? Number(payment.mahnung_fee) : 30)
+      : stufeNum === 3 ? bisherFee + 30 : 30;
+    const totalOffen = betragSoll + (stufeNum >= 2 ? mahnungFee : 0);
 
     const fristDate = new Date();
     fristDate.setDate(fristDate.getDate() + 10);
     const frist = en ? fristDate.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : fristDate.toLocaleDateString("de-CH", { day: "2-digit", month: "2-digit", year: "numeric" });
-    const mahnung1Datum = payment.mahnung_1_sent_at ? (en ? new Date(payment.mahnung_1_sent_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : new Date(payment.mahnung_1_sent_at).toLocaleDateString("de-CH", { day: "2-digit", month: "2-digit", year: "numeric" })) : "";
+    const datumTxt = (d: string | null) => d ? (en ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : new Date(d).toLocaleDateString("de-CH", { day: "2-digit", month: "2-digit", year: "numeric" })) : "";
+    const mahnung1Datum = datumTxt(payment.mahnung_1_sent_at);
+    const mahnung2Datum = datumTxt(payment.mahnung_2_sent_at);
 
     const logoB64 = await ladeLogo();
     const logoSrc = logoB64 ? "cid:dt-logo" : LOGO_URL;
-    const html = buildEmailHtml({ stufe: stufeNum, vorname: tenant.vorname, monatLabel, betragSoll, mahnungFee, totalOffen, frist, mahnung1Datum: mahnung1Datum || (en ? "earlier" : "früher"), en, posten }, preview ? LOGO_URL : logoSrc);
-    if (preview) return new Response(JSON.stringify({ posten, total_offen: betragSoll, total: totalOffen, monat: monatLabel, html }), { status: 200, headers: { ...CORS, "Content-Type": "application/json" } });
-    const subject = stufeNum === 1 ? (en ? `Payment reminder: rent ${monatLabel}` : `Zahlungserinnerung: Miete ${monatLabel}`) : (en ? `Second reminder: rent ${monatLabel}` : `Zweite Mahnung: Miete ${monatLabel}`);
+    const html = buildEmailHtml({ stufe: stufeNum, vorname: tenant.vorname, monatLabel, betragSoll, mahnungFee, totalOffen, frist, mahnung1Datum: mahnung1Datum || (en ? "earlier" : "früher"), mahnung2Datum: mahnung2Datum || (en ? "earlier" : "früher"), en, posten }, preview ? LOGO_URL : logoSrc);
+    if (preview) return new Response(JSON.stringify({ posten, total_offen: betragSoll, total: totalOffen, gebuehr: stufeNum >= 2 ? mahnungFee : 0, monat: monatLabel, html }), { status: 200, headers: { ...CORS, "Content-Type": "application/json" } });
+    const subject = stufeNum === 1 ? (en ? `Payment reminder: rent ${monatLabel}` : `Zahlungserinnerung: Miete ${monatLabel}`)
+      : stufeNum === 2 ? (en ? `Reminder: rent ${monatLabel}` : `1. Mahnung: Miete ${monatLabel}`)
+      : (en ? `Second reminder: rent ${monatLabel}` : `2. Mahnung: Miete ${monatLabel}`);
 
     // Zuerst reservieren (atomar): ein Doppelklick kann so keine zweite Mahnung ausloesen
-    const updateField = stufeNum === 1 ? "mahnung_1_sent_at" : "mahnung_2_sent_at";
-    const { data: claim, error: uErr } = await supabase.from("payments").update({ [updateField]: new Date().toISOString() }).eq("id", payment_id).is(updateField, null).select("id");
+    const updateField = stufeNum === 1 ? "mahnung_1_sent_at" : stufeNum === 2 ? "mahnung_2_sent_at" : "mahnung_3_sent_at";
+    const upd: Record<string, unknown> = { [updateField]: new Date().toISOString() };
+    if (stufeNum >= 2) upd.mahnung_fee = mahnungFee;
+    const { data: claim, error: uErr } = await supabase.from("payments").update(upd).eq("id", payment_id).is(updateField, null).select("id");
     if (!uErr && (!claim || !claim.length)) return new Response(JSON.stringify({ error: "Diese Mahnung wurde bereits gesendet." }), { status: 409, headers: { ...CORS, "Content-Type": "application/json" } });
 
     const resendResp = await fetch("https://api.resend.com/emails", {
@@ -233,7 +255,7 @@ serve(async (req) => {
     const resendData = await resendResp.json();
     if (!resendResp.ok) {
       console.error("Resend error:", resendData);
-      await supabase.from("payments").update({ [updateField]: null }).eq("id", payment_id);
+      await supabase.from("payments").update({ [updateField]: null, ...(stufeNum >= 2 ? { mahnung_fee: payment.mahnung_fee ?? null } : {}) }).eq("id", payment_id);
       return new Response(JSON.stringify({ error: resendData }), { status: 500, headers: { ...CORS, "Content-Type": "application/json" } });
     }
 
