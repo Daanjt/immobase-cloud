@@ -1374,6 +1374,7 @@ www.dthomes.ch`;
       const auszugCh = isoZuCh(u.auszug), jetzt=new Date().toISOString();
       // 1. Auszug beim Vormieter
       { const {error}=await supabase.from("tenants").update({auszug:auszugCh, updated_at:jetzt}).eq("id",vm.id); if(error) throw error; }
+      { const rmVm=(rooms||[]).find(r=>r.tenantId===vm.id); if(rmVm){ const {error}=await supabase.from("rooms").update({mieter_auszug:auszugCh}).eq("id",rmVm.id); if(error) throw error; } }
       // 2. Kündigung beim Vormieter erfassen bzw. anpassen (per Nachmieter, bestätigt)
       const nmName = `${b.vorname||""} ${b.nachname||""}`.trim();
       const {data:kd} = await supabase.from("kuendigungen").select("id").eq("tenant_id",vm.id).eq("art","kuendigung").in("status",["eingereicht","bestaetigt"]).limit(1);
