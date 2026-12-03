@@ -553,6 +553,29 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
         </div>
       </div>
       
+      {/* AUSGEZOGENE MIT OFFENEN BETRAEGEN: erscheinen nur in Monaten bis zum Auszug, darum hier ein Hinweis mit Sprung zum Monat */}
+      {(() => {
+        const weg = tenants.filter(t => { const a = parseDate(t.auszug); return (t.status === "archiviert" || (a && a < monatsStart)); });
+        const liste = weg.map(t => {
+          const offen = (payments||[]).filter(p => p.tenantId === t.id && p.status !== "bezahlt" && p.status !== "erlassen")
+            .map(p => ({ p, rest: Math.round(((+p.betragSoll||0)+(+p.uebertrag||0)+gebuehrVon(p)-(+p.betragIst||0))*100)/100 }))
+            .filter(x => x.rest > 0.009).sort((x,y) => (x.p.jahr*12+x.p.monat)-(y.p.jahr*12+y.p.monat));
+          return { t, offen, total: offen.reduce((s,x)=>s+x.rest,0) };
+        }).filter(x => x.offen.length && !x.offen.some(o => o.p.jahr===jahr && o.p.monat===monat));
+        if (!liste.length) return null;
+        return (
+          <div style={{background:"#fbeae6",border:"1px solid #e8c5be",borderRadius:8,padding:"12px 16px",marginBottom:14,fontSize:12.5,color:"#8a3a2e"}}>
+            <div style={{fontWeight:600,marginBottom:6}}>Ausgezogene Mieter mit offenen Beträgen</div>
+            {liste.map(({t, offen, total}) => { const letzt = offen[offen.length-1].p; return (
+              <div key={t.id} style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",padding:"3px 0"}}>
+                <span><MieterLink id={t.id}>{t.vorname} {t.nachname}</MieterLink>: {chfK(total)} ({offen.map(o=>MONATS_NAMEN[o.p.monat-1]+(o.p.jahr!==jahr?" "+o.p.jahr:"")).join(", ")})</span>
+                <button className="btn btn-g btn-sm" style={{fontSize:11,padding:"3px 9px"}} onClick={()=>{ setJahr(letzt.jahr); setMonat(letzt.monat); setSearch(t.vorname||""); }}>Zum {MONATS_NAMEN[letzt.monat-1]} wechseln, dort mahnen</button>
+              </div>
+            ); })}
+          </div>
+        );
+      })()}
+
       {/* SUCHE + FILTER */}
       <div style={{display:"flex",gap:8,marginBottom:14,alignItems:"center",flexWrap:"wrap"}}>
         <input className="fi" type="text" placeholder="Suche Mieter…" value={search} onChange={e=>setSearch(e.target.value)} style={{flex:"1 1 220px",maxWidth:320}}/>
@@ -742,7 +765,9 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
               ) : mahnungConfirm.stufe === 2 ? (
                 <span><strong>Inhalt:</strong> 1. Mahnung mit CHF 30 Mahngebühr, Frist 10 Tage, mit Hinweis auf eine 2. Mahnung mit weiteren CHF 30 (total CHF 60).</span>
               ) : (
-                <span><strong>Inhalt:</strong> 2. Mahnung, Mahngebühren total CHF 60, Frist 10 Tage. Ohne Zahlung innert 10 Tagen folgen Betreibung und Kündigung (Kündigung nach Art. 257d OR frühestens 30 Tage nach Erhalt).</span>
+                (mahnungConfirm.row.tenant.status==="archiviert" || (parseDate(mahnungConfirm.row.tenant.auszug) && parseDate(mahnungConfirm.row.tenant.auszug) < new Date(new Date().toDateString()))) ? (
+                <span><strong>Inhalt:</strong> 2. Mahnung, Mahngebühren total CHF 60, Frist 10 Tage. Ohne Zahlung innert 10 Tagen folgt die Betreibung. Da bereits ausgezogen, ohne Kündigung.</span>
+              ) : (<span><strong>Inhalt:</strong> 2. Mahnung, Mahngebühren total CHF 60, Frist 10 Tage. Ohne Zahlung innert 10 Tagen folgen Betreibung und Kündigung (Kündigung nach Art. 257d OR frühestens 30 Tage nach Erhalt).</span>)
               )}
             </div>
             
