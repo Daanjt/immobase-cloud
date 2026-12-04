@@ -42,6 +42,17 @@ function AuslagenPage(){
     if(error){ alert("Speichern fehlgeschlagen: "+error.message); return; }
     setF(p=>({...p,betrag:"",beschreibung:""})); lade();
   };
+  // Bestehende Zahlung direkt in der Liste bearbeiten
+  const [edit,setEdit]=useState(null); // {id, datum, person, betrag, kategorie}
+  const startEdit=(r)=>setEdit({id:r.id,datum:String(r.datum||"").slice(0,10),person:r.person,betrag:String(r.betrag??""),kategorie:r.kategorie||""});
+  const saveEdit=async()=>{
+    const b=parseFloat(String(edit.betrag).replace(/'/g,"").replace(",","."));
+    if(!(b>0)){ alert("Bitte einen gültigen Betrag eingeben."); return; }
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(edit.datum)){ alert("Bitte ein gültiges Datum wählen."); return; }
+    const {error}=await supabase.from("partner_auslagen").update({datum:edit.datum,person:edit.person,betrag:Math.round(b*100)/100,kategorie:edit.kategorie||null}).eq("id",edit.id);
+    if(error){ alert("Speichern fehlgeschlagen: "+error.message); return; }
+    setEdit(null); lade();
+  };
   const del=async(r)=>{ if(!confirm(`Eintrag ${fmt(r.betrag)} (${r.person}) löschen?`)) return; await supabase.from("partner_auslagen").delete().eq("id",r.id); lade(); };
   const shown=imZ.filter(r=>wer==="alle"||r.person===wer);
   const card={flex:"1 1 180px",background:"var(--surface)",border:"1px solid var(--line)",borderRadius:8,padding:"18px 20px"};
@@ -87,13 +98,21 @@ function AuslagenPage(){
          shown.length===0 ? <div style={{padding:20,color:"var(--muted)",fontSize:13}}>Keine Ausgaben in diesem Zeitraum.</div> :
          <table style={{width:"100%",borderCollapse:"collapse",fontSize:13}}>
           <thead><tr style={{textAlign:"left",color:"var(--muted)",fontSize:10,letterSpacing:".15em",textTransform:"uppercase"}}>
-            <th style={{padding:"12px 16px"}}>Wer</th><th style={{padding:"12px 8px",textAlign:"right"}}>Betrag</th><th style={{padding:"12px 8px 12px 24px"}}>Kategorie</th><th></th></tr></thead>
-          <tbody>{shown.map(r=>(
+            <th style={{padding:"12px 16px"}}>Wer</th><th style={{padding:"12px 8px"}}>Datum</th><th style={{padding:"12px 8px",textAlign:"right"}}>Betrag</th><th style={{padding:"12px 8px 12px 24px"}}>Kategorie</th><th></th></tr></thead>
+          <tbody>{shown.map(r=> edit&&edit.id===r.id ? (
+            <tr key={r.id} style={{borderTop:"1px solid var(--line)",background:"var(--surface)"}}>
+              <td style={{padding:"8px 16px"}}><div style={{display:"flex",gap:4}}>{PERS.map(p=><button key={p} type="button" className={`btn btn-sm ${edit.person===p?"btn-p":"btn-g"}`} onClick={()=>setEdit({...edit,person:p})}>{p}</button>)}</div></td>
+              <td style={{padding:"8px"}}><input className="fi" type="date" value={edit.datum} onChange={e=>setEdit({...edit,datum:e.target.value})} style={{margin:0,minWidth:130}}/></td>
+              <td style={{padding:"8px",textAlign:"right"}}><input className="fi" inputMode="decimal" value={edit.betrag} onChange={e=>setEdit({...edit,betrag:e.target.value})} onKeyDown={e=>{ if(e.key==="Enter") saveEdit(); if(e.key==="Escape") setEdit(null); }} style={{margin:0,width:100,textAlign:"right"}}/></td>
+              <td style={{padding:"8px 8px 8px 24px"}}><select className="fi" value={edit.kategorie} onChange={e=>setEdit({...edit,kategorie:e.target.value})} style={{margin:0}}>{(KATS.includes(edit.kategorie)||!edit.kategorie?KATS:[edit.kategorie,...KATS]).map(k=><option key={k} value={k}>{k}</option>)}</select></td>
+              <td style={{padding:"8px 16px",textAlign:"right",whiteSpace:"nowrap"}}><button className="btn btn-p btn-sm" onClick={saveEdit} title="Speichern">✓</button> <button className="btn btn-g btn-sm" onClick={()=>setEdit(null)} title="Abbrechen">Abbrechen</button></td>
+            </tr>) : (
             <tr key={r.id} style={{borderTop:"1px solid var(--line)"}}>
               <td style={{padding:"10px 16px"}}><span style={{background:r.person==="Daan"?"#e8efde":"#f2ecdb",color:r.person==="Daan"?"#3a5230":"#7c6a4e",fontSize:11,padding:"2px 9px",borderRadius:8,fontWeight:600}}>{r.person}</span></td>
+              <td style={{padding:"10px 8px",whiteSpace:"nowrap",color:"var(--muted)"}}>{dDE(r.datum)}</td>
               <td style={{padding:"10px 8px",textAlign:"right",whiteSpace:"nowrap",fontWeight:600}}>{fmt(r.betrag)}</td>
               <td style={{padding:"10px 8px 10px 24px",whiteSpace:"nowrap"}}>{r.kategorie||"–"}</td>
-              <td style={{padding:"10px 16px",textAlign:"right"}}><button className="btn btn-g btn-sm" onClick={()=>del(r)} title="Löschen">✕</button></td>
+              <td style={{padding:"10px 16px",textAlign:"right",whiteSpace:"nowrap"}}><button className="btn btn-g btn-sm" onClick={()=>startEdit(r)} title="Bearbeiten">✏ Bearbeiten</button> <button className="btn btn-g btn-sm" onClick={()=>del(r)} title="Löschen">✕</button></td>
             </tr>))}</tbody>
          </table>}
       </div>
