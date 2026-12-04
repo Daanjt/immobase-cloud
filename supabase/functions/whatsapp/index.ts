@@ -14,6 +14,47 @@ const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
 const fmt = (d: string | null) => { if (!d) return ""; const x = new Date(d); return isNaN(x.getTime()) ? "" : x.toLocaleDateString("de-CH", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Zurich" }); };
 
+// Prueft mit der KI, ob eine automatische Bewerbungs-Erinnerung zum bisherigen Verlauf passt.
+// Gibt {senden:boolean, grund, text} zurueck; bei Fehlern null (dann wird nichts gesendet).
+async function nachfassPruefen(sb: any, ms: any[], link: string, wohnung: boolean) {
+  try {
+    const { data: cfg } = await sb.from("app_config").select("key,value").in("key", ["anthropic_api_key", "anthropic_model"]);
+    const c: any = {}; (cfg || []).forEach((x: any) => { c[x.key] = x.value; });
+    const apiKey = Deno.env.get("ANTHROPIC_API_KEY") || c.anthropic_api_key || "";
+    const model = Deno.env.get("ANTHROPIC_MODEL") || c.anthropic_model || "claude-sonnet-5";
+    if (!apiKey) return null;
+    const verlauf = ms.slice(-40).map((m: any) => {
+      const wer = m.richtung === "ein" ? "INTERESSENT" : (/^immobase/.test(String(m.quelle || "")) ? "TEAM (Mensch)" : "KI");
+      const d = new Date(m.created_at).toLocaleString("de-CH", { timeZone: "Europe/Zurich", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+      return `[${d}] ${wer}: ${String(m.text || "").slice(0, 600)}`;
+    }).join("\n");
+    const system = `Du entscheidest für D&T Homes (Zimmer und Wohnungen in Zürich), ob ein Interessent per WhatsApp eine einmalige, freundliche Erinnerung bekommen soll, sich online zu bewerben (${link}).
+Lies den GANZEN Verlauf. Sende NUR, wenn die Erinnerung wirklich passt und hilfreich ist. NICHT senden (senden=false), wenn zum Beispiel:
+- das Team abgesagt hat oder gesagt hat, dass aktuell nichts Passendes da ist,
+- das Team oder die KI versprochen hat, sich zu melden (Besichtigung, Termin, Rückfrage), oder eine Frage des Interessenten offen beim Team liegt,
+- der Interessent schon versucht hat, sich zu bewerben, und dabei Probleme hat (dann braucht es einen Menschen, keine Erinnerung),
+- der Interessent kein Interesse mehr hat, etwas anderes gefunden hat oder das Gespräch nicht um Zimmer/Wohnungen zur Miete geht,
+- ihm in den letzten Tagen schon gesagt wurde, er solle sich online bewerben,
+- eine Erinnerung sonst unpassend, aufdringlich oder verwirrend wirken würde.
+Wenn du sendest: kurze Nachricht (2 bis 3 Sätze) in der Sprache, in der der Interessent schreibt, Du-Form im Deutschen, mit seinem Vornamen, falls er im Verlauf erkennbar ist (sonst ohne Namen, nie den Nachnamen oder Kontaktnamen raten), Link ${link} genau so, unterschrieben mit "Daan". Keine Gedankenstriche. Nichts erfinden, keine Termine zusagen.
+Antworte NUR mit JSON: {"senden": true|false, "grund": "kurz auf Deutsch", "text": "Nachricht oder leer"}`;
+    const r = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      body: JSON.stringify({ model, max_tokens: 500, system, messages: [{ role: "user", content: `Verlauf (älteste zuerst):\n${verlauf}\n\nSoll jetzt eine Erinnerung zur ${wohnung ? "Wohnungs" : "Zimmer"}-Bewerbung gesendet werden?` }] }),
+    });
+    if (!r.ok) return null;
+    const j = await r.json();
+    const t = (j.content || []).map((x: any) => x.text || "").join("");
+    const m = t.match(/\{[\s\S]*\}/);
+    if (!m) return null;
+    const o = JSON.parse(m[0]);
+    if (typeof o.senden !== "boolean") return null;
+    if (o.text) o.text = String(o.text).replace(/\s+[–—]\s+/g, ", ").replace(/[–—]/g, "-");
+    return o;
+  } catch (_) { return null; }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (!(await istAdminOderServer(req))) return verweigert(CORS);
@@ -215,30 +256,41 @@ Deno.serve(async (req) => {
       for (const c of chats || []) {
         const tel = c.telefon;
         if (c.ki_aus || gefasst.has(tel) || bekannt.has(end9(tel)) || c.letzte_richtung !== "aus") { continue; }
-        const { data: ms } = await sb.from("wa_nachrichten").select("richtung, text").eq("telefon", tel).order("created_at", { ascending: true }).limit(60);
+        // die NEUESTEN 60 Nachrichten (vorher wurden die aeltesten gelesen, Absagen am Ende gingen verloren)
+        const { data: msNeu } = await sb.from("wa_nachrichten").select("richtung, text, quelle, ki_eskalieren, created_at").eq("telefon", tel).order("created_at", { ascending: false }).limit(60);
+        const ms = (msNeu || []).slice().reverse();
         const aus = (ms || []).filter((m: any) => m.richtung === "aus").map((m: any) => String(m.text || "")).join("\n");
+        const letzteAus: any = [...ms].reverse().find((m: any) => m.richtung === "aus");
+        // Das Team hat zuletzt selbst geschrieben, oder die KI hat ans Team eskaliert: dann keine automatische Erinnerung
+        if (letzteAus && /^immobase/.test(String(letzteAus.quelle || ""))) { erg.push({ tel, skip: "Team hat zuletzt geschrieben" }); continue; }
+        if (ms.some((m: any) => m.richtung === "aus" && m.ki_eskalieren === true && Date.parse(m.created_at) > jetzt - 7 * 86400000)) { erg.push({ tel, skip: "offen beim Team (eskaliert)" }); continue; }
         const ein = (ms || []).filter((m: any) => m.richtung === "ein").map((m: any) => String(m.text || "")).join("\n");
         // nur Interessenten fuer Zimmer/Wohnungen (nicht Ferienwohnungen, nicht Absagen)
         if (!/dthomes\.ch\/(zimmer|wohnungen)|bewerb|apply|application/i.test(aus)) { erg.push({ tel, skip: "kein Interessent" }); continue; }
-        if (/leider (keine|kein|nicht)|unfortunately/i.test(aus.slice(-600))) { erg.push({ tel, skip: "Absage" }); continue; }
+        if (/leider|tut mir leid|nichts passendes|keine passende|unfortunately|nothing (suitable|available)|not available/i.test(aus.slice(-600))) { erg.push({ tel, skip: "Absage" }); continue; }
         if (/gefunden|found (a|another|something)|kein interesse|not interested|hat sich erledigt/i.test(ein.slice(-400))) { erg.push({ tel, skip: "kein Interesse mehr" }); continue; }
         const wohnung = /dthomes\.ch\/wohnungen/i.test(aus) && !/dthomes\.ch\/zimmer/i.test(aus);
         const link = wohnung ? "https://www.dthomes.ch/wohnungen" : "https://www.dthomes.ch/zimmer";
+        // KI prueft den ganzen Verlauf, ob eine Erinnerung jetzt passt, und schreibt sie im Ton und in der Sprache des Gesprächs
+        const pruef = await nachfassPruefen(sb, ms, link, wohnung);
+        if (!pruef) { erg.push({ tel, skip: "KI-Prüfung nicht möglich, lieber nichts senden" }); continue; }
+        if (pruef.senden === false) { erg.push({ tel, skip: "KI: " + String(pruef.grund || "passt nicht") }); continue; }
         const en = c.ki_sprache === "en" || (!c.ki_sprache && /\b(the|and|is|are|room|looking|hello|thanks|please)\b/i.test(ein) && !/\b(ich|und|das|zimmer|hallo|danke|bitte)\b/i.test(ein));
         const roh = String(c.name || "").trim().split(/\s+/)[0];
         const vn = /^[A-Za-zÀ-ÿ'-]{2,20}$/.test(roh) ? roh.charAt(0).toUpperCase() + roh.slice(1) : "";
         const text = en
           ? `Hi${vn ? " " + vn : ""}, a quick reminder from D&T Homes: if one of our ${wohnung ? "apartments" : "rooms"} is a fit for you, the best next step is to apply online, it only takes a few minutes: ${link}\n\nThat way we can reserve it for you. If you have any questions, just reply here.\n\nBest regards, Daan`
           : `Hallo${vn ? " " + vn : ""}, kurze Erinnerung von D&T Homes: Wenn dich ${wohnung ? "eine unserer Wohnungen" : "eines unserer Zimmer"} interessiert, bewirb dich am besten direkt online, das dauert nur ein paar Minuten: ${link}\n\nSo können wir ${wohnung ? "sie" : "es"} für dich reservieren. Bei Fragen schreib mir einfach hier.\n\nLiebe Grüsse, Daan`;
-        if (b.dry) { erg.push({ tel, text }); continue; }
+        const textFinal = (pruef && pruef.senden === true && String(pruef.text || "").trim().length > 20) ? String(pruef.text).trim() : text;
+        if (b.dry) { erg.push({ tel, text: textFinal, ki: pruef }); continue; }
         await sb.from("wa_chats").upsert({ telefon: tel, nachgefasst_at: new Date().toISOString() }, { onConflict: "telefon" });
         const r = await fetch("https://api.ycloud.com/v2/whatsapp/messages/sendDirectly", {
           method: "POST", headers: { "X-API-Key": key, "Content-Type": "application/json" },
-          body: JSON.stringify({ from: WA_ABSENDER, to: tel, type: "text", text: { body: text } }),
+          body: JSON.stringify({ from: WA_ABSENDER, to: tel, type: "text", text: { body: textFinal } }),
         });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) { erg.push({ tel, fehler: JSON.stringify(j).slice(0, 200) }); continue; }
-        await sb.from("wa_nachrichten").insert({ richtung: "aus", telefon: tel, text, typ: "text", wamid: j.wamid || j.id || null, quelle: "ki", ki_grund: "Automatische Erinnerung zur Bewerbung" });
+        await sb.from("wa_nachrichten").insert({ richtung: "aus", telefon: tel, text: textFinal, typ: "text", wamid: j.wamid || j.id || null, quelle: "ki", ki_grund: "Automatische Erinnerung zur Bewerbung" });
         erg.push({ tel, ok: true });
       }
       // Abgebrochene Bewerbungen auf der Webseite (bewerbung_entwuerfe): einmal per Mail erinnern, 2 bis 48 Std. danach
