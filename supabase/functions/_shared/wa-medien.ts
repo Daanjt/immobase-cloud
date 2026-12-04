@@ -3,7 +3,7 @@ import { waKey } from "./whatsapp.ts";
 
 export const MEDIEN = ["image", "video", "audio", "document", "sticker"];
 export const LABEL: Record<string, string> = { image: "📷 Bild", video: "🎬 Video", audio: "🎤 Sprachnachricht", document: "📄 Dokument", sticker: "Sticker" };
-const ENDUNG: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "video/mp4": "mp4", "audio/ogg": "ogg", "audio/mpeg": "mp3", "audio/mp4": "m4a", "application/pdf": "pdf" };
+const ENDUNG: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "video/mp4": "mp4", "audio/ogg": "ogg", "audio/mpeg": "mp3", "audio/mp4": "m4a", "audio/webm": "webm", "audio/wav": "wav", "application/pdf": "pdf" };
 
 // Medium bei YCloud herunterladen und im privaten Bucket "whatsapp" ablegen
 export async function medienSpeichern(sb: any, id: number | string, tel: string, typ: string, med: any) {

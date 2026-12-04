@@ -41,6 +41,35 @@ function WhatsAppPage({ tenants, bewerber, navigateTo }) {
   const [aktiv, setAktiv] = useState(() => { try { const q = new URLSearchParams(window.location.search).get("chat"); if (q) { window.history.replaceState(null, "", window.location.pathname); return "+" + q.replace(/[^\d]/g, ""); } } catch (e) {} return null; });
   const [verlauf, setVerlauf] = useState([]);
   const [text, setText] = useState("");
+  // Diktat: Aufnahme im Browser, Abschrift landet als Entwurf im Textfeld (wird nicht automatisch gesendet)
+  const [diktat, setDiktat] = useState(null); // null | "auf" | "tr"
+  const diktatRef = React.useRef(null);
+  async function diktatStart() {
+    if (!navigator.mediaDevices || !window.MediaRecorder) { toast("Aufnehmen wird von diesem Browser nicht unterstützt", "error"); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const typ = ["audio/webm", "audio/mp4", "audio/ogg"].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || "";
+      const rec = new MediaRecorder(stream, typ ? { mimeType: typ } : undefined);
+      const teile = [];
+      rec.ondataavailable = e => { if (e.data && e.data.size) teile.push(e.data); };
+      rec.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(teile, { type: rec.mimeType || typ || "audio/webm" });
+        if (!blob.size) { setDiktat(null); return; }
+        setDiktat("tr");
+        try {
+          const b64 = await new Promise((ok, err) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result || "")); fr.onerror = err; fr.readAsDataURL(blob); });
+          const j = await waFn({ aktion: "diktat", audio: b64, mime: blob.type });
+          const t = String((j && j.text) || "").trim();
+          if (!t) toast((j && j.error) ? "Abschrift fehlgeschlagen: " + j.error : "Keine Sprache erkannt", "error");
+          else setText(v => (v && v.trim() ? v.replace(/\s+$/, "") + " " : "") + t);
+        } catch (e) { toast("Abschrift fehlgeschlagen: " + ((e && e.message) || e), "error"); }
+        setDiktat(null);
+      };
+      diktatRef.current = rec; rec.start(); setDiktat("auf");
+    } catch (e) { toast("Kein Zugriff aufs Mikrofon", "error"); setDiktat(null); }
+  }
+  function diktatStopp() { const r = diktatRef.current; if (r && r.state !== "inactive") r.stop(); }
   const [vorschlag, setVorschlag] = useState(null);
   const [nurOffen, setNurOffen] = useState(false);
   const [meName, setMeName] = useState("");
@@ -260,6 +289,7 @@ function WhatsAppPage({ tenants, bewerber, navigateTo }) {
           placeholder={fensterOffen ? "Nachricht schreiben… oder Stichpunkte eingeben und «✨ KI formulieren» klicken" : "Kein freier Text möglich"} disabled={!fensterOffen} style={{ fontFamily: "inherit", lineHeight: 1.45, margin: 0, resize: "none" }} />
         <div className="wa-knoepfe">
           <button className="btn btn-g btn-sm" style={{ width: "auto" }} disabled={!!busy || !fensterOffen} onClick={kiVorschlag}>{busy === "ki" ? "KI denkt…" : (text.trim() && !(vorschlag && text.trim() === String(vorschlag.antwort || "").trim()) ? "✨ KI formulieren" : "KI-Vorschlag")}</button>
+          <button className={"btn btn-sm " + (diktat === "auf" ? "btn-p" : "btn-g")} style={{ width: "auto" }} disabled={(!!busy || !fensterOffen || diktat === "tr")} title="Nachricht einsprechen. Die Abschrift erscheint im Textfeld, gesendet wird erst mit «Senden»." onClick={() => diktat === "auf" ? diktatStopp() : diktatStart()}>{diktat === "auf" ? "⏹ Stopp" : diktat === "tr" ? "Schreibt ab…" : "🎤 Diktieren"}</button>
           <input ref={dateiRef} type="file" accept="image/jpeg,image/png,video/mp4,application/pdf,.doc,.docx,.xls,.xlsx" style={{ display: "none" }} onChange={e => dateiSenden(e.target.files && e.target.files[0])} />
           <button className="btn btn-g btn-sm" style={{ width: "auto" }} disabled={!!busy || !fensterOffen} title="Bild, Video oder PDF senden. Der Text im Feld wird als Bildunterschrift mitgeschickt." onClick={() => dateiRef.current && dateiRef.current.click()}>{busy === "datei" ? "Sendet…" : "Datei"}</button>
           {text && <button className="btn btn-g btn-sm" style={{ width: "auto" }} disabled={!!busy} onClick={() => { setText(""); setVorschlag(null); }}>Verwerfen</button>}

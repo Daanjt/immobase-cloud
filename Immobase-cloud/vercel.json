@@ -54,7 +54,7 @@
         },
         {
           "key": "Permissions-Policy",
-          "value": "geolocation=(), microphone=(), payment=(), usb=(), interest-cohort=()"
+          "value": "geolocation=(), microphone=(self), payment=(), usb=(), interest-cohort=()"
         }
       ]
     }

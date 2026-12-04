@@ -182,6 +182,17 @@ Deno.serve(async (req) => {
       await sb.from("wa_chats").upsert({ telefon: tel, gelesen_at: new Date().toISOString(), updated_at: new Date().toISOString(), updated_by: String(b.von || "ImmoBase") }, { onConflict: "telefon" });
       return json({ ok: true });
     }
+    if (b.aktion === "diktat") {
+      // Diktat aus ImmoBase: Audio (Base64) in Text umwandeln, nichts wird gespeichert oder gesendet
+      const { transkribieren } = await import("../_shared/wa-medien.ts");
+      try {
+        const roh = String(b.audio || "").replace(/^data:[^,]*,/, "");
+        if (!roh || roh.length > 14_000_000) return json({ error: "Aufnahme fehlt oder ist zu lang" }, 400);
+        const bin = atob(roh); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const mime = String(b.mime || "audio/webm").split(";")[0];
+        return json({ text: (await transkribieren(sb, bytes, mime)) || "" });
+      } catch (e) { return json({ error: String((e as Error)?.message || e) }, 400); }
+    }
     if (b.aktion === "transkribieren") {
       const { nachrichtTranskribieren } = await import("../_shared/wa-medien.ts");
       try { return json({ text: await nachrichtTranskribieren(sb, String(b.id || "")) }); }
