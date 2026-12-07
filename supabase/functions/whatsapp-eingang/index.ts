@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return ok();
   const roh = await req.text();
   const sb = createClient(URL_, KEY);
-  const { data: cfg } = await sb.from("app_config").select("key,value").in("key", ["ycloud_webhook_secret", "whatsapp_testnummern", "whatsapp_ki_live", "whatsapp_benachrichtigung_email"]);
+  const { data: cfg } = await sb.from("app_config").select("key,value").in("key", ["ycloud_webhook_secret", "whatsapp_testnummern", "whatsapp_ki_live", "whatsapp_benachrichtigung_email", "whatsapp_ki_verzoegerung_sek"]);
   const c: Record<string, string> = Object.fromEntries((cfg || []).map((r: any) => [r.key, r.value]));
   // Signatur pruefen: YCloud-Signature: t=TIMESTAMP,s=HEX(HMAC_SHA256(secret, t + "." + body))
   if (c.ycloud_webhook_secret) {
@@ -140,12 +140,11 @@ Deno.serve(async (req) => {
     await melden(`Die KI hat nicht geantwortet${k.grund ? `: ${k.grund}` : ""}`, k.antwort);
     return ok({ gespeichert: true, ki: "offen" });
   }
-  const s = await fetch("https://api.ycloud.com/v2/whatsapp/messages/sendDirectly", {
-    method: "POST", headers: { "X-API-Key": waKey()!, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: WA_ABSENDER, to: tel, type: "text", text: { body: k.antwort } }),
-  });
-  const sj = await s.json().catch(() => ({}));
-  await sb.from("wa_nachrichten").insert({ richtung: "aus", telefon: tel, text: k.antwort, typ: "text", wamid: sj.wamid || sj.id || null, ki_eskalieren: !!k.eskalieren, ki_grund: k.grund || null, quelle: s.ok ? "ki" : "ki_fehler", roh: s.ok ? null : sj });
-  if (!s.ok) await melden("Die KI-Antwort konnte nicht gesendet werden", k.antwort);
-  return ok({ beantwortet: s.ok });
+  // Nicht sofort senden, damit es nicht wie ein Roboter wirkt: Antwort mit zufaelliger Verzoegerung in die Warteschlange.
+  // Der Cron (whatsapp, aktion "ki_ausgang") sendet sie, ausser es kam inzwischen eine neue Nachricht oder ihr habt selbst geantwortet.
+  const [vMin, vMax] = String(c.whatsapp_ki_verzoegerung_sek || "120-240").split("-").map((x) => Math.max(0, +x || 0));
+  const sek = Math.round(vMin + Math.random() * Math.max(0, (vMax || vMin) - vMin));
+  const { error: qErr } = await sb.from("wa_ki_ausgang").insert({ telefon: tel, text: k.antwort, eingang_id: neu?.id || null, faellig_at: new Date(Date.now() + sek * 1000).toISOString(), ki_eskalieren: !!k.eskalieren, ki_grund: k.grund || null });
+  if (qErr) { console.error("wa_ki_ausgang", qErr); await melden("Die KI-Antwort konnte nicht eingeplant werden", k.antwort); return ok({ ki: "fehler" }); }
+  return ok({ eingeplant: sek });
 });

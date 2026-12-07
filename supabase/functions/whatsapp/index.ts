@@ -346,6 +346,33 @@ Deno.serve(async (req) => {
       if (error) return json({ error: error.message }, 500);
       return json({ ok: true, pfad });
     }
+    if (b.aktion === "ki_ausgang") {
+      // Cron: verzoegerte KI-Antworten senden, wenn faellig
+      const { data: q } = await sb.from("wa_ki_ausgang").select("*").eq("status", "wartet").lte("faellig_at", new Date().toISOString()).order("faellig_at").limit(20);
+      const erg: any[] = [];
+      for (const a of q || []) {
+        // Platz reservieren, damit ein paralleler Lauf nicht doppelt sendet
+        const { data: res } = await sb.from("wa_ki_ausgang").update({ status: "sendet" }).eq("id", a.id).eq("status", "wartet").select("id");
+        if (!res || !res.length) continue;
+        const zurueck = async (status: string, info?: string) => { await sb.from("wa_ki_ausgang").update({ status, info: info || null, erledigt_at: new Date().toISOString() }).eq("id", a.id); erg.push({ id: a.id, status }); };
+        if (a.eingang_id) {
+          const { data: neuer } = await sb.from("wa_nachrichten").select("id").eq("telefon", a.telefon).eq("richtung", "ein").gt("id", a.eingang_id).neq("typ", "reaction").limit(1);
+          if (neuer && neuer.length) { await zurueck("verworfen", "neue Nachricht eingegangen"); continue; }
+        }
+        const { data: aus } = await sb.from("wa_nachrichten").select("id").eq("telefon", a.telefon).eq("richtung", "aus").gt("created_at", a.created_at).limit(1);
+        if (aus && aus.length) { await zurueck("verworfen", "inzwischen selbst geantwortet"); continue; }
+        const { data: ch } = await sb.from("wa_chats").select("ki_aus").eq("telefon", a.telefon).maybeSingle();
+        if (ch?.ki_aus) { await zurueck("verworfen", "KI ausgeschaltet"); continue; }
+        const r = await fetch("https://api.ycloud.com/v2/whatsapp/messages/sendDirectly", {
+          method: "POST", headers: { "X-API-Key": waKey()!, "Content-Type": "application/json" },
+          body: JSON.stringify({ from: WA_ABSENDER, to: a.telefon, type: "text", text: { body: a.text } }),
+        });
+        const j = await r.json().catch(() => ({}));
+        await sb.from("wa_nachrichten").insert({ richtung: "aus", telefon: a.telefon, text: a.text, typ: "text", wamid: j.wamid || j.id || null, ki_eskalieren: !!a.ki_eskalieren, ki_grund: a.ki_grund || null, quelle: r.ok ? "ki" : "ki_fehler", roh: r.ok ? null : j });
+        await zurueck(r.ok ? "gesendet" : "fehler", r.ok ? undefined : JSON.stringify(j).slice(0, 300));
+      }
+      return json({ ok: true, erg });
+    }
     if (b.aktion === "ausstehend") {
       if (!waKey()) return json({ aktiv: false });
       const seit = new Date(Date.now() - 3 * 86400000).toISOString();
