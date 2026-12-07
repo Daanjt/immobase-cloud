@@ -2095,6 +2095,7 @@ www.dthomes.ch`;
 
             <div style={{fontSize:9.5,color:"#8a8174",textTransform:"uppercase",letterSpacing:".25em",marginTop:18,marginBottom:10,fontWeight:500}}>Kontakt</div>
             <div className="frow"><div className="fg"><label className="fl">E-Mail</label><input className="fi" type="email" value={editForm.email||""} onChange={EF("email")}/></div><div className="fg"><label className="fl">Telefon</label><input className="fi" value={editForm.phone||""} onChange={EF("phone")}/></div></div>
+            <div className="fg"><label className="fl">Sprache für automatische Nachrichten</label><select className="fi" value={editForm.sprache==="en"?"en":"de"} onChange={EF("sprache")}><option value="de">Deutsch</option><option value="en">Englisch</option></select></div>
             <div className="fg"><label className="fl">Adresse</label><input className="fi" value={editForm.adresse||""} onChange={EF("adresse")}/></div>
             <div className="frow"><div className="fg"><label className="fl">PLZ</label><input className="fi" value={editForm.plz||""} onChange={EF("plz")}/></div><div className="fg"><label className="fl">Ort</label><input className="fi" value={editForm.ort||""} onChange={EF("ort")}/></div></div>
 
