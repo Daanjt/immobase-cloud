@@ -73,6 +73,13 @@ Deno.serve(async (req) => {
         const upd: any = { reply_pending: true, last_reply_at: neueste.receivedDateTime, updated_at: new Date().toISOString() };
         if (o.status === "angeschrieben") upd.status = "gespraech";
         await sb.from("org_status").update(upd).eq("organisation", o.organisation);
+        // bei der Person festhalten, die geantwortet hat (neu anlegen, falls Kollegin/Kollege noch nicht erfasst)
+        const abs = klein(neueste?.from?.emailAddress?.address);
+        if (abs) {
+          const { data: kk } = await sb.from("kontakte").select("id").ilike("email", abs).limit(1);
+          if (kk && kk.length) await sb.from("kontakte").update({ letzte_antwort_am: neueste.receivedDateTime }).eq("id", kk[0].id);
+          else await sb.from("kontakte").insert({ name: String(neueste?.from?.emailAddress?.name || "").trim() || null, email: abs, organisation: o.organisation, org_type: null, rolle: null, notizen: "Automatisch erfasst: hat auf unsere Mail geantwortet", letzte_antwort_am: neueste.receivedDateTime });
+        }
         await sb.from("akquise_log").insert({ bereich: "partner", organisation: o.organisation, typ: "antwort", text: "Antwort erhalten: " + String(neueste.subject || "").slice(0, 140), von: "system" });
         // Wohnungen dieser Firma, die noch auf "neu" oder "kontaktiert" stehen, ebenfalls als beantwortet markieren
         await sb.from("pipeline").update({ stage: "antwort", reply_pending: true, last_reply_at: neueste.receivedDateTime, updated_at: new Date().toISOString() })
