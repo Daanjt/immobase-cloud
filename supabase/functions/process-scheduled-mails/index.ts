@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { istAdminOderServer, verweigert } from "../_shared/auth.ts";
 import { postfachFuer } from "../_shared/graph.ts";
+import { eingangSeit, findeAntwort, firmenDomain } from "../_shared/eingang.ts";
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
 const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
@@ -68,10 +69,11 @@ Deno.serve(async (req) => {
       // Catch-up: nur senden, wenn keine Antwort seit reply_check_after
       if (m.is_followup && m.reply_check_after) {
         try {
-          const flt = `from/emailAddress/address eq '${(m.to_addr||"").replace(/'/g,"''")}' and receivedDateTime ge ${new Date(m.reply_check_after).toISOString()}`;
-          const rr = await fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(postfachFuer(c, m.absender))}/messages?$filter=${encodeURIComponent(flt)}&$top=1&$select=id`, { headers: { Authorization: `Bearer ${tok}` } });
-          const rj = await rr.json();
-          if (rj && Array.isArray(rj.value) && rj.value.length > 0) {
+          // Antwort von der Person selbst oder von jemandem derselben Firma (gleiche Domain, keine Freemail)
+          const liste = await eingangSeit(tok, postfachFuer(c, m.absender), new Date(m.reply_check_after));
+          const dom = firmenDomain(m.to_addr);
+          const antwort = findeAntwort(liste, [m.to_addr], dom ? [dom] : [], isAuto);
+          if (antwort) {
             await sb.from("scheduled_mails").update({ status: "skipped_reply" }).eq("id", m.id);
             continue;
           }
