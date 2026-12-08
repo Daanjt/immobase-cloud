@@ -315,6 +315,7 @@ function Wohnungen({parkplaetze=[],apts,rooms,tenants,partners,updateApt,insertA
       nebenkosten_wohnung: form.nebenkosten_wohnung===""||form.nebenkosten_wohnung==null ? null : +form.nebenkosten_wohnung,
       strom_pro_person: 25,
       flaeche: form.flaeche===""||form.flaeche==null ? null : +form.flaeche,
+      mietfrei_bis: (form.mietfrei_bis||"").trim()||null,
     });
     await anspSpeichern(form.adresse, anspEdit); setAnspEdit(null);
     setEditing(false);
@@ -838,6 +839,7 @@ function Wohnungen({parkplaetze=[],apts,rooms,tenants,partners,updateApt,insertA
         <div style={{fontSize:9.5,color:"#8a8174",textTransform:"uppercase",letterSpacing:".25em",marginTop:18,marginBottom:10,fontWeight:500}}>Mietverhältnis</div>
         <div className="frow">
           <div className="fg"><label className="fl">Mietbeginn</label><input className="fi" value={form.mietbeginn||""} onChange={F("mietbeginn")}/></div>
+          <div className="fg"><label className="fl">Mietfrei bis (keine Miete an Eigentümer bis und mit)</label><input className="fi" value={form.mietfrei_bis||""} onChange={F("mietfrei_bis")} placeholder="DD.MM.YYYY"/></div>
           <div className="fg"><label className="fl">Mietende</label><input className="fi" value={form.mietende||""} onChange={F("mietende")}/></div>
         </div>
         <label style={{display:"flex",alignItems:"center",gap:8,fontSize:12,color:"#5a5448",margin:"2px 0 12px",cursor:"pointer"}}><input type="checkbox" checked={!!form.immer_befristet} onChange={e=>setForm(p=>({...p,immer_befristet:e.target.checked}))} style={{width:16,height:16}}/>Immer befristet (alle Verträge bis Mietende befristet, auch ab 12 Monaten)</label>

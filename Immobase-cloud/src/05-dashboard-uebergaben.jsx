@@ -1,3 +1,5 @@
+// Mietkosten an Eigentümer im laufenden Monat: 0, solange die Wohnung mietfrei ist (Feld "Mietfrei bis", DD.MM.YYYY)
+function aKosten(a){ const m=/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(String((a&&a.mietfrei_bis)||"").trim()); if(m){ const f=new Date(+m[3],+m[2]-1,+m[1]); const h=new Date(); h.setHours(0,0,0,0); if(h<=f) return 0; } return (+(a&&a.miete)||0); }
 // ─── DASHBOARD ───────────────────────────────────────────────────────────────
 // ─── ÜBERGABEN (Einzug + Auszug Tab) ─────────────────────────────────────────
 // Einzugs-Status: Kaution und erste Miete eingegangen? Dann Einzugsinfo (Schlüsselbox, Hausinfos) senden.
@@ -646,9 +648,9 @@ function Dashboard({istAdmin=true,parkVertraege=[],loadParkVertraege,parkplaetze
     const aIst=rs.filter(r=>r.occupied).reduce((s,r)=>{const _t=tenants.find(x=>x.id===r.tenantId);return s+((_t&&_t.mietzins!=null&&_t.mietzins!=="")?+_t.mietzins:(+r.miete||0));},0)+rs.filter(r=>r.occupied).reduce((s,r)=>s+stromVonZimmer(r,(tenants||[]).find(x=>x.id===r.tenantId),apts),0);
     const aMax=rs.reduce((s,r)=>s+(+r.miete||0),0)+rs.reduce((s,r)=>s+stromVonZimmer(r,r.occupied?(tenants||[]).find(x=>x.id===r.tenantId):null,apts),0);
     const aAufschlag=tenants.filter(t=>(t.status||"aktiv")==="aktiv").filter(t=>{ if(t.aptId===a.id)return true; if(t.roomId){const tRoom=rooms.find(r=>r.id===t.roomId); if(tRoom&&tRoom.aptId===a.id)return true;} const myRoom=rooms.find(r=>r.tenantId===t.id); if(myRoom&&myRoom.aptId===a.id)return true; return false;}).reduce((s,t)=>s+feeVon(t),0);
-    acc.ausgabe+=(+a.miete||0); acc.ist+=aIst; acc.max+=aMax;
-    acc.margeIst+=(aIst-(+a.miete||0)); acc.margeMax+=(aMax-(+a.miete||0));
-    acc.aufschlag+=aAufschlag; acc.margeTotal+=((aMax-(+a.miete||0))+aAufschlag);
+    acc.ausgabe+=aKosten(a); acc.ist+=aIst; acc.max+=aMax;
+    acc.margeIst+=(aIst-aKosten(a)); acc.margeMax+=(aMax-aKosten(a));
+    acc.aufschlag+=aAufschlag; acc.margeTotal+=((aMax-aKosten(a))+aAufschlag);
     acc.occ+=aOcc; acc.rooms+=rs.length;
     return acc;
   }, {ausgabe:0,ist:0,max:0,margeIst:0,margeMax:0,aufschlag:0,margeTotal:0,occ:0,rooms:0});
@@ -683,7 +685,7 @@ function Dashboard({istAdmin=true,parkVertraege=[],loadParkVertraege,parkplaetze
   const totalAufschlagMonat = aufschlagMieter.reduce((s,x) => s + x.aufschlag, 0);
   
   // WG calculations - IMMER inkl. Strom (CHF 25/belegtem Zimmer) und Kautions-Servicegebühr
-  const wgAusgaben = wgApts.reduce((s,a)=>s+(+a.miete||0),0);
+  const wgAusgaben = wgApts.reduce((s,a)=>s+aKosten(a),0);
   
   // Strom: CHF 25 pro belegtem Zimmer (Pauschale)
   const wgOcc = wgRooms.filter(r=>r.occupied).length;
@@ -721,7 +723,7 @@ function Dashboard({istAdmin=true,parkVertraege=[],loadParkVertraege,parkplaetze
   const wgAuslastung = wgRooms.length ? Math.round(wgOcc/wgRooms.length*100) : 0;
   
   // Airbnb calculations (whole apt = 1 unit, no rooms)
-  const abAusgaben = airbnbApts.reduce((s,a)=>s+(+a.miete||0),0);
+  const abAusgaben = airbnbApts.reduce((s,a)=>s+aKosten(a),0);
   // For Airbnb income we assume the apt rent IS the cost; income comes from bookings (data not in system yet)
   // For now: Airbnb is shown as cost only - income tracking future feature
   
@@ -729,7 +731,7 @@ function Dashboard({istAdmin=true,parkVertraege=[],loadParkVertraege,parkplaetze
   const pipelineApts = apts.filter(a=>!!a.pipeline).sort((a,b)=>natSort(a.id, b.id));
   const pipelineIds = pipelineApts.map(a=>a.id);
   const pipelineRooms = rooms.filter(r=>pipelineIds.includes(r.aptId));
-  const pipelineAusgaben = pipelineApts.reduce((s,a)=>s+(+a.miete||0),0);
+  const pipelineAusgaben = pipelineApts.reduce((s,a)=>s+aKosten(a),0);
   const pipelineOcc = pipelineRooms.filter(r=>r.occupied).length;
   const pipelineStromIst = pipelineRooms.filter(r=>r.occupied).reduce((s,r)=>s+stromVonZimmer(r,(tenants||[]).find(x=>x.id===r.tenantId),apts),0);
   const pipelineStromMax = pipelineRooms.reduce((s,r)=>s+stromVonZimmer(r,r.occupied?(tenants||[]).find(x=>x.id===r.tenantId):null,apts),0);
@@ -932,8 +934,8 @@ function Dashboard({istAdmin=true,parkVertraege=[],loadParkVertraege,parkplaetze
                   return s + auf;
                 }, 0);
               // Marge IST/MAX: Einnahmen (inkl. Strom) - Ausgaben, OHNE Servicegebühr (bleibt separat)
-              const aMargeIst = aIst - (+a.miete||0);
-              const aMargeMax = aMax - (+a.miete||0);
+              const aMargeIst = aIst - aKosten(a);
+              const aMargeMax = aMax - aKosten(a);
               // Marge Total: Marge MAX + Servicegebühr = "alles inklusive bei Vollbelegung"
               const aMargeTotal = aMargeMax + aAufschlag;
               return (
@@ -944,7 +946,7 @@ function Dashboard({istAdmin=true,parkVertraege=[],loadParkVertraege,parkplaetze
                   <td data-label="Stock" style={{fontSize:11.5,color:"#4a4439"}}>{a.stockwerk||"-"}</td>
                   <td data-label="Mietbeginn" style={{fontSize:11.5,color:"#4a4439"}}>{a.mietbeginn||"-"}</td>
                   <td data-label="Mietende" style={{fontSize:11.5,color:"#4a4439"}}>{a.mietende||"-"}</td>
-                  <td data-label="Kosten" style={{textAlign:"right"}}>{chf(a.miete)}</td>
+                  <td data-label="Kosten" style={{textAlign:"right"}}>{chf(aKosten(a))}{a.mietfrei_bis&&aKosten(a)===0&&+a.miete?<span style={{fontSize:10.5,color:"var(--muted)"}}> mietfrei</span>:null}</td>
                   <td data-label="Einnahmen IST" style={{textAlign:"right",color:"#5a6e4a"}}>{chf(aIst)}</td>
                   <td data-label="Einnahmen MAX" style={{textAlign:"right",color:"#8a8174"}}>{chf(aMax)}</td>
                   <td data-label="Marge IST" style={{textAlign:"right",fontWeight:500,color:aMargeIst>=0?"#5a6e4a":"#9b4a3e"}}>{(aMargeIst>=0?"+":"")+chf(aMargeIst)}</td>
@@ -1052,8 +1054,8 @@ function Dashboard({istAdmin=true,parkVertraege=[],loadParkVertraege,parkplaetze
                       let auf = feeVon(t);
                       return s + auf;
                     }, 0);
-                  const aMargeIst = aIst - (+a.miete||0);
-                  const aMargeMax = aMax - (+a.miete||0);
+                  const aMargeIst = aIst - aKosten(a);
+                  const aMargeMax = aMax - aKosten(a);
                   const aMargeTotal = aMargeMax + aAufschlag;
                   return (
                     <tr key={a.id} onClick={()=>navigateTo&&navigateTo("wohnungen",a.id)} style={{cursor:"pointer",opacity:.85}}>
@@ -1063,7 +1065,7 @@ function Dashboard({istAdmin=true,parkVertraege=[],loadParkVertraege,parkplaetze
                       <td data-label="Stock" style={{fontSize:11.5,color:"#4a4439"}}>{a.stockwerk||"-"}</td>
                       <td data-label="Mietbeginn" style={{fontSize:11.5,color:"#3d4f2f",fontWeight:500}}>{a.mietbeginn||"-"}</td>
                       <td data-label="Mietende" style={{fontSize:11.5,color:"#4a4439"}}>{a.mietende||"-"}</td>
-                      <td data-label="Ausgabe" style={{textAlign:"right"}}>{chf(a.miete)}</td>
+                      <td data-label="Ausgabe" style={{textAlign:"right"}}>{chf(aKosten(a))}{a.mietfrei_bis&&aKosten(a)===0&&+a.miete?<span style={{fontSize:10.5,color:"var(--muted)"}}> mietfrei</span>:null}</td>
                       <td data-label="Einnahmen IST" style={{textAlign:"right",color:"#5a6e4a"}}>{chf(aIst)}</td>
                       <td data-label="Einnahmen MAX" style={{textAlign:"right",color:"#8a8174"}}>{chf(aMax)}</td>
                       <td data-label="Marge IST" style={{textAlign:"right",fontWeight:500,color:aMargeIst>=0?"#5a6e4a":"#9b4a3e"}}>{(aMargeIst>=0?"+":"")+chf(aMargeIst)}</td>
@@ -1119,7 +1121,7 @@ function Dashboard({istAdmin=true,parkVertraege=[],loadParkVertraege,parkplaetze
                 <td style={{fontWeight:600}}>{a.id}</td>
                 <td style={{fontSize:11.5,color:"#8a8174"}}>{a.adresse}</td>
                 <td data-label="Zimmer">{a.zimmer} Zi.</td>
-                <td data-label="Miete" style={{textAlign:"right"}}>{chf(a.miete)}</td>
+                <td data-label="Miete" style={{textAlign:"right"}}>{chf(aKosten(a))}{a.mietfrei_bis&&aKosten(a)===0&&+a.miete?<span style={{fontSize:10.5,color:"var(--muted)"}}> mietfrei</span>:null}</td>
                 <td data-label="Mietende" style={{fontSize:11.5,color:"#8a8174"}}>{a.mietende||"unbefristet"}</td>
               </tr>
             ))}
@@ -1183,8 +1185,8 @@ function Dashboard({istAdmin=true,parkVertraege=[],loadParkVertraege,parkplaetze
                   let auf = feeVon(t);
                   return s + auf;
                 }, 0);
-              const aMargeIst = aIst - (+a.miete||0);
-              const aMargeMax = aMax - (+a.miete||0);
+              const aMargeIst = aIst - aKosten(a);
+              const aMargeMax = aMax - aKosten(a);
               const aMargeTotal = aMargeMax + aAufschlag;
               return (
                 <tr key={a.id} onClick={()=>navigateTo&&navigateTo("wohnungen",a.id)} style={{cursor:"pointer"}}>
@@ -1192,7 +1194,7 @@ function Dashboard({istAdmin=true,parkVertraege=[],loadParkVertraege,parkplaetze
                   <td style={{fontSize:11.5,color:"#8a8174"}}>{a.adresse}</td>
                   <td data-label="Zimmer" style={{fontSize:11.5,color:"#4a4439"}}>{a.zimmer?`${a.zimmer} Zi.`:"-"}</td>
                   <td data-label="Stock" style={{fontSize:11.5,color:"#4a4439"}}>{a.stockwerk||"-"}</td>
-                  <td data-label="Kosten" style={{textAlign:"right"}}>{chf(a.miete)}</td>
+                  <td data-label="Kosten" style={{textAlign:"right"}}>{chf(aKosten(a))}{a.mietfrei_bis&&aKosten(a)===0&&+a.miete?<span style={{fontSize:10.5,color:"var(--muted)"}}> mietfrei</span>:null}</td>
                   <td data-label="Einnahmen IST" style={{textAlign:"right",color:"#5a6e4a"}}>{chf(aIst)}</td>
                   <td data-label="Einnahmen MAX" style={{textAlign:"right",color:"#8a8174"}}>{chf(aMax)}</td>
                   <td data-label="Marge IST" style={{textAlign:"right",fontWeight:500,color:aMargeIst>=0?"#5a6e4a":"#9b4a3e"}}>{(aMargeIst>=0?"+":"")+chf(aMargeIst)}</td>
