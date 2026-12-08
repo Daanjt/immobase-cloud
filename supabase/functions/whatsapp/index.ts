@@ -144,6 +144,41 @@ Deno.serve(async (req) => {
       await sb.from("wa_chats").upsert({ telefon: tel, gelesen_at: new Date().toISOString(), updated_at: new Date().toISOString(), updated_by: String(b.von || "ImmoBase") }, { onConflict: "telefon" });
       return json({ ok: true });
     }
+    if (b.aktion === "besichtigung") {
+      // Besichtigungstermin per WhatsApp schicken. Innerhalb von 24h nach der letzten Kundennachricht als normaler Text,
+      // sonst ueber die genehmigte Vorlage dt_besichtigung_termin.
+      const key = waKey(); if (!key) return json({ error: "YCLOUD_API_KEY fehlt" }, 400);
+      const tel = normTelefon(b.telefon);
+      const objekt = String(b.objekt || "").trim(), datum = String(b.datum || "").trim(), zeit = String(b.zeit || "").trim();
+      if (!tel || !objekt || !datum || !zeit) return json({ error: "Telefon, Objekt, Datum und Uhrzeit nötig" }, 400);
+      const k9 = tel.replace(/\D/g, "").slice(-9);
+      // Vorname und Sprache aus Bewerber oder Mieter mit dieser Nummer (Sprache im Chat hat Vorrang)
+      const { data: ap } = await sb.from("applicants").select("vorname,sprache,phone,created_at").not("phone", "is", null).order("created_at", { ascending: false }).limit(2000);
+      const { data: tn } = await sb.from("tenants").select("vorname,sprache,phone").not("phone", "is", null);
+      const treffer = [...(ap || []), ...(tn || [])].find((x: any) => String(x.phone || "").replace(/\D/g, "").slice(-9) === k9);
+      const { data: ch } = await sb.from("wa_chats").select("ki_sprache").eq("telefon", tel).maybeSingle();
+      const sprache = ch?.ki_sprache === "en" || ch?.ki_sprache === "de" ? ch.ki_sprache : (treffer?.sprache === "en" ? "en" : "de");
+      const en = sprache === "en";
+      const vorname = String(b.vorname || treffer?.vorname || "").trim().split(/\s+/)[0] || (en ? "there" : "");
+      const von = String(b.absender_name || "Daan").trim();
+      const params = [vorname, von, objekt, datum, zeit];
+      const { data: le } = await sb.from("wa_nachrichten").select("created_at").eq("telefon", tel).eq("richtung", "ein").order("created_at", { ascending: false }).limit(1).maybeSingle();
+      const imFenster = !!le && Date.now() - new Date(le.created_at).getTime() < 23.5 * 3600000;
+      if (imFenster) {
+        const text = VORLAGEN.besichtigung[sprache].replace(/\{\{(\d+)\}\}/g, (_m: string, n: string) => String(params[+n - 1] ?? ""));
+        const r = await fetch("https://api.ycloud.com/v2/whatsapp/messages/sendDirectly", {
+          method: "POST", headers: { "X-API-Key": key, "Content-Type": "application/json" },
+          body: JSON.stringify({ from: WA_ABSENDER, to: tel, type: "text", text: { body: text } }),
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) return json({ error: "WhatsApp-Versand fehlgeschlagen: " + JSON.stringify(j).slice(0, 300) }, 502);
+        await sb.from("wa_nachrichten").insert({ richtung: "aus", telefon: tel, text, typ: "text", wamid: j.wamid || j.id || null, quelle: "immobase", ki_grund: "besichtigung" });
+        return json({ ok: true, weg: "text", sprache });
+      }
+      const res = await waSenden(sb, { art: "besichtigung", ref: `${tel}:${datum}:${zeit}:${Date.now()}`, telefon: tel, en, params });
+      if (res.status !== "gesendet") return json({ error: res.status === "fehler" ? ("Vorlage konnte nicht gesendet werden (ist sie schon von Meta genehmigt?): " + (res.fehler || "")) : ("Nicht gesendet: " + res.status) }, 400);
+      return json({ ok: true, weg: "vorlage", sprache });
+    }
     if (b.aktion === "medien_nachladen") {
       // Medien alter Nachrichten nachtraeglich speichern (solange der YCloud-Link noch gilt)
       const { data: rows } = await sb.from("wa_nachrichten").select("id, telefon, typ, roh").eq("richtung", "ein").in("typ", MEDIEN).is("medien_pfad", null).limit(50);

@@ -172,6 +172,22 @@ function WhatsAppPage({ tenants, bewerber, navigateTo }) {
     setBusy("");
   };
 
+  // Besichtigungstermin per WhatsApp (innerhalb 24h als Text, sonst ueber die genehmigte Vorlage)
+  const [bes, setBes] = React.useState(null);
+  const besSenden = async () => {
+    if (!bes || !aktiv) return;
+    const o = String(bes.objekt || "").trim(), d = String(bes.datum || ""), z = String(bes.zeit || "");
+    if (!o || !d || !z) { toast("Bitte Objekt, Datum und Uhrzeit angeben", "error"); return; }
+    const [jj, mm, tt] = d.split("-"); const datum = `${tt}.${mm}.${jj}`;
+    setBusy("bes");
+    try {
+      const r = await waFn({ aktion: "besichtigung", telefon: aktiv, objekt: o, datum, zeit: z });
+      setBes(null); toast(r && r.weg === "vorlage" ? "Termin per Vorlage gesendet" : "Termin gesendet");
+      await ladeVerlauf(aktiv); ladeChats();
+    } catch (e) { toast(e.message, "error"); }
+    setBusy("");
+  };
+
   const dateiSenden = async (f) => {
     if (!f || !aktiv) return;
     if (f.size > 16 * 1024 * 1024) { toast("Datei zu gross (max. 16 MB)", "error"); return; }
@@ -284,6 +300,14 @@ function WhatsAppPage({ tenants, bewerber, navigateTo }) {
           </div>) : null; })()}
         {!fensterOffen && <div className="wa-hinweis warn">Letzte Nachricht des Kontakts ist älter als 24 Stunden. Freier Text ist erst wieder möglich, wenn der Kontakt schreibt.</div>}
         {vorschlag && <div className="wa-hinweis" style={{ color: vorschlag.eskalieren ? "#a4442e" : "#3a5230" }}>KI-Vorschlag{vorschlag.eskalieren ? " · KI würde weiterleiten" : ""}{vorschlag.grund ? ` · ${vorschlag.grund}` : ""}. Du kannst den Text anpassen.</div>}
+        {bes && <div className="wa-hinweis" style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+          <b style={{ flex: "1 1 100%" }}>Besichtigungstermin senden</b>
+          <input className="fi" style={{ flex: "1 1 220px", margin: 0 }} placeholder="Objekt, z.B. das Zimmer an der Engimattstrasse 31, Zürich" value={bes.objekt} onChange={e => setBes({ ...bes, objekt: e.target.value })} />
+          <input className="fi" type="date" style={{ flex: "0 1 150px", margin: 0 }} value={bes.datum} onChange={e => setBes({ ...bes, datum: e.target.value })} />
+          <input className="fi" type="time" style={{ flex: "0 1 110px", margin: 0 }} value={bes.zeit} onChange={e => setBes({ ...bes, zeit: e.target.value })} />
+          <button className="btn btn-p btn-sm" style={{ width: "auto" }} disabled={!!busy} onClick={besSenden}>{busy === "bes" ? "Sendet…" : "Termin senden"}</button>
+          <button className="btn btn-g btn-sm" style={{ width: "auto" }} disabled={!!busy} onClick={() => setBes(null)}>Abbrechen</button>
+        </div>}
         <textarea className="fi" rows={Math.min(8, Math.max(2, text.split("\n").length))} value={text} onChange={e => setText(e.target.value)}
           onKeyDown={e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!busy && fensterOffen && text.trim()) senden(); } }}
           placeholder={fensterOffen ? "Nachricht schreiben… oder Stichpunkte eingeben und «✨ KI formulieren» klicken" : "Kein freier Text möglich"} disabled={!fensterOffen} style={{ fontFamily: "inherit", lineHeight: 1.45, margin: 0, resize: "none" }} />
@@ -292,6 +316,7 @@ function WhatsAppPage({ tenants, bewerber, navigateTo }) {
           <button className={"btn btn-sm " + (diktat === "auf" ? "btn-p" : "btn-g")} style={{ width: "auto" }} disabled={(!!busy || !fensterOffen || diktat === "tr")} title="Nachricht einsprechen. Die Abschrift erscheint im Textfeld, gesendet wird erst mit «Senden»." onClick={() => diktat === "auf" ? diktatStopp() : diktatStart()}>{diktat === "auf" ? "⏹ Stopp" : diktat === "tr" ? "Schreibt ab…" : "🎤 Diktieren"}</button>
           <input ref={dateiRef} type="file" accept="image/jpeg,image/png,video/mp4,application/pdf,.doc,.docx,.xls,.xlsx" style={{ display: "none" }} onChange={e => dateiSenden(e.target.files && e.target.files[0])} />
           <button className="btn btn-g btn-sm" style={{ width: "auto" }} disabled={!!busy || !fensterOffen} title="Bild, Video oder PDF senden. Der Text im Feld wird als Bildunterschrift mitgeschickt." onClick={() => dateiRef.current && dateiRef.current.click()}>{busy === "datei" ? "Sendet…" : "Datei"}</button>
+          <button className="btn btn-g btn-sm" style={{ width: "auto" }} disabled={!!busy} title="Besichtigungstermin per WhatsApp bestätigen. Geht auch, wenn die letzte Nachricht älter als 24 Stunden ist." onClick={() => setBes(bes ? null : { objekt: "", datum: "", zeit: "" })}>📅 Besichtigung</button>
           {text && <button className="btn btn-g btn-sm" style={{ width: "auto" }} disabled={!!busy} onClick={() => { setText(""); setVorschlag(null); }}>Verwerfen</button>}
           <span style={{ flex: 1 }} />
           {fensterOffen && <span className="wa-fenster">noch {restStd} Std.</span>}

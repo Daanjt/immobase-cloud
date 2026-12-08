@@ -5,7 +5,7 @@
 export const WA_ABSENDER = "+41766887091";
 const API = "https://api.ycloud.com/v2";
 
-export type WaArt = "vertrag" | "dokumente" | "uebernahme" | "namensschild" | "bewerbung" | "bewerbung_allgemein" | "verlaengerung";
+export type WaArt = "vertrag" | "dokumente" | "uebernahme" | "namensschild" | "bewerbung" | "bewerbung_allgemein" | "verlaengerung" | "besichtigung";
 
 // Vorlagen (Kategorie UTILITY). {{n}} = Parameter in dieser Reihenfolge.
 export const VORLAGEN: Record<WaArt, { name: string; de: string; en: string; beispiel: string[] }> = {
@@ -46,6 +46,13 @@ export const VORLAGEN: Record<WaArt, { name: string; de: string; en: string; bei
     de: "Hallo {{1}}, hier ist {{2}} von D&T Homes.\n\nDein Mietverhältnis an der {{3}} kann bis {{4}} verlängert werden. Hast du Interesse an einer Verlängerung?\n\nAntworte einfach hier im Chat, dann schicken wir dir den Nachtrag zur digitalen Unterschrift.\n\nLiebe Grüsse",
     en: "Hi {{1}}, this is {{2}} from D&T Homes.\n\nYour tenancy at {{3}} can be extended until {{4}}. Are you interested in an extension?\n\nJust reply here in the chat and we will send you the addendum to sign digitally.\n\nKind regards",
     beispiel: ["Anna", "Daan", "Feldeggstrasse 30, Zürich", "28.02.2027"],
+  },
+  besichtigung: {
+    // Besichtigungstermin bestaetigen (aus dem WhatsApp-Posteingang)
+    name: "dt_besichtigung_termin",
+    de: "Hallo {{1}}, hier ist {{2}} von D&T Homes.\n\nGerne bestätigen wir dir den Besichtigungstermin für {{3}} am {{4}} um {{5}} Uhr.\n\nFalls der Termin nicht passt, antworte einfach hier im Chat.\n\nLiebe Grüsse",
+    en: "Hi {{1}}, this is {{2}} from D&T Homes.\n\nWe are happy to confirm your viewing appointment for {{3}} on {{4}} at {{5}}.\n\nIf the time does not suit you, just reply here in the chat.\n\nKind regards",
+    beispiel: ["Anna", "Daan", "das Zimmer an der Engimattstrasse 31, Zürich", "10.12.2026", "18:15"],
   },
   namensschild: {
     name: "dt_namensschild",
