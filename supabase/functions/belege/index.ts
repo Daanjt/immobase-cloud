@@ -261,7 +261,7 @@ serve(async (req) => {
           const body: Record<string, unknown> = {
             title: titel, paid_on: b.bezahlt_am, currency_code: "CHF", amount: +b.betrag,
             bank_account_id: bankId, booking_account_id: kontoId, attachment_ids: [uuid],
-            document_no: "IB-" + id, address: null,
+            address: null,
           };
           if (bcfg.tax_id) body.tax_id = bcfg.tax_id;
           const cr = await bx("POST", "/4.0/expenses", body);
