@@ -270,7 +270,10 @@ serve(async (req) => {
           address: null, tax_id: taxId,
         };
         if (expId) {
-          const upd = await bx("PUT", `/4.0/expenses/${expId}`, body);
+          // Beim Aktualisieren muss die von bexio vergebene Belegnummer mitgeschickt werden
+          const alt = await bx("GET", `/4.0/expenses/${expId}`);
+          const nr = alt.ok && alt.data && alt.data.document_no;
+          const upd = await bx("PUT", `/4.0/expenses/${expId}`, nr ? { ...body, document_no: nr } : body);
           if (!upd.ok) return await fehler(bxFehler(upd));
         } else {
           const cr = await bx("POST", "/4.0/expenses", body);
