@@ -828,6 +828,7 @@ const PAGES=[
   {id:"whatsapp",icon:"💬",label:"WhatsApp"},
   {id:"schaeden",icon:"🔧",label:"Schäden"},
   {id:"kuendigungen",icon:"📤",label:"Kündigungen"},
+  {id:"bexio",icon:"🧾",label:"bexio"},
   {id:"wohnungen",icon:"🏠",label:"Wohnungen",group:"vermietung"},
   {id:"zimmer",icon:"🚪",label:"Zimmer",group:"vermietung"},
   {id:"nachvermietung",icon:"🔄",label:"Nachvermietung",group:"vermietung"},
@@ -837,7 +838,7 @@ const PAGES=[
   {id:"namensschilder",icon:"🏷️",label:"Namensschilder",group:"vermietung"},
   {id:"zahlungen",icon:"💰",label:"Zahlungen",group:"finanzen"},
   {id:"finanzen",icon:"📊",label:"Finanzen",group:"finanzen"},
-  {id:"auslagen",icon:"💳",label:"Geschäftskarte",group:"finanzen"},
+  {id:"auslagen",icon:"💳",label:"Ausgaben",group:"finanzen"},
   {id:"lohn",icon:"🧾",label:"Lohn",group:"finanzen"},
   {id:"pipeline",icon:"📇",label:"Wohnungs-Pipeline",group:"akquise"},
   {id:"partnerpipeline",icon:"🤝",label:"Partner-Pipeline",group:"akquise"},
@@ -851,7 +852,6 @@ const PAGES=[
   {id:"datencheck",icon:"🩺",label:"Datencheck",group:"verwaltung"},
   {id:"kiwissen",icon:"🤖",label:"KI-Wissen",group:"verwaltung"},
   {id:"passwoerter",icon:"🔐",label:"Passwörter",group:"verwaltung"},
-  {id:"bexio",icon:"🔗",label:"bexio",group:"verwaltung"},
   {id:"airbnbeinkaeufe",icon:"🛒",label:"Einkäufe Airbnb",unten:true},
   // Zeiterfassung ausgeblendet (erfolgsbasiertes Lohnmodell); Seite bleibt im Code, falls sie wieder gebraucht wird
 

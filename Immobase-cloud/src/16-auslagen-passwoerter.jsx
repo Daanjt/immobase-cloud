@@ -64,7 +64,7 @@ function AuslagenPage(){
     </div>);
   return (
     <div>
-      <div className="ph"><div className="pt">Geschäftskarte</div>
+      <div className="ph"><div className="pt">Ausgaben</div>
         <div style={{fontSize:12.5,color:"var(--muted)"}}>Was Daan und Martijn mit der Geschäftskreditkarte ausgegeben haben, z. B. Geschäftsessen oder Bahn.</div></div>
       <div style={{display:"flex",gap:6,flexWrap:"wrap",margin:"16px 0 12px"}}>
         {[["monat","Dieser Monat"],["jahr","Dieses Jahr"],["alle","Gesamt"]].map(([k,l])=><button key={k} className={`btn btn-sm ${zeit===k?"btn-p":"btn-g"}`} onClick={()=>setZeit(k)}>{l}</button>)}
