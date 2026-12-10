@@ -63,7 +63,12 @@ serve(async (req) => {
         konten: (acc.data || []).filter((a: any) => a.is_active !== false && !a.is_locked && ![3, 4, 5].includes(+a.account_type))
           .map((a: any) => ({ id: a.id, nr: a.account_no, name: a.name, typ: a.account_type })),
         bankkonten: bank.ok ? (bank.data || []).map((b: any) => ({ id: b.id, name: b.name || b.bank_name })) : [],
-        steuern: tax.ok ? (tax.data || []).map((t: any) => ({ id: t.id, name: t.display_name || t.name, satz: t.value })) : [],
+        steuern: tax.ok ? (tax.data || []).map((t: any) => {
+          const roh = String(t.display_name || t.name || "");
+          const art = /investment/.test(roh) ? "Investitionen" : /import/.test(roh) ? "Import" : "Material/Dienstleistungen";
+          const name = roh.startsWith("lib.") ? `Vorsteuer ${art}${t.digit ? " (" + t.digit + ")" : ""} ${t.value}%` : roh;
+          return { id: t.id, name, satz: t.value };
+        }) : [],
       });
     }
     if (p.aktion === "config_speichern") {
