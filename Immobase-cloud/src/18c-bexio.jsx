@@ -141,6 +141,13 @@ function BexioBeleg({ b, kategorien, zahlwege, offen, setOffen }) {
     if (error) { toast("Speichern fehlgeschlagen: " + error.message, "error"); return false; }
     return true;
   }
+  // Beleg direkt im aufgeklappten Eintrag anzeigen (signierter Link, 1 Std.)
+  const [vorschau, setVorschau] = React.useState(null);
+  React.useEffect(() => {
+    if (!offen || vorschau) return;
+    supabase.storage.from("documents").createSignedUrl(b.datei_pfad, 3600).then(({ data }) => { if (data && data.signedUrl) setVorschau(data.signedUrl); });
+  }, [offen, b.datei_pfad]);
+  const istPdfBeleg = /pdf/i.test(b.mime_type || "") || /\.pdf$/i.test(b.datei_pfad || "");
   async function ansehen() {
     const { data, error } = await supabase.storage.from("documents").createSignedUrl(b.datei_pfad, 300);
     if (error || !data) { toast("Datei nicht gefunden", "error"); return; }
@@ -226,10 +233,15 @@ function BexioBeleg({ b, kategorien, zahlwege, offen, setOffen }) {
             </div>
           )}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button className="btn btn-sm btn-g" style={{ width: "auto" }} onClick={ansehen}>📄 Beleg ansehen</button>
+            <button className="btn btn-sm btn-g" style={{ width: "auto" }} onClick={ansehen}>↗ In neuem Fenster</button>
             {b.bexio_status !== "verbucht" && <button className="btn btn-sm btn-g" style={{ width: "auto" }} disabled={!!busy} onClick={erkennen}>{busy === "ki" ? "Erkennt…" : "↻ Neu erkennen"}</button>}
             {b.bexio_status !== "verbucht" && b.quelle === "mail" && <button className="btn btn-sm btn-g" style={{ width: "auto" }} onClick={keinBeleg}>Kein Beleg</button>}
             {b.bexio_status !== "verbucht" && <button className="btn btn-sm btn-g" style={{ width: "auto", color: "#9b4a3e" }} onClick={loeschen}>Löschen</button>}
+          </div>
+          <div style={{ marginTop: 12, border: "1px solid var(--line)", borderRadius: 8, overflow: "hidden", background: "#fff" }}>
+            {!vorschau ? <div style={{ padding: 20, fontSize: 12.5, color: "var(--muted)" }}>Beleg wird geladen…</div>
+              : istPdfBeleg ? <iframe src={vorschau + "#view=FitH"} title="Beleg" style={{ width: "100%", height: "75vh", minHeight: 420, border: 0, display: "block" }} />
+              : <img src={vorschau} alt="Beleg" style={{ width: "100%", display: "block" }} />}
           </div>
         </div>
       )}
