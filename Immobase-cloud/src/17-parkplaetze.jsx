@@ -851,6 +851,7 @@ const PAGES=[
   {id:"datencheck",icon:"🩺",label:"Datencheck",group:"verwaltung"},
   {id:"kiwissen",icon:"🤖",label:"KI-Wissen",group:"verwaltung"},
   {id:"passwoerter",icon:"🔐",label:"Passwörter",group:"verwaltung"},
+  {id:"bexio",icon:"🔗",label:"bexio",group:"verwaltung"},
   {id:"airbnbeinkaeufe",icon:"🛒",label:"Einkäufe Airbnb",unten:true},
   // Zeiterfassung ausgeblendet (erfolgsbasiertes Lohnmodell); Seite bleibt im Code, falls sie wieder gebraucht wird
 

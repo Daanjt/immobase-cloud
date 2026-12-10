@@ -111,6 +111,15 @@ function BexioVerbindung(){
   );
 }
 
+function BexioPage(){
+  return (
+    <div>
+      <div style={{fontSize:22,fontWeight:300,letterSpacing:"-.01em",marginBottom:18}}>bexio</div>
+      <BexioVerbindung />
+    </div>
+  );
+}
+
 function FinanzenSection({ tenants, apts, rooms, smoobuBookings, parkplaetze=[] }){
   const [openTbl, setOpenTbl] = useState({});
   // Airbnb: Auswahl der Wohnung (null = alle) und des Monats, gemeinsam fuer Kennzahlen, Kalender und Balken
@@ -358,7 +367,6 @@ function FinanzenSection({ tenants, apts, rooms, smoobuBookings, parkplaetze=[] 
   return (
     <div>
       <div style={{fontSize:22,fontWeight:300,letterSpacing:"-.01em",marginBottom:18}}>Finanzen</div>
-      <BexioVerbindung />
       <div style={{border:"1px solid var(--line)",borderRadius:12,padding:"20px 18px",marginBottom:20,background:"var(--surface)",boxShadow:"0 1px 3px rgba(160,136,100,.10)"}}>
       <SectionHead title="Gesamt" sub="WGs, Wohnungen und Airbnb zusammen, pro Monat seit November 2025. Noch nicht gebuchte Zukunftsmonate werden auf null gesetzt statt negativ, damit die Prognose nicht verzerrt." />
       <div style={{fontSize:10.5,color:"var(--muted)",marginBottom:8,fontWeight:600}}>Umsatz pro Monat</div>
