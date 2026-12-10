@@ -594,7 +594,7 @@ function SchaedenPage({ tenants, apts, navigateTo, istAdmin = true }) {
                             <div style={{ fontWeight: 600, fontSize: 13, lineHeight: 1.3 }}>{s.titel}</div>
                             {s.dringlichkeit && s.dringlichkeit !== "normal" && <span style={{ fontSize: 10, fontWeight: 600, padding: "2px 7px", borderRadius: 99, background: drBg, color: drC, whiteSpace: "nowrap" }}>{dr}</span>}
                           </div>
-                          <div style={{ fontSize: 11.5, color: "#8a8174", marginTop: 3 }}>{aptAdresse(apts, s.apt_id) || "–"} · {name(s.tenant_id)}</div>
+                          <div style={{ fontSize: 11.5, color: "#8a8174", marginTop: 3 }}>{aptAdresse(apts, s.apt_id) || "–"} · <MieterLink id={s.tenant_id}>{name(s.tenant_id)}</MieterLink></div>
                           <div style={{ fontSize: 11, color: "#a89f8f", marginTop: 3, display: "flex", gap: 8, flexWrap: "wrap" }}>
                             <span>{fmtZeitP(s.created_at).split(",")[0]}</span>
                             {(s.fotos || []).length > 0 && <span>📷 {s.fotos.length}</span>}
@@ -760,7 +760,7 @@ function KuendigungenPage({ tenants, apts, bewerber, updateTenant, navigateTo })
                 </div>
                 {k.art === "nachmieter" && <div><a href={`mailto:${k.nachmieter_email}`}>{k.nachmieter_email}</a>{k.nachmieter_telefon ? <> · <a href={`tel:${k.nachmieter_telefon}`}>{k.nachmieter_telefon}</a></> : null}{hatBeworben(k.nachmieter_email) ? <span style={{ color: "#3d4f2f", marginLeft: 6 }}>✓ hat sich beworben</span> : <span style={{ color: "#8a8174", marginLeft: 6 }}>noch keine Bewerbung</span>}</div>}
                 {k.grund && <div style={{ color: "#5a5448", whiteSpace: "pre-wrap" }}>Grund: {k.grund}</div>}
-                {k.art === "kuendigung" && t?.nachfolge_token && (() => { const nb = (bewerber || []).filter((b) => b.nachfolge_token === t.nachfolge_token); return nb.length ? <div style={{ color: "#5a5448" }}>↻ Bewerbungen über den Nachfolge-Link: {nb.map((b) => `${b.vorname} ${b.nachname}`).join(", ")}</div> : null; })()}
+                {k.art === "kuendigung" && t?.nachfolge_token && (() => { const nb = (bewerber || []).filter((b) => b.nachfolge_token === t.nachfolge_token); return nb.length ? <div style={{ color: "#5a5448" }}>↻ Bewerbungen über den Nachfolge-Link: {nb.map((b, i) => <React.Fragment key={b.id}>{i > 0 ? ", " : ""}<BewerberLink id={b.id}>{b.vorname} {b.nachname}</BewerberLink></React.Fragment>)}</div> : null; })()}
                 {k.antwort && k.status === "abgelehnt" && <div style={{ color: "#8a8174", whiteSpace: "pre-wrap" }}>Antwort: {k.antwort}</div>}
               </div>
               {k.status === "eingereicht" && (

@@ -505,7 +505,7 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
       {unterzahler.length > 0 && (
         <div style={{background:"#fdf0ec",border:"1px solid #e8c4b8",borderRadius:8,padding:"9px 14px",marginTop:12,fontSize:12,color:"#8a3a2e",display:"flex",alignItems:"flex-start",gap:8,flexWrap:"wrap",lineHeight:1.5}}>
           <span style={{fontWeight:600,whiteSpace:"nowrap"}}>⚠ Zu wenig bezahlt:</span>
-          <span>{unterzahler.map(r => `${r.tenant.vorname} ${r.tenant.nachname} (CHF ${Math.abs(r.diff).toLocaleString("de-CH",{minimumFractionDigits:2,maximumFractionDigits:2})} fehlt)`).join(" · ")}</span>
+          <span>{unterzahler.map((r,i) => <React.Fragment key={r.tenant.id}>{i>0?" · ":""}<MieterLink id={r.tenant.id}>{r.tenant.vorname} {r.tenant.nachname}</MieterLink>{` (CHF ${Math.abs(r.diff).toLocaleString("de-CH",{minimumFractionDigits:2,maximumFractionDigits:2})} fehlt)`}</React.Fragment>)}</span>
         </div>
       )}
       

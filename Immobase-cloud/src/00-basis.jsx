@@ -217,6 +217,7 @@ function IbLink({seite,id,children,title,style}){
   return <span className="ib-lnk" role="link" tabIndex={0} title={title} style={style} onClick={e=>ibGeh(seite,id,e)} onKeyDown={e=>{ if(e.key==="Enter") ibGeh(seite,id,e); }}>{children}</span>;
 }
 function MieterLink({id,children,style}){ return <IbLink seite="mieter" id={id} title="Mieter öffnen" style={style}>{children}</IbLink>; }
+function BewerberLink({id,children,style}){ return <IbLink seite="bewerber" id={id} title="Bewerber öffnen" style={style}>{children}</IbLink>; }
 function WohnungLink({id,children,style}){ return <IbLink seite="wohnungen" id={id} title="Wohnung öffnen" style={style}>{children!=null?children:id}</IbLink>; }
 function ZimmerLink({id,children,style}){
   const d=window.__IB_DATA||{}; const r=(d.rooms||[]).find(x=>x.id===id); const a=r&&(d.apts||[]).find(x=>x.id===r.aptId);
