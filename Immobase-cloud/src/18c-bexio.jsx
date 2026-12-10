@@ -118,7 +118,7 @@ function BexioEinstellungen({ onConfig }) {
       <button className="btn btn-sm btn-g" style={{ width: "auto", marginBottom: 14 }} onClick={() => setCfg(c => ({ ...c, zahlwege: [...c.zahlwege, { name: "", bank_id: null }] }))}>+ Zahlweg</button>
       <div className="fl">MWST (Vorsteuer)</div>
       <select className="inp" value={cfg.tax_id || ""} onChange={e => setCfg(c => ({ ...c, tax_id: e.target.value ? +e.target.value : null }))} style={{ width: "100%", maxWidth: 420, marginBottom: 14 }}>
-        <option value="">Keine MWST (nicht mehrwertsteuerpflichtig)</option>
+        <option value="">Standard: V00 · ohne MWST (nicht mehrwertsteuerpflichtig)</option>
         {steuern.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
       </select>
       <div><button className="btn btn-sm btn-p" style={{ width: "auto" }} disabled={busy} onClick={speichern}>{busy ? "Speichert…" : "Zuordnung speichern"}</button></div>

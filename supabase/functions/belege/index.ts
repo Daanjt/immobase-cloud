@@ -106,7 +106,7 @@ serve(async (req) => {
         steuern: tax.ok ? (tax.data || []).map((t: any) => {
           const roh = String(t.display_name || t.name || "");
           const art = /investment/.test(roh) ? "Investitionen" : /import/.test(roh) ? "Import" : "Material/Dienstleistungen";
-          const name = roh.startsWith("lib.") ? `Vorsteuer ${art}${t.digit ? " (" + t.digit + ")" : ""} ${t.value}%` : roh;
+          const name = t.code ? `${t.code} · ${+t.value}%${String(t.code).toUpperCase() === "V00" ? " · ohne MWST" : ` · Vorsteuer ${art}`}` : (roh.startsWith("lib.") ? `Vorsteuer ${art} ${t.value}%` : roh);
           return { id: t.id, name, satz: t.value };
         }) : [],
       });
@@ -228,7 +228,7 @@ serve(async (req) => {
     if (p.aktion === "verbuchen") {
       if (!token) { await sb.from("belege").update({ bexio_status: "fehler", bexio_fehler: "Kein bexio-Token hinterlegt (unten bei Einstellungen)." }).eq("id", id); return j({ error: "Kein bexio-Token hinterlegt." }); }
       if (b.zahlung_status !== "bezahlt" || !b.bezahlt_am) return j({ error: "Erst als bezahlt bestätigen." });
-      if (b.bexio_status === "verbucht") return j({ ok: true, schon: true });
+      if (b.bexio_status === "verbucht" && !p.neu) return j({ ok: true, schon: true });
       if (!(+b.betrag > 0)) return j({ error: "Betrag fehlt." });
       if (b.waehrung && b.waehrung !== "CHF") return j({ error: "Fremdwährung: bitte in bexio manuell verbuchen." });
       const fehler = async (msg: string, extra: Record<string, unknown> = {}) => {
@@ -244,6 +244,10 @@ serve(async (req) => {
       await sb.from("belege").update({ bexio_status: "laeuft", bexio_fehler: null }).eq("id", id);
       try {
         let expId = b.bexio_id as string | null;
+        if (expId && p.neu) {
+          const dr = await bx("PUT", `/4.0/expenses/${expId}/bookings/DRAFT`);
+          if (!dr.ok) return await fehler("Buchung in bexio konnte nicht geöffnet werden: " + bxFehler(dr));
+        }
         let uuid = b.bexio_datei_uuid as string | null;
         if (!uuid) {
           const datei = await holeDatei();
@@ -261,8 +265,8 @@ serve(async (req) => {
         let taxId = bcfg.tax_id || null;
         if (!taxId) {
           const tx = await bx("GET", "/3.0/taxes?scope=active&types=pre_tax&limit=200");
-          const null0 = (tx.data || []).find((t: any) => +t.value === 0 && /material/.test(String(t.type || t.name || "")));
-          taxId = null0 ? null0.id : null;
+          const v00 = (tx.data || []).find((t: any) => String(t.code || "").toUpperCase() === "V00");
+          taxId = v00 ? v00.id : null;
         }
         const body: Record<string, unknown> = {
           title: titel, paid_on: b.bezahlt_am, currency_code: "CHF", amount: +b.betrag,
@@ -273,7 +277,7 @@ serve(async (req) => {
           // Beim Aktualisieren muss die von bexio vergebene Belegnummer mitgeschickt werden
           const alt = await bx("GET", `/4.0/expenses/${expId}`);
           const nr = alt.ok && alt.data && alt.data.document_no;
-          const upd = await bx("PUT", `/4.0/expenses/${expId}`, { ...body, document_no: nr || ("IB-" + id) });
+          const upd = await bx("PUT", `/4.0/expenses/${expId}`, { ...body, document_no: (p.document_no ? String(p.document_no) : "") || nr || ("IB-" + id) });
           if (!upd.ok) return await fehler(bxFehler(upd));
         } else {
           const cr = await bx("POST", "/4.0/expenses", body);
