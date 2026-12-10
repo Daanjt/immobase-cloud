@@ -243,6 +243,26 @@ function BexioPage() {
   const [offen, setOffen] = React.useState(null);
   const [upl, setUpl] = React.useState(0);
   const [einst, setEinst] = React.useState(false);
+  const [ziehen, setZiehen] = React.useState(false);
+  // Dateien irgendwo auf die Seite ziehen: nie den Browser die Datei öffnen lassen
+  React.useEffect(() => {
+    let tiefe = 0;
+    const istDatei = (e) => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files");
+    const rein = (e) => { if (!istDatei(e)) return; e.preventDefault(); tiefe++; setZiehen(true); };
+    const ueber = (e) => { if (!istDatei(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; };
+    const raus = (e) => { if (!istDatei(e)) return; tiefe = Math.max(0, tiefe - 1); if (!tiefe) setZiehen(false); };
+    const fallen = (e) => {
+      if (!istDatei(e)) return;
+      e.preventDefault(); tiefe = 0; setZiehen(false);
+      const dt = e.dataTransfer; let files = Array.from(dt.files || []);
+      if (!files.length && dt.items) files = Array.from(dt.items).filter(i => i.kind === "file").map(i => i.getAsFile()).filter(Boolean);
+      if (files.length) hochladenRef.current(files); else toast("Keine Datei erkannt. Speichere den Anhang zuerst und ziehe dann die Datei hierher.", "error");
+    };
+    window.addEventListener("dragenter", rein); window.addEventListener("dragover", ueber);
+    window.addEventListener("dragleave", raus); window.addEventListener("drop", fallen);
+    return () => { window.removeEventListener("dragenter", rein); window.removeEventListener("dragover", ueber); window.removeEventListener("dragleave", raus); window.removeEventListener("drop", fallen); };
+  }, []);
+  const hochladenRef = React.useRef(null);
   const [cfg, setCfg] = React.useState(null);
   const dateiRef = React.useRef(null), kameraRef = React.useRef(null);
   const lade = () => supabase.from("belege").select("*").order("created_at", { ascending: false }).limit(500).then(({ data, error }) => { if (error) console.error(error); setRows(data || []); });
@@ -275,6 +295,7 @@ function BexioPage() {
     }
     setTab("offen");
   }
+  hochladenRef.current = hochladen;
 
   const heute = bxHeute();
   const sichtbar = rows.filter(r => !r.ignoriert);
@@ -287,7 +308,10 @@ function BexioPage() {
   const card = { border: "1px solid var(--line)", borderRadius: 10, padding: "12px 16px", background: "var(--surface)", flex: "1 1 150px" };
 
   return (
-    <div onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); hochladen(e.dataTransfer.files); }}>
+    <div>
+      {ziehen && <div style={{ position: "fixed", inset: 0, zIndex: 9999, background: "rgba(26,24,20,.55)", display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
+        <div style={{ background: "var(--surface)", border: "2px dashed var(--ink)", borderRadius: 16, padding: "36px 48px", fontSize: 18, fontWeight: 600, textAlign: "center" }}>📄 Rechnungen hier loslassen<div style={{ fontSize: 13, fontWeight: 400, color: "var(--muted)", marginTop: 6 }}>PDF oder Bilder, auch mehrere</div></div>
+      </div>}
       <div className="ph"><div className="pt">bexio</div>
         <div style={{ fontSize: 12.5, color: "var(--muted)" }}>Rechnungen aus deinem Postfach erscheinen automatisch hier. Weitere Rechnungen und Quittungen hochladen oder fotografieren. Die KI liest sie aus, und sobald du bestätigst, dass sie bezahlt sind, werden sie in bexio verbucht.</div></div>
 
@@ -297,6 +321,9 @@ function BexioPage() {
         <input ref={kameraRef} type="file" accept="image/*" capture="environment" style={{ display: "none" }} onChange={e => { hochladen(e.target.files); e.target.value = ""; }} />
         <input ref={dateiRef} type="file" accept="application/pdf,image/*" multiple style={{ display: "none" }} onChange={e => { hochladen(e.target.files); e.target.value = ""; }} />
         {upl > 0 && <span style={{ fontSize: 12.5, color: "var(--muted)", alignSelf: "center" }}>Lädt hoch…</span>}
+      </div>
+      <div onClick={() => dateiRef.current && dateiRef.current.click()} style={{ border: "2px dashed var(--line)", borderRadius: 12, padding: "18px 16px", textAlign: "center", color: "var(--muted)", fontSize: 13, marginBottom: 16, cursor: "pointer" }}>
+        Rechnungen einfach hierher ziehen (PDF oder Bilder, auch mehrere auf einmal)
       </div>
 
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 16 }}>
