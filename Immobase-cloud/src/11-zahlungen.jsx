@@ -124,6 +124,12 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
     // Nur ausblenden, wenn dazu keine Zahlung erfasst ist.
     if (einzug && auszug && auszug <= einzug && !(payments||[]).some(p => p.tenantId === t.id)) return false;
 
+    // Testmieter nie in den Zahlungen zeigen
+    if (/^TEST/i.test(String(t.id||""))) return false;
+
+    // Archiviert ohne Auszugsdatum und ohne erfasste Zahlung: kein echter Mieter in diesem Monat
+    if (t.status === "archiviert" && !auszug && !(payments||[]).some(p => p.tenantId === t.id)) return false;
+
     // Wenn kein Einzug-Datum → annehmen dass Mieter seit Anfang da ist (aber nur aktiv)
     if (!einzug) {
       return (t.status||"aktiv") === "aktiv";
