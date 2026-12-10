@@ -244,26 +244,35 @@ serve(async (req) => {
       await sb.from("belege").update({ bexio_status: "laeuft", bexio_fehler: null }).eq("id", id);
       try {
         let expId = b.bexio_id as string | null;
-        if (!expId) {
-          let uuid = b.bexio_datei_uuid as string | null;
-          if (!uuid) {
-            const datei = await holeDatei();
-            const fd = new FormData();
-            fd.append("file", new File([datei], b.datei_name || ("beleg-" + id + (String(b.mime_type).includes("pdf") ? ".pdf" : ".jpg")), { type: b.mime_type || datei.type || "application/octet-stream" }));
-            const up = await fetch(BX + "/3.0/files", { method: "POST", headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }, body: fd });
-            const ut = await up.text(); let ud: any = null; try { ud = JSON.parse(ut); } catch { ud = ut; }
-            if (!up.ok) return await fehler(bxFehler({ status: up.status, data: ud }));
-            uuid = Array.isArray(ud) ? ud[0]?.uuid : ud?.uuid;
-            if (!uuid) return await fehler("bexio hat keine Datei-ID zurückgegeben");
-            await sb.from("belege").update({ bexio_datei_uuid: uuid }).eq("id", id);
-          }
-          const titel = [b.lieferant, b.titel].filter(Boolean).join(": ").slice(0, 80) || ("Beleg " + id);
-          const body: Record<string, unknown> = {
-            title: titel, paid_on: b.bezahlt_am, currency_code: "CHF", amount: +b.betrag,
-            bank_account_id: bankId, booking_account_id: kontoId, attachment_ids: [uuid],
-            address: null,
-          };
-          if (bcfg.tax_id) body.tax_id = bcfg.tax_id;
+        let uuid = b.bexio_datei_uuid as string | null;
+        if (!uuid) {
+          const datei = await holeDatei();
+          const fd = new FormData();
+          fd.append("file", new File([datei], b.datei_name || ("beleg-" + id + (String(b.mime_type).includes("pdf") ? ".pdf" : ".jpg")), { type: b.mime_type || datei.type || "application/octet-stream" }));
+          const up = await fetch(BX + "/3.0/files", { method: "POST", headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }, body: fd });
+          const ut = await up.text(); let ud: any = null; try { ud = JSON.parse(ut); } catch { ud = ut; }
+          if (!up.ok) return await fehler(bxFehler({ status: up.status, data: ud }));
+          uuid = Array.isArray(ud) ? ud[0]?.uuid : ud?.uuid;
+          if (!uuid) return await fehler("bexio hat keine Datei-ID zurückgegeben");
+          await sb.from("belege").update({ bexio_datei_uuid: uuid }).eq("id", id);
+        }
+        const titel = [b.lieferant, b.titel].filter(Boolean).join(": ").slice(0, 80) || ("Beleg " + id);
+        // bexio verlangt fuer jede Ausgabe einen Steuercode; ohne MWST-Pflicht der 0%-Vorsteuercode
+        let taxId = bcfg.tax_id || null;
+        if (!taxId) {
+          const tx = await bx("GET", "/3.0/taxes?scope=active&types=pre_tax&limit=200");
+          const null0 = (tx.data || []).find((t: any) => +t.value === 0 && /material/.test(String(t.type || t.name || "")));
+          taxId = null0 ? null0.id : null;
+        }
+        const body: Record<string, unknown> = {
+          title: titel, paid_on: b.bezahlt_am, currency_code: "CHF", amount: +b.betrag,
+          bank_account_id: bankId, booking_account_id: kontoId, attachment_ids: [uuid],
+          address: null, tax_id: taxId,
+        };
+        if (expId) {
+          const upd = await bx("PUT", `/4.0/expenses/${expId}`, body);
+          if (!upd.ok) return await fehler(bxFehler(upd));
+        } else {
           const cr = await bx("POST", "/4.0/expenses", body);
           if (!cr.ok) return await fehler(bxFehler(cr));
           expId = String(cr.data?.id || "");
