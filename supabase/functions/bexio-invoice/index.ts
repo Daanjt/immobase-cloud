@@ -39,7 +39,35 @@ serve(async (req) => {
     const { data: cfgRows } = await sb.from("app_config").select("key,value").in("key", cfgKeys);
     const cfg: Record<string, string> = {};
     (cfgRows || []).forEach((r: any) => (cfg[r.key] = r.value));
-    const token = Deno.env.get("BEXIO_API_TOKEN") || cfg.bexio_api_token || "";
+    // Token-Verwaltung aus ImmoBase (Finanzen > bexio-Verbindung). Der Token wird nie zurueckgegeben.
+    if (p.aktion === "token_status" || p.aktion === "token_setzen") {
+      if (p.aktion === "token_setzen") {
+        const neu = String(p.token || "").trim();
+        if (neu.length < 20 || /\s/.test(neu)) return j({ error: "Das sieht nicht nach einem gültigen bexio-Token aus." }, 200);
+        const t = await fetch("https://api.bexio.com/3.0/users/me", { headers: { Authorization: `Bearer ${neu}`, Accept: "application/json" } });
+        if (!t.ok) return j({ error: `bexio lehnt den Token ab (Status ${t.status}). Bitte neu kopieren.` }, 200);
+        const jetzt = new Date().toISOString();
+        const { error: e1 } = await sb.from("app_config").upsert([
+          { key: "bexio_api_token", value: neu, updated_at: jetzt },
+          { key: "bexio_token_gesetzt_am", value: jetzt, updated_at: jetzt },
+        ], { onConflict: "key" });
+        if (e1) return j({ error: "Speichern fehlgeschlagen: " + e1.message }, 200);
+        cfg.bexio_api_token = neu; cfg.bexio_token_gesetzt_am = jetzt;
+      } else {
+        const { data: g } = await sb.from("app_config").select("value,updated_at").eq("key", "bexio_token_gesetzt_am").maybeSingle();
+        const { data: tk } = await sb.from("app_config").select("updated_at").eq("key", "bexio_api_token").maybeSingle();
+        cfg.bexio_token_gesetzt_am = (g && g.value) || (tk && tk.updated_at) || "";
+      }
+      const tok = cfg.bexio_api_token || "";
+      let gueltig = false, status = 0;
+      if (tok) { const r = await fetch("https://api.bexio.com/3.0/users/me", { headers: { Authorization: `Bearer ${tok}`, Accept: "application/json" } }); status = r.status; gueltig = r.ok; await r.text(); }
+      const gesetzt = cfg.bexio_token_gesetzt_am ? new Date(cfg.bexio_token_gesetzt_am) : null;
+      const ablauf = gesetzt ? new Date(gesetzt.getTime() + 60 * 86400000).toISOString() : null;
+      return j({ ok: true, hinterlegt: !!tok, gueltig, status, gesetzt_am: gesetzt ? gesetzt.toISOString() : null, ablauf }, 200);
+    }
+
+    // Der in ImmoBase hinterlegte Token hat Vorrang (laesst sich dort erneuern), Env nur als Rueckfall
+    const token = cfg.bexio_api_token || Deno.env.get("BEXIO_API_TOKEN") || "";
     if (!token) return j({ error: "Kein Bexio-Token hinterlegt." }, 200);
     const bankAccountId = parseInt(cfg.bexio_bank_account_id || "2", 10);
     const userId = parseInt(cfg.bexio_user_id || "1", 10);

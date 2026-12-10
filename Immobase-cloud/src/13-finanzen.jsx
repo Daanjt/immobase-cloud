@@ -79,6 +79,38 @@ function AirbnbKalender({ bookings, monat, setMonat, nurWohnung }){
   );
 }
 
+function BexioVerbindung(){
+  const [st, setSt] = React.useState(null);
+  const [tok, setTok] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const fmt = (v) => v ? new Date(v).toLocaleDateString("de-CH", { day:"2-digit", month:"2-digit", year:"numeric" }) : "-";
+  async function laden(){ try { const { data } = await supabase.functions.invoke("bexio-invoice", { body: { aktion: "token_status" } }); setSt(data || null); } catch(_) { setSt(null); } }
+  React.useEffect(() => { laden(); }, []);
+  async function speichern(){
+    if (!tok.trim()) return;
+    setBusy(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("bexio-invoice", { body: { aktion: "token_setzen", token: tok.trim() } });
+      if (error || (data && data.error)) { toast((data && data.error) || "Speichern fehlgeschlagen", "error"); }
+      else { setTok(""); setSt(data); toast("bexio-Token gespeichert und geprüft"); }
+    } finally { setBusy(false); }
+  }
+  const tage = st && st.ablauf ? Math.ceil((new Date(st.ablauf) - new Date()) / 86400000) : null;
+  const farbe = !st ? "var(--muted)" : (!st.gueltig ? "#9b4a3e" : (tage != null && tage <= 7 ? "#8a6a2e" : "#3d6b4a"));
+  const text = !st ? "Status wird geladen…" : !st.hinterlegt ? "Kein Token hinterlegt" : !st.gueltig ? `Token ungültig oder abgelaufen (bexio-Status ${st.status})` : `Verbunden · gültig bis ca. ${fmt(st.ablauf)}${tage != null ? ` (noch ${tage} Tage)` : ""}`;
+  return (
+    <div style={{border:"1px solid var(--line)",borderRadius:12,padding:"16px 18px",marginBottom:20,background:"var(--surface)"}}>
+      <div style={{fontWeight:600,fontSize:14,marginBottom:4}}>bexio-Verbindung</div>
+      <div style={{fontSize:12.5,color:farbe,marginBottom:10}}>{text}</div>
+      <div style={{fontSize:11.5,color:"var(--muted)",marginBottom:8}}>Neuen Token auf developer.bexio.com/pat erstellen (gilt 60 Tage) und hier einfügen. Eine Woche vor Ablauf kommt eine Erinnerungsmail.</div>
+      <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+        <input type="password" autoComplete="off" value={tok} onChange={e=>setTok(e.target.value)} placeholder="Neuen bexio-Token einfügen" style={{flex:"1 1 240px",minWidth:0}} />
+        <button className="btn btn-sm" style={{width:"auto"}} disabled={busy || !tok.trim()} onClick={speichern}>{busy ? "Wird geprüft…" : "Speichern"}</button>
+      </div>
+    </div>
+  );
+}
+
 function FinanzenSection({ tenants, apts, rooms, smoobuBookings, parkplaetze=[] }){
   const [openTbl, setOpenTbl] = useState({});
   // Airbnb: Auswahl der Wohnung (null = alle) und des Monats, gemeinsam fuer Kennzahlen, Kalender und Balken
@@ -326,6 +358,7 @@ function FinanzenSection({ tenants, apts, rooms, smoobuBookings, parkplaetze=[] 
   return (
     <div>
       <div style={{fontSize:22,fontWeight:300,letterSpacing:"-.01em",marginBottom:18}}>Finanzen</div>
+      <BexioVerbindung />
       <div style={{border:"1px solid var(--line)",borderRadius:12,padding:"20px 18px",marginBottom:20,background:"var(--surface)",boxShadow:"0 1px 3px rgba(160,136,100,.10)"}}>
       <SectionHead title="Gesamt" sub="WGs, Wohnungen und Airbnb zusammen, pro Monat seit November 2025. Noch nicht gebuchte Zukunftsmonate werden auf null gesetzt statt negativ, damit die Prognose nicht verzerrt." />
       <div style={{fontSize:10.5,color:"var(--muted)",marginBottom:8,fontWeight:600}}>Umsatz pro Monat</div>
