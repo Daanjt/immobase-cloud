@@ -159,6 +159,10 @@ function BexioBeleg({ b, kategorien, zahlwege, offen, setOffen }) {
     catch (_) { /* Grund steht im Beleg (bexio_fehler), keine Fehlermeldung ans Monitoring */ }
     setBusy("");
   }
+  async function keinBeleg() {
+    const { error } = await supabase.from("belege").update({ ignoriert: true }).eq("id", b.id);
+    if (error) toast("Fehlgeschlagen: " + error.message, "error"); else setOffen(null);
+  }
   async function zurueck() { await speichern({ zahlung_status: "offen", bezahlt_am: null, bezahlt_via: null }); }
   async function erkennen() { setBusy("ki"); try { await bxFn({ aktion: "erkennen", id: b.id }); } catch (e) { toast(String(e.message || e), "error"); } setBusy(""); }
   async function loeschen() {
@@ -178,6 +182,7 @@ function BexioBeleg({ b, kategorien, zahlwege, offen, setOffen }) {
           <div style={{ fontSize: 11.5, color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{[b.titel, b.kategorie].filter(Boolean).join(" · ") || " "}</div>
         </div>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+          {b.quelle === "mail" && badge("📧 Mail", "#e8eef5", "#3d5a7a")}
           {(b.erkennung_status === "offen" || b.erkennung_status === "laeuft") && badge("wird erkannt…", "#ece6d8", "#6b5d45")}
           {b.erkennung_status === "fehler" && badge("Erkennung fehlgeschlagen", "#fbeae6", "#9b4a3e")}
           {quittung && badge("Quittung, schon bezahlt?", "#f5ecd6", "#8a6a2e")}
@@ -191,6 +196,7 @@ function BexioBeleg({ b, kategorien, zahlwege, offen, setOffen }) {
       </div>
       {offen && (
         <div style={{ borderTop: "1px solid var(--line)", padding: "12px 14px", background: "var(--bg)" }}>
+          {b.quelle === "mail" && <div style={{ fontSize: 12, color: "var(--muted)", marginBottom: 10 }}>📧 Aus Mail von {b.mail_absender || "-"}{b.mail_empfangen ? ` · ${bxDat(b.mail_empfangen)}` : ""}{b.mail_betreff ? <> · «{b.mail_betreff}»</> : null}{b.mail_weblink ? <> · <a href={b.mail_weblink} target="_blank" rel="noopener">in Outlook öffnen</a></> : null}</div>}
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
             {feld("Lieferant", inp("lieferant"))}
             {feld("Beschreibung", inp("titel"))}
@@ -222,6 +228,7 @@ function BexioBeleg({ b, kategorien, zahlwege, offen, setOffen }) {
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button className="btn btn-sm btn-g" style={{ width: "auto" }} onClick={ansehen}>📄 Beleg ansehen</button>
             {b.bexio_status !== "verbucht" && <button className="btn btn-sm btn-g" style={{ width: "auto" }} disabled={!!busy} onClick={erkennen}>{busy === "ki" ? "Erkennt…" : "↻ Neu erkennen"}</button>}
+            {b.bexio_status !== "verbucht" && b.quelle === "mail" && <button className="btn btn-sm btn-g" style={{ width: "auto" }} onClick={keinBeleg}>Kein Beleg</button>}
             {b.bexio_status !== "verbucht" && <button className="btn btn-sm btn-g" style={{ width: "auto", color: "#9b4a3e" }} onClick={loeschen}>Löschen</button>}
           </div>
         </div>
@@ -270,18 +277,19 @@ function BexioPage() {
   }
 
   const heute = bxHeute();
-  const liste = rows.filter(r => tab === "alle" ? true : r.zahlung_status === tab)
+  const sichtbar = rows.filter(r => !r.ignoriert);
+  const liste = sichtbar.filter(r => tab === "alle" ? true : r.zahlung_status === tab)
     .sort((a, b) => tab === "offen" ? String(a.faellig_am || "9999").localeCompare(String(b.faellig_am || "9999")) : String(b.bezahlt_am || b.created_at).localeCompare(String(a.bezahlt_am || a.created_at)));
-  const offeneRows = rows.filter(r => r.zahlung_status === "offen");
+  const offeneRows = sichtbar.filter(r => r.zahlung_status === "offen");
   const sumOffen = offeneRows.reduce((s, r) => s + (+r.betrag || 0), 0);
   const sumUeber = offeneRows.filter(r => r.faellig_am && r.faellig_am < heute).reduce((s, r) => s + (+r.betrag || 0), 0);
-  const nichtVerbucht = rows.filter(r => r.zahlung_status === "bezahlt" && r.bexio_status !== "verbucht").length;
+  const nichtVerbucht = sichtbar.filter(r => r.zahlung_status === "bezahlt" && r.bexio_status !== "verbucht").length;
   const card = { border: "1px solid var(--line)", borderRadius: 10, padding: "12px 16px", background: "var(--surface)", flex: "1 1 150px" };
 
   return (
     <div onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); hochladen(e.dataTransfer.files); }}>
       <div className="ph"><div className="pt">bexio</div>
-        <div style={{ fontSize: 12.5, color: "var(--muted)" }}>Rechnungen und Quittungen hochladen oder fotografieren. Die KI liest sie aus, und sobald du bestätigst, dass sie bezahlt sind, werden sie in bexio verbucht.</div></div>
+        <div style={{ fontSize: 12.5, color: "var(--muted)" }}>Rechnungen aus deinem Postfach erscheinen automatisch hier. Weitere Rechnungen und Quittungen hochladen oder fotografieren. Die KI liest sie aus, und sobald du bestätigst, dass sie bezahlt sind, werden sie in bexio verbucht.</div></div>
 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "16px 0" }}>
         <button className="btn btn-p" style={{ width: "auto" }} onClick={() => kameraRef.current && kameraRef.current.click()}>📷 Foto aufnehmen</button>

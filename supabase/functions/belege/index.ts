@@ -27,6 +27,46 @@ function b64(buf: ArrayBuffer) {
 const datumOk = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v)) ? v : null;
 const zahlOk = (v: unknown) => { const n = typeof v === "number" ? v : parseFloat(String(v ?? "").replace(/'/g, "").replace(",", ".")); return isFinite(n) ? Math.round(n * 100) / 100 : null; };
 
+// KI liest einen Beleg aus. Mit pruefen=true entscheidet sie zusaetzlich, ob es ueberhaupt
+// eine Rechnung/Quittung an D&T ist (fuer Mail-Anhaenge).
+async function analysiere(key: string, model: string, daten: string, mime: string, katListe: string[], pruefen: boolean): Promise<any> {
+  const quelle = mime.includes("pdf")
+    ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: daten } }
+    : { type: "image", source: { type: "base64", media_type: /png|webp|gif/.test(mime) ? mime : "image/jpeg", data: daten } };
+  const heute = new Date().toISOString().slice(0, 10);
+  const pruef = pruefen ? `Zuerst: Ist das eine Rechnung, Quittung oder Zahlungsaufforderung, die D&T Homes / D&T Partners GmbH (oder Daan bzw. Martijn Theijse für D&T) selbst bezahlen muss oder bezahlt hat? NICHT gemeint sind: Rechnungen oder Einzahlungsscheine, die D&T an eigene Mieter oder Gäste stellt, Mietverträge, Protokolle, Offerten ohne Zahlungsaufforderung, Kontoauszüge, Lohnabrechnungen, Werbung, Fotos, Logos, Ausweise. Setze "ist_beleg" entsprechend.\n` : "";
+  const prompt = `Das ist ein Dokument an die Firma D&T Homes (D&T Partners GmbH, möblierte Wohnungen und WG-Zimmer in Zürich). Heute ist ${heute}.
+${pruef}Lies es aus und antworte NUR mit einem JSON-Objekt ohne weiteren Text:
+{${pruefen ? '"ist_beleg": true|false, "grund": kurz warum, ' : ""}"lieferant": Name des Ausstellers, "titel": kurze Beschreibung was gekauft/verrechnet wurde (max 60 Zeichen, deutsch), "rechnungsnummer": string oder null, "rechnungsdatum": "YYYY-MM-DD" oder null, "faellig_am": "YYYY-MM-DD" oder null (Zahlungsfrist; aus Zahlungsbedingungen wie "30 Tage" berechnen), "betrag": Gesamtbetrag inkl. MWST als Zahl, "waehrung": "CHF" oder andere, "mwst_betrag": Zahl oder null, "kategorie": genau eine aus ${JSON.stringify(katListe)}, "bereits_bezahlt": true wenn es eine Quittung, ein Kassenbon oder ein bereits bezahlter Beleg ist (Kartenzahlung, "bezahlt", "Quittung"), sonst false, "bezahlt_am": "YYYY-MM-DD" oder null, "objekt_adresse": Liefer- oder Objektadresse falls angegeben, sonst null, "sicherheit": "hoch"|"mittel"|"tief"}
+Keine Kontonummern oder IBAN ausgeben.`;
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
+    body: JSON.stringify({ model, max_tokens: 900, messages: [{ role: "user", content: [quelle, { type: "text", text: prompt }] }] }),
+  });
+  const res = await r.json();
+  if (!r.ok) throw new Error(res?.error?.message || "KI-Fehler");
+  const txt = (res.content || []).map((c: any) => c.text || "").join("");
+  const m = txt.match(/\{[\s\S]*\}/);
+  if (!m) throw new Error("Keine Daten erkannt");
+  const e = JSON.parse(m[0]);
+  delete e.iban;
+  return e;
+}
+function felderAus(e: any, katListe: string[], b: any = {}) {
+  return {
+    lieferant: b.lieferant || (e.lieferant ? String(e.lieferant).slice(0, 120) : null),
+    titel: b.titel || (e.titel ? String(e.titel).slice(0, 80) : null),
+    rechnungsnummer: b.rechnungsnummer || (e.rechnungsnummer ? String(e.rechnungsnummer).slice(0, 60) : null),
+    rechnungsdatum: b.rechnungsdatum || datumOk(e.rechnungsdatum),
+    faellig_am: b.faellig_am || datumOk(e.faellig_am),
+    betrag: b.betrag ?? zahlOk(e.betrag),
+    waehrung: (e.waehrung && /^[A-Z]{3}$/.test(e.waehrung)) ? e.waehrung : (b.waehrung || "CHF"),
+    mwst_betrag: b.mwst_betrag ?? zahlOk(e.mwst_betrag),
+    kategorie: b.kategorie || (katListe.includes(e.kategorie) ? e.kategorie : "Sonstiges"),
+  };
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (!(await istAdminOderServer(req))) return verweigert(cors);
@@ -85,6 +125,76 @@ serve(async (req) => {
       return j({ ok: true, config: sauber });
     }
 
+    // ── Rechnungen aus dem Postfach holen (Cron alle 15 Min.) ─
+    if (p.aktion === "mail_scan") {
+      const { data: mc } = await sb.from("app_config").select("key,value").in("key", ["belege_postfach", "belege_mail_seit", "graph_tenant_id", "graph_client_id", "graph_client_secret", "graph_mailbox"]);
+      const g: Record<string, string> = {}; (mc || []).forEach((r: any) => (g[r.key] = r.value));
+      const postfach = (g.belege_postfach || "").trim().toLowerCase();
+      if (!postfach) return j({ ok: true, info: "kein Postfach" });
+      const key = Deno.env.get("ANTHROPIC_API_KEY") || cfg.anthropic_api_key || "";
+      if (!key) return j({ error: "Kein Anthropic-Schlüssel" });
+      const tr = await fetch(`https://login.microsoftonline.com/${g.graph_tenant_id}/oauth2/v2.0/token`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ client_id: g.graph_client_id, client_secret: g.graph_client_secret, grant_type: "client_credentials", scope: "https://graph.microsoft.com/.default" }) });
+      const gt = (await tr.json().catch(() => ({}))).access_token;
+      if (!gt) return j({ error: "Kein Graph-Token" });
+      const H = { Authorization: `Bearer ${gt}` };
+      const box = `https://graph.microsoft.com/v1.0/users/${encodeURIComponent(postfach)}`;
+      const ab = new Date(Math.max(new Date(g.belege_mail_seit || Date.now()).getTime(), Date.now() - (+p.tage || 3) * 86400000));
+      const flt = encodeURIComponent(`receivedDateTime ge ${ab.toISOString()} and hasAttachments eq true`);
+      const lr = await fetch(`${box}/messages?$filter=${flt}&$orderby=receivedDateTime desc&$top=50&$select=id,internetMessageId,subject,from,receivedDateTime,webLink`, { headers: H });
+      const lj = await lr.json().catch(() => ({}));
+      if (!lr.ok) return j({ error: "Graph: " + (lj?.error?.message || lr.status) });
+      const start = Date.now(); const ergebnis: any[] = [];
+      const IGNORIEREN = /^(noreply|no-reply)@dthomes\.ch$|@(bexio\.com|evorest\.ch|skribble\.com|airbnb\.com|booking\.com|homegate\.ch|smg\.ch|flatfox\.ch|wgzimmer\.ch)$/i;
+      const model = Deno.env.get("ANTHROPIC_MODEL") || cfg.anthropic_model || "claude-sonnet-5";
+      for (const m of (lj.value || [])) {
+        if (Date.now() - start > 100000) break;
+        const von = String(m.from?.emailAddress?.address || "").toLowerCase();
+        const mid = String(m.internetMessageId || m.id);
+        if (IGNORIEREN.test(von)) continue;
+        const ar = await fetch(`${box}/messages/${m.id}/attachments?$select=id,name,contentType,size,isInline`, { headers: H });
+        const aj = await ar.json().catch(() => ({}));
+        for (const a of (aj.value || [])) {
+          if (Date.now() - start > 100000) break;
+          if (a["@odata.type"] && !/fileAttachment/.test(a["@odata.type"])) continue;
+          const ct = String(a.contentType || "").toLowerCase(), nm = String(a.name || "");
+          const istPdf = ct.includes("pdf") || /\.pdf$/i.test(nm), istBild = /^image\/(jpe?g|png|webp|heic)/.test(ct);
+          if (!istPdf && !istBild) continue;
+          if (a.isInline || (istBild && a.size < 60000) || a.size > 12 * 1024 * 1024) continue;
+          const { data: gesehen } = await sb.from("belege_mail_log").select("ergebnis").eq("message_id", mid).eq("attachment_id", String(a.id).slice(-80)).maybeSingle();
+          if (gesehen) continue;
+          const log = async (erg: string, info: string | null, beleg_id: number | null = null) => {
+            await sb.from("belege_mail_log").upsert({ message_id: mid, attachment_id: String(a.id).slice(-80), ergebnis: erg, info: info ? info.slice(0, 300) : null, beleg_id });
+            ergebnis.push({ betreff: m.subject, datei: nm, ergebnis: erg, info });
+          };
+          try {
+            const fr = await fetch(`${box}/messages/${m.id}/attachments/${a.id}`, { headers: H });
+            const fj = await fr.json();
+            if (!fj.contentBytes) { await log("fehler", "kein Inhalt"); continue; }
+            const mime = istPdf ? "application/pdf" : (ct.includes("png") ? "image/png" : ct.includes("webp") ? "image/webp" : "image/jpeg");
+            if (ct.includes("heic")) { await log("uebersprungen", "HEIC"); continue; }
+            const e = await analysiere(key, model, fj.contentBytes, mime, katListe, true);
+            if (!e.ist_beleg) { await log("kein_beleg", e.grund || null); continue; }
+            const bytes = Uint8Array.from(atob(fj.contentBytes), (c) => c.charCodeAt(0));
+            const jetzt = new Date();
+            const pfad = `belege/${jetzt.getFullYear()}/${jetzt.getTime()}-${Math.random().toString(36).slice(2, 8)}.${istPdf ? "pdf" : "jpg"}`;
+            const up = await sb.storage.from("documents").upload(pfad, bytes, { contentType: mime, upsert: false });
+            if (up.error) { await log("fehler", up.error.message); continue; }
+            const { data: ins, error: ie } = await sb.from("belege").insert({
+              datei_pfad: pfad, datei_name: nm.slice(0, 150), mime_type: mime, hochgeladen_von: "E-Mail",
+              quelle: "mail", mail_message_id: mid, mail_attachment_id: String(a.id).slice(-80),
+              mail_absender: (m.from?.emailAddress?.name ? m.from.emailAddress.name + " <" + von + ">" : von).slice(0, 200),
+              mail_betreff: String(m.subject || "").slice(0, 200), mail_empfangen: m.receivedDateTime, mail_weblink: m.webLink || null,
+              erkennung_status: "fertig", erkannt: e, ...felderAus(e, katListe),
+            }).select("id").single();
+            if (ie) { await log("fehler", ie.message); continue; }
+            await log("beleg", e.lieferant || null, ins.id);
+          } catch (err) { await log("fehler", String((err as Error).message || err)); }
+        }
+      }
+      return j({ ok: true, mails: (lj.value || []).length, ergebnis });
+    }
+
     const id = +p.id;
     if (!id) return j({ error: "Beleg fehlt." });
     const { data: b, error: bErr } = await sb.from("belege").select("*").eq("id", id).maybeSingle();
@@ -104,38 +214,8 @@ serve(async (req) => {
         const datei = await holeDatei();
         const mime = (b.mime_type || datei.type || "").toLowerCase();
         const daten = b64(await datei.arrayBuffer());
-        const quelle = mime.includes("pdf")
-          ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: daten } }
-          : { type: "image", source: { type: "base64", media_type: /png|webp|gif/.test(mime) ? mime : "image/jpeg", data: daten } };
-        const heute = new Date().toISOString().slice(0, 10);
-        const prompt = `Das ist eine Rechnung oder Quittung an die Firma D&T Homes (D&T Partners GmbH, möblierte Wohnungen und WG-Zimmer in Zürich). Heute ist ${heute}.
-Lies sie aus und antworte NUR mit einem JSON-Objekt ohne weiteren Text:
-{"lieferant": Name des Ausstellers, "titel": kurze Beschreibung was gekauft/verrechnet wurde (max 60 Zeichen, deutsch), "rechnungsnummer": string oder null, "rechnungsdatum": "YYYY-MM-DD" oder null, "faellig_am": "YYYY-MM-DD" oder null (Zahlungsfrist; aus Zahlungsbedingungen wie "30 Tage" berechnen), "betrag": Gesamtbetrag inkl. MWST als Zahl, "waehrung": "CHF" oder andere, "mwst_betrag": Zahl oder null, "kategorie": genau eine aus ${JSON.stringify(katListe)}, "bereits_bezahlt": true wenn es eine Quittung, ein Kassenbon oder ein bereits bezahlter Beleg ist (Kartenzahlung, "bezahlt", "Quittung"), sonst false, "bezahlt_am": "YYYY-MM-DD" oder null, "objekt_adresse": Liefer- oder Objektadresse falls angegeben, sonst null, "sicherheit": "hoch"|"mittel"|"tief"}
-Keine Kontonummern oder IBAN ausgeben.`;
-        const r = await fetch("https://api.anthropic.com/v1/messages", {
-          method: "POST",
-          headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
-          body: JSON.stringify({ model: Deno.env.get("ANTHROPIC_MODEL") || cfg.anthropic_model || "claude-sonnet-5", max_tokens: 800, messages: [{ role: "user", content: [quelle, { type: "text", text: prompt }] }] }),
-        });
-        const res = await r.json();
-        if (!r.ok) throw new Error(res?.error?.message || "KI-Fehler");
-        const txt = (res.content || []).map((c: any) => c.text || "").join("");
-        const m = txt.match(/\{[\s\S]*\}/);
-        if (!m) throw new Error("Keine Daten erkannt");
-        const e = JSON.parse(m[0]);
-        delete e.iban;
-        const upd: Record<string, unknown> = {
-          erkennung_status: "fertig", erkannt: e,
-          lieferant: b.lieferant || (e.lieferant ? String(e.lieferant).slice(0, 120) : null),
-          titel: b.titel || (e.titel ? String(e.titel).slice(0, 80) : null),
-          rechnungsnummer: b.rechnungsnummer || (e.rechnungsnummer ? String(e.rechnungsnummer).slice(0, 60) : null),
-          rechnungsdatum: b.rechnungsdatum || datumOk(e.rechnungsdatum),
-          faellig_am: b.faellig_am || datumOk(e.faellig_am),
-          betrag: b.betrag ?? zahlOk(e.betrag),
-          waehrung: (e.waehrung && /^[A-Z]{3}$/.test(e.waehrung)) ? e.waehrung : (b.waehrung || "CHF"),
-          mwst_betrag: b.mwst_betrag ?? zahlOk(e.mwst_betrag),
-          kategorie: b.kategorie || (katListe.includes(e.kategorie) ? e.kategorie : "Sonstiges"),
-        };
+        const e = await analysiere(key, Deno.env.get("ANTHROPIC_MODEL") || cfg.anthropic_model || "claude-sonnet-5", daten, mime, katListe, false);
+        const upd: Record<string, unknown> = { erkennung_status: "fertig", erkannt: e, ...felderAus(e, katListe, b) };
         await sb.from("belege").update(upd).eq("id", id);
         return j({ ok: true, erkannt: e });
       } catch (err) {
