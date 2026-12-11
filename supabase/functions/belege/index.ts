@@ -161,10 +161,15 @@ serve(async (req) => {
           const istPdf = ct.includes("pdf") || /\.pdf$/i.test(nm), istBild = /^image\/(jpe?g|png|webp|heic)/.test(ct);
           if (!istPdf && !istBild) continue;
           if (a.isInline || (istBild && a.size < 60000) || a.size > 12 * 1024 * 1024) continue;
-          const { data: gesehen } = await sb.from("belege_mail_log").select("ergebnis").eq("message_id", mid).eq("attachment_id", String(a.id).slice(-80)).maybeSingle();
+          // Graph-IDs aendern sich, wenn die Mail in einen anderen Ordner verschoben wird:
+          // daher Mail-ID (internetMessageId) + Dateiname + Grösse als stabiler Schlüssel
+          const anhangKey = (nm + "|" + a.size).slice(0, 200);
+          const { data: gesehen } = await sb.from("belege_mail_log").select("ergebnis").eq("message_id", mid).eq("attachment_id", anhangKey).maybeSingle();
           if (gesehen) continue;
+          const { data: schon } = await sb.from("belege").select("id").eq("mail_message_id", mid).eq("datei_name", nm.slice(0, 150)).limit(1);
+          if (schon && schon.length) { await sb.from("belege_mail_log").upsert({ message_id: mid, attachment_id: anhangKey, ergebnis: "doppelt", beleg_id: schon[0].id }); continue; }
           const log = async (erg: string, info: string | null, beleg_id: number | null = null) => {
-            await sb.from("belege_mail_log").upsert({ message_id: mid, attachment_id: String(a.id).slice(-80), ergebnis: erg, info: info ? info.slice(0, 300) : null, beleg_id });
+            await sb.from("belege_mail_log").upsert({ message_id: mid, attachment_id: anhangKey, ergebnis: erg, info: info ? info.slice(0, 300) : null, beleg_id });
             ergebnis.push({ betreff: m.subject, datei: nm, ergebnis: erg, info });
           };
           try {
@@ -182,7 +187,7 @@ serve(async (req) => {
             if (up.error) { await log("fehler", up.error.message); continue; }
             const { data: ins, error: ie } = await sb.from("belege").insert({
               datei_pfad: pfad, datei_name: nm.slice(0, 150), mime_type: mime, hochgeladen_von: "E-Mail",
-              quelle: "mail", mail_message_id: mid, mail_attachment_id: String(a.id).slice(-80),
+              quelle: "mail", mail_message_id: mid, mail_attachment_id: anhangKey,
               mail_absender: (m.from?.emailAddress?.name ? m.from.emailAddress.name + " <" + von + ">" : von).slice(0, 200),
               mail_betreff: String(m.subject || "").slice(0, 200), mail_empfangen: m.receivedDateTime, mail_weblink: m.webLink || null,
               erkennung_status: "fertig", erkannt: e, ...felderAus(e, katListe),
