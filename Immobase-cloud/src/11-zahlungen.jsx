@@ -325,7 +325,7 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
     });
   }
   
-  function sendNextMahnung(row) {
+  async function sendNextMahnung(row) {
     const p = row.payment;
     
     if (p?.mahnung1SentAt && p?.mahnung2SentAt && p?.mahnung3SentAt) {
@@ -349,6 +349,11 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
     setMahnVorschau(null);
     if (row.payment?.id) {
       setMahnVorschau({ laden: true });
+      // Zahlung ohne gespeicherten Soll (z.B. nur durch einen Übertrag entstanden): Soll zuerst speichern,
+      // sonst fehlt der Monat in der Mahnung
+      if ((row.payment.betragSoll == null || row.payment.betragSoll === "") && row.baseSoll > 0) {
+        await upsertPayment({ ...row.payment, betragSoll: row.baseSoll });
+      }
       supabase.functions.invoke("send-mahnung", { body: { payment_id: row.payment.id, stufe, preview: true } }).then(({ data }) => {
         if (data && Array.isArray(data.posten)) { setMahnVorschau(data); const t = (+data.total_offen||0).toFixed(2); setMahnBetrag(t); setMahnBetragStart(t); }
         else setMahnVorschau(null);
@@ -374,6 +379,9 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
       });
     }
     
+    if (row.payment?.id && (row.payment.betragSoll == null || row.payment.betragSoll === "") && row.baseSoll > 0) {
+      await upsertPayment({ ...row.payment, betragSoll: row.baseSoll });
+    }
     // Betrag nur mitschicken, wenn er von Hand angepasst wurde (sonst rechnet die Mail die Aufschluesselung selbst)
     const _geaendert = String(mahnBetrag) !== String(mahnBetragStart);
     await sendMahnung(paymentId, stufe, _geaendert ? (+mahnBetrag || undefined) : undefined);

@@ -194,6 +194,10 @@ serve(async (req) => {
       if (payment.mahnung_3_sent_at) return new Response(JSON.stringify({ error: "Die 2. Mahnung wurde bereits am " + new Date(payment.mahnung_3_sent_at).toLocaleDateString("de-CH") + " gesendet." }), { status: 400, headers: { ...CORS, "Content-Type": "application/json" } });
     }
 
+    // Ohne gespeicherten Monatsbetrag wuerde der Monat in der Mahnung fehlen
+    if (!preview && (payment.betrag_soll == null || payment.betrag_soll === "") && !(betrag != null && Number(betrag) > 0)) {
+      return new Response(JSON.stringify({ error: "Für diesen Monat ist kein Mietbetrag gespeichert. Bitte die Zahlung öffnen und den Soll-Betrag prüfen." }), { status: 400, headers: { ...CORS, "Content-Type": "application/json" } });
+    }
     const { data: tenant, error: tErr } = await supabase.from("tenants").select("vorname, nachname, email, sprache, status, auszug, archived_at").eq("id", payment.tenant_id).single();
     if (tErr || !tenant?.email) return new Response(JSON.stringify({ error: "Mieter oder Email nicht gefunden" }), { status: 404, headers: { ...CORS, "Content-Type": "application/json" } });
 
