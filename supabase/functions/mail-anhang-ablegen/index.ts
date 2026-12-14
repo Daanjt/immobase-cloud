@@ -17,6 +17,20 @@ Deno.serve(async (req) => {
   const imid = String(b.internet_message_id || "").trim();
   const anhang = String(b.anhang || "").trim();
   const et = String(b.entity_type || ""), eid = String(b.entity_id || ""), kat = String(b.category || "");
+  // Direkt-Upload (z.B. von Claude abgelegte Datei aus dem Chat): {pdf_b64, entity_type, entity_id, category, filename}. Nur echte PDFs.
+  if (b.pdf_b64) {
+    if (!et || !eid || !kat) return json({ error: "entity_type, entity_id und category nötig" }, 400);
+    const bytes = Uint8Array.from(atob(String(b.pdf_b64)), (ch) => ch.charCodeAt(0));
+    if (bytes.length < 5 || String.fromCharCode(...bytes.slice(0, 4)) !== "%PDF") return json({ error: "Kein PDF" }, 422);
+    const sbd = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const name = String(b.filename || "Dokument.pdf").replace(/[^\w.\-äöüÄÖÜ]+/g, "_");
+    const pfad = `${et}/${eid}/${Date.now()}_${name}`;
+    const { error: ue } = await sbd.storage.from("documents").upload(pfad, bytes, { contentType: "application/pdf" });
+    if (ue) return json({ error: "Upload: " + ue.message }, 500);
+    const { data: d, error: de } = await sbd.from("documents").insert({ entity_type: et, entity_id: eid, category: kat, filename: name, storage_path: pfad, file_size: bytes.length, mime_type: "application/pdf", uploaded_by: String(b.uploaded_by || "daan.theijse@dthomes.ch") }).select("id").maybeSingle();
+    if (de) return json({ error: "DB: " + de.message }, 500);
+    return json({ ok: true, id: d?.id, pfad, groesse: bytes.length });
+  }
   if (!imid || (!b.nur_liste && ((!anhang && !b.aus_link) || !et || !eid || !kat))) return json({ error: "internet_message_id, anhang, entity_type, entity_id und category nötig" }, 400);
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   try {
