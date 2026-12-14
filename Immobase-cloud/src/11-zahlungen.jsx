@@ -278,7 +278,7 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
   const aptIdsInUse = [...new Set(rows.map(r => r.apt?.id).filter(Boolean))];
   const totalAusgaben = aptIdsInUse.reduce((s, aptId) => {
     const apt = apts.find(a => a.id === aptId);
-    return s + (+apt?.miete || 0);
+    return s + (apt ? hauptmieteMonat(apt, monatsStart, monatsEnde, rooms, tenants) : 0);
   }, 0);
   
   // MARGE: Eingenommen (was tatsächlich da ist) minus Ausgaben (was wir an Hauptvermieter zahlen)

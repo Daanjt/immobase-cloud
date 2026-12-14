@@ -316,6 +316,8 @@ function Wohnungen({parkplaetze=[],apts,rooms,tenants,partners,updateApt,insertA
       strom_pro_person: 25,
       flaeche: form.flaeche===""||form.flaeche==null ? null : +form.flaeche,
       mietfrei_bis: (form.mietfrei_bis||"").trim()||null,
+      miete_pro_person: form.miete_pro_person===""||form.miete_pro_person==null ? null : +form.miete_pro_person,
+      miete_pro_person_ab: (form.miete_pro_person_ab||"").trim()||null,
     });
     await anspSpeichern(form.adresse, anspEdit); setAnspEdit(null);
     setEditing(false);
@@ -540,7 +542,7 @@ function Wohnungen({parkplaetze=[],apts,rooms,tenants,partners,updateApt,insertA
               const zimmerEinnahmen = belegt.reduce((s,r) => s + (+r.miete || 0), 0);
               const stromEinnahmen = belegt.reduce((s,r)=>s+stromVonZimmer(r,(tenants||[]).find(x=>x.id===r.tenantId),apts),0);  // WG: 25 CHF pro Zimmer, Wohnung: pro Person
               const einnahmen = isWG ? zimmerEinnahmen + stromEinnahmen : 0;
-              const kosten = +apt.miete || 0;
+              const kosten = hauptmieteAktuell(apt, rooms, tenants);
               const marge = einnahmen - kosten;
               const margePct = einnahmen > 0 ? Math.round((marge/einnahmen)*100) : 0;
               const auslastung = aptRooms.length > 0 ? Math.round((belegt.length/aptRooms.length)*100) : 0;
@@ -559,6 +561,7 @@ function Wohnungen({parkplaetze=[],apts,rooms,tenants,partners,updateApt,insertA
                   ["Zimmer",apt.zimmer+" Zi."],
                   ["Stockwerk",apt.stockwerk||"-"],
                   istAdmin && ["Miete (an Vermieter)",<strong style={{color:"#9b4a3e"}}>{chf(apt.miete)}</strong>],
+                  istAdmin && +apt.miete_pro_person>0 && ["Revenue-Sharing",`ab ${apt.miete_pro_person_ab||"?"}: ${chf(apt.miete_pro_person)} pro Untermieter, aktuell ${chf(kosten)}`],
                   istAdmin && ["Kaution",chf(apt.kaution)],
                   ["Kautionstyp",apt.kautionType||apt.kaution_type],
                   ["Referenzzinssatz",apt.refzins?`${apt.refzins}%`:"-"],
@@ -841,6 +844,10 @@ function Wohnungen({parkplaetze=[],apts,rooms,tenants,partners,updateApt,insertA
           <div className="fg"><label className="fl">Mietbeginn</label><input className="fi" value={form.mietbeginn||""} onChange={F("mietbeginn")}/></div>
           <div className="fg"><label className="fl">Mietfrei bis (keine Miete an Eigentümer bis und mit)</label><input className="fi" value={form.mietfrei_bis||""} onChange={F("mietfrei_bis")} placeholder="DD.MM.YYYY"/></div>
           <div className="fg"><label className="fl">Mietende</label><input className="fi" value={form.mietende||""} onChange={F("mietende")}/></div>
+        </div>
+        <div className="frow">
+          <div className="fg"><label className="fl">Revenue-Sharing: Miete pro Untermieter (CHF/Monat)</label><input className="fi" type="number" value={form.miete_pro_person??""} onChange={F("miete_pro_person")} placeholder="leer = feste Miete"/></div>
+          <div className="fg"><label className="fl">Revenue-Sharing ab</label><input className="fi" value={form.miete_pro_person_ab||""} onChange={F("miete_pro_person_ab")} placeholder="DD.MM.YYYY"/></div>
         </div>
         <label style={{display:"flex",alignItems:"center",gap:8,fontSize:12,color:"#5a5448",margin:"2px 0 12px",cursor:"pointer"}}><input type="checkbox" checked={!!form.immer_befristet} onChange={e=>setForm(p=>({...p,immer_befristet:e.target.checked}))} style={{width:16,height:16}}/>Immer befristet (alle Verträge bis Mietende befristet, auch ab 12 Monaten)</label>
         {(form.type||"WG")==="WG"&&form.vermietungsart==="wohnung" ? (()=>{

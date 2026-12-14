@@ -272,6 +272,24 @@ function fmtDatum(v){
   return m ? `${+m[3]}.${+m[2]}.${m[1]}` : t;
 }
 function parseDMY(s){if(!s)return null;const parts=s.split(".");if(parts.length===3)return new Date(+parts[2],+parts[1]-1,+parts[0]);return new Date(s);}
+
+// Revenue-Sharing: ab miete_pro_person_ab zahlen wir pro Untermieter miete_pro_person statt der festen Hauptmiete
+// (z.B. Feldeggstrasse 30 ab 01.01.2027: CHF 660 pro Person). Gezaehlt werden alle Mieter, die im Monat [s,e] dort wohnen.
+function hauptmieteMonat(a, s, e, rooms, tenants){
+  const basis = +(a&&a.miete)||0;
+  const pp = +(a&&a.miete_pro_person)||0; const ab = parseDMY(a&&a.miete_pro_person_ab);
+  if(!pp || !ab || isNaN(ab) || s < ab || !rooms || !tenants) return basis;
+  const rIds = new Set(rooms.filter(r=>r.aptId===a.id).map(r=>r.id));
+  const n = tenants.filter(t=>{
+    if(!(rIds.has(t.roomId) || (!t.roomId && t.aptId===a.id))) return false;
+    if(/^TEST/i.test(String(t.vorname||"")+String(t.nachname||""))) return false;
+    const ein=parseDMY(t.einzug), aus=parseDMY(t.auszug);
+    if(ein && aus && aus<ein) return false;
+    return (!ein||ein<=e) && (!aus||aus>=s);
+  }).length;
+  return n*pp;
+}
+function hauptmieteAktuell(a, rooms, tenants){ const h=new Date(); return hauptmieteMonat(a, new Date(h.getFullYear(),h.getMonth(),1), new Date(h.getFullYear(),h.getMonth()+1,0,23,59,59), rooms, tenants); }
 // ─── EVOREST KAUTION (URL-Vorausfüllung) ─────────────────────────────────────
 // Baut den Evorest import-deposit-Link mit vorausgefüllten Mieterdaten.
 // Doku: "Evorest x D&T - Contract Opening via URL". Alles was ImmoBase sicher

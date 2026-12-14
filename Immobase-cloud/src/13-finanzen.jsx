@@ -165,7 +165,7 @@ function FinanzenSection({ tenants, apts, rooms, smoobuBookings, parkplaetze=[] 
         const endInMonth = bis && bis>=s && bis<=e;
         const f = ((beginInMonth && ab.getDate()>=15) || (endInMonth && bis.getDate()<=15)) ? 0.5 : 1;
         aptFactor.set(a.id, f);
-        ausgaben+=(+a.miete||0)*f; activeApts.add(a.id);
+        ausgaben+=hauptmieteMonat(a,s,e,rooms,tenants)*f; activeApts.add(a.id);
       }
     });
     let miete=0, strom=0, aufschlag=0, moebl=0, belegt=0, total=0, leerstandskosten=0;
