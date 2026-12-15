@@ -30,6 +30,11 @@ const MOEBLIERT = /(möbliert|moebliert|furnished|möbiliert)/;
 const WG = /(wg-zimmer|wg zimmer|zimmer in (einer )?wg|shared flat|flat ?share|room available|room in a|mitbewohner)/;
 const BALKON = /(balkon|terrasse|loggia|balcon|balcony|terrace|dachgarten|sitzplatz)/;
 
+function bildUrl(c: any): string | null {
+  const u = c && typeof c === "object" ? (c.url_listing_search || c.url_thumb_m || c.url) : null;
+  return u ? (String(u).startsWith("http") ? u : `https://flatfox.ch${u}`) : null;
+}
+
 function preis(r: any): number | null {
   if (r.rent_gross) return Number(r.rent_gross);
   if (r.rent_net) return Number(r.rent_net) + Number(r.rent_charges || 0);
@@ -44,13 +49,28 @@ Deno.serve(async (req) => {
   const cfg = Object.fromEntries((cfgRows || []).map((x: any) => [x.key, x.value]));
   let k = { ...STANDARD };
   try { if (cfg.privat_radar_kriterien) k = { ...k, ...JSON.parse(cfg.privat_radar_kriterien) }; } catch (_e) { /* Standard */ }
+  // ?bilder=1: Bilder bestehender Eintraege neu holen (alte, falsche Bild-URLs)
+  if (url.searchParams.get("bilder") === "1") {
+    const { data: alt } = await sb.from("privat_radar").select("flatfox_pk").or("bild.is.null,bild.like.%/w-480/%").limit(200);
+    let ok = 0;
+    for (const x of alt || []) {
+      try {
+        const r = await fetch(`${FLATFOX}?pk=${x.flatfox_pk}&expand=cover_image&limit=1`, { headers: { "User-Agent": "Mozilla/5.0 (privat-radar)" } });
+        const d = await r.json();
+        const it = (d.results || []).find((y: any) => String(y.pk) === String(x.flatfox_pk));
+        const b = it ? bildUrl(it.cover_image) : null;
+        if (b) { await sb.from("privat_radar").update({ bild: b }).eq("flatfox_pk", x.flatfox_pk); ok++; }
+      } catch (_e) { /* naechster */ }
+    }
+    return json({ geprueft: (alt || []).length, aktualisiert: ok });
+  }
   const tage = Number(url.searchParams.get("tage") || 0);
   let cursor = cfg.privat_radar_cursor ? new Date(cfg.privat_radar_cursor).getTime() : 0;
   if (tage > 0) cursor = Date.now() - tage * 86400000;
   if (!cursor) cursor = Date.now() - 2 * 86400000;
 
   const ff = async (off: number, lim = PAGE) => {
-    const r = await fetch(`${FLATFOX}?limit=${lim}&offset=${off}`, { headers: { "User-Agent": "Mozilla/5.0 (privat-radar)" } });
+    const r = await fetch(`${FLATFOX}?limit=${lim}&offset=${off}&expand=cover_image`, { headers: { "User-Agent": "Mozilla/5.0 (privat-radar)" } });
     if (!r.ok) throw new Error(`flatfox ${r.status}`);
     return await r.json();
   };
@@ -81,7 +101,7 @@ Deno.serve(async (req) => {
         zimmer: r.number_of_rooms ? Number(r.number_of_rooms) : null, flaeche: m2, preis: p,
         frei_ab: r.moving_date || (r.moving_date_type === "imm" ? "sofort" : r.moving_date_type === "agr" ? "nach Vereinbarung" : null),
         titel: r.description_title || r.public_title, url: `https://flatfox.ch${r.short_url || r.url}`,
-        bild: r.cover_image ? `https://flatfox.ch/thumb/ff/${r.cover_image}/w-480/` : null,
+        bild: bildUrl(r.cover_image),
         ff_created: r.created,
       });
     }
