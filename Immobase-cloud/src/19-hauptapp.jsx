@@ -14,6 +14,7 @@ function MainApp({rolle}) {
   const data = useSupabaseData();
   const [portfolioWatchOffen, setPortfolioWatchOffen] = useState(0);
   const [marktRadarOffen, setMarktRadarOffen] = useState(0);
+  const [wohnungsRadarOffen, setWohnungsRadarOffen] = useState(0);
   const [pipelineOffen, setPipelineOffen] = useState(0);
   const [portalOffen, setPortalOffen] = useState({schaeden:0, kuendigungen:0});
   const [waOffen, setWaOffen] = useState(0);
@@ -31,6 +32,8 @@ function MainApp({rolle}) {
       .then(({count})=>setPortfolioWatchOffen(count||0)).catch(()=>{});
     supabase.from("markt_radar").select("id",{count:"exact",head:true}).eq("gesehen",false)
       .then(({count})=>setMarktRadarOffen(count||0)).catch(()=>{});
+    supabase.from("privat_radar").select("flatfox_pk",{count:"exact",head:true}).eq("gesehen",false)
+      .then(({count})=>setWohnungsRadarOffen(count||0)).catch(()=>{});
     supabase.from("pipeline").select("id",{count:"exact",head:true}).eq("stage","antwort")
       .then(({count})=>setPipelineOffen(count||0)).catch(()=>{});
   };
@@ -39,6 +42,7 @@ function MainApp({rolle}) {
     const ch = supabase.channel("ff_treffer_badge")
       .on("postgres_changes",{event:"*",schema:"public",table:"flatfox_treffer"},refreshPortfolioWatch)
       .on("postgres_changes",{event:"*",schema:"public",table:"markt_radar"},refreshPortfolioWatch)
+      .on("postgres_changes",{event:"*",schema:"public",table:"privat_radar"},refreshPortfolioWatch)
       .on("postgres_changes",{event:"*",schema:"public",table:"pipeline"},refreshPortfolioWatch)
       .subscribe();
     return () => { supabase.removeChannel(ch); };
@@ -70,7 +74,7 @@ function MainApp({rolle}) {
 
   const seiteErlaubt = sichtbareSeiten.some(p => p.id === page);
   const Page = seiteErlaubt
-    ? {dashboard:(rolle==="vermietung"?VermietungDashboard:Dashboard),bewerber:Bewerber,nachvermietung:Nachvermietung,portfoliowatch:PortfolioWatch,marktradar:MarktRadar,bauradar:Bauradar,pipeline:Pipeline,partnerpipeline:PartnerPipeline,kontakte:Kontakte,werbung:WerbungTab,dokumente:DokumenteSection,wohnungen:Wohnungen,zimmer:Zimmer,parkplaetze:ParkplaetzePage,namensschilder:NamensschilderPage,kiwissen:KiWissenPage,whatsapp:WhatsAppPage,reinigung:ReinigungPage,schaeden:SchaedenPage,kuendigungen:KuendigungenPage,datencheck:DatencheckPage,mieter:Mieter,uebergaben:Uebergaben,zahlungen:Zahlungen,partner:PartnerPage,todos:TodoPage,finanzen:FinanzenSection,auslagen:AuslagenPage,lohn:LohnPage,passwoerter:PasswoerterPage,bexio:BexioPage,airbnbeinkaeufe:AirbnbEinkaeufePage,zeit:(rolle==="admin"?Zeiterfassung:MitarbeiterZeit)}[page]
+    ? {dashboard:(rolle==="vermietung"?VermietungDashboard:Dashboard),bewerber:Bewerber,nachvermietung:Nachvermietung,portfoliowatch:PortfolioWatch,marktradar:MarktRadar,wohnungsradar:WohnungsRadar,bauradar:Bauradar,pipeline:Pipeline,partnerpipeline:PartnerPipeline,kontakte:Kontakte,werbung:WerbungTab,dokumente:DokumenteSection,wohnungen:Wohnungen,zimmer:Zimmer,parkplaetze:ParkplaetzePage,namensschilder:NamensschilderPage,kiwissen:KiWissenPage,whatsapp:WhatsAppPage,reinigung:ReinigungPage,schaeden:SchaedenPage,kuendigungen:KuendigungenPage,datencheck:DatencheckPage,mieter:Mieter,uebergaben:Uebergaben,zahlungen:Zahlungen,partner:PartnerPage,todos:TodoPage,finanzen:FinanzenSection,auslagen:AuslagenPage,lohn:LohnPage,passwoerter:PasswoerterPage,bexio:BexioPage,airbnbeinkaeufe:AirbnbEinkaeufePage,zeit:(rolle==="admin"?Zeiterfassung:MitarbeiterZeit)}[page]
     : KeinZugriff;
   const freeCount=data.rooms.filter(r=>!r.occupied).length;
   const nachvermietungOffen=(()=>{
@@ -182,7 +186,7 @@ function MainApp({rolle}) {
         </div>
         <div className="nav">
           {(()=>{
-            const badges={bewerber:[neueBewerber,"#f5efe4","#a08864"],nachvermietung:[nachvermietungOffen,"#fbeae6","#8a3a2e"],portfoliowatch:[portfolioWatchOffen,"#eae3d6","#7c6a4e"],marktradar:[marktRadarOffen,"#e7e0d3","#7c6a4e"],pipeline:[pipelineOffen,"#d9e0d0","#5f6b4e"],zimmer:[freeCount,"#f6ecd8","#c89653"],parkplaetze:[(data.parkplaetze||[]).filter(p=>ppUebernommen(p)&&!ppVermietet(p)).length,"#f6ecd8","#c89653"],zahlungen:[offeneZahlungen,"#fbeae6","#8a3a2e"],uebergaben:[(offeneUebergaben||0)+(offeneAuszuege||0),"#fbeae6","#8a3a2e"],schaeden:[portalOffen.schaeden,"#fbeae6","#8a3a2e"],kuendigungen:[portalOffen.kuendigungen,"#fbeae6","#8a3a2e"],whatsapp:[waOffen,"#dcf8c6","#1f7a3a"],namensschilder:[nsMieterGanzeWohnung(data.tenants,data.rooms,data.apts).filter(x=>nsStand(x.t)==="freigabe").length,"#f6eedb","#8a6d3b"]};
+            const badges={bewerber:[neueBewerber,"#f5efe4","#a08864"],nachvermietung:[nachvermietungOffen,"#fbeae6","#8a3a2e"],portfoliowatch:[portfolioWatchOffen,"#eae3d6","#7c6a4e"],marktradar:[marktRadarOffen,"#e7e0d3","#7c6a4e"],wohnungsradar:[wohnungsRadarOffen,"#e7e0d3","#7c6a4e"],pipeline:[pipelineOffen,"#d9e0d0","#5f6b4e"],zimmer:[freeCount,"#f6ecd8","#c89653"],parkplaetze:[(data.parkplaetze||[]).filter(p=>ppUebernommen(p)&&!ppVermietet(p)).length,"#f6ecd8","#c89653"],zahlungen:[offeneZahlungen,"#fbeae6","#8a3a2e"],uebergaben:[(offeneUebergaben||0)+(offeneAuszuege||0),"#fbeae6","#8a3a2e"],schaeden:[portalOffen.schaeden,"#fbeae6","#8a3a2e"],kuendigungen:[portalOffen.kuendigungen,"#fbeae6","#8a3a2e"],whatsapp:[waOffen,"#dcf8c6","#1f7a3a"],namensschilder:[nsMieterGanzeWohnung(data.tenants,data.rooms,data.apts).filter(x=>nsStand(x.t)==="freigabe").length,"#f6eedb","#8a6d3b"]};
             const badge=(id)=>{ const b=badges[id]; return (b&&b[0]>0)?<span style={{background:b[1],color:b[2],fontSize:9,padding:"1px 5px",borderRadius:10,fontWeight:700}}>{b[0]}</span>:null; };
             const knopf=(p,sub)=>(<button key={p.id} className={`nb${page===p.id?" on":""}${sub?" nb-sub":""}`} onClick={()=>{setPage(p.id);setNavTarget(null);setSidebarOpen(false);}}>
               <span className="ni">{p.icon}</span><span style={{flex:1}}>{p.label}</span>{badge(p.id)}

@@ -294,6 +294,67 @@ function MarktRadar({navigateTo}){
   );
 }
 
+// Wohnungsradar: privater Radar fuer Daans eigene Wohnungssuche (Tabelle privat_radar, gefuellt von der
+// Edge Function privat-radar). Kriterien in app_config 'privat_radar_kriterien'.
+function WohnungsRadar(){
+  const [items,setItems]=useState([]);
+  const [loading,setLoading]=useState(true);
+  const [nurNeu,setNurNeu]=useState(true);
+  const [krit,setKrit]=useState(null);
+  const laden=()=>{
+    supabase.from("privat_radar").select("*").order("ff_created",{ascending:false}).limit(500)
+      .then(({data})=>{ setItems(data||[]); setLoading(false); }).catch(()=>{ setItems([]); setLoading(false); });
+  };
+  useEffect(()=>{
+    laden();
+    supabase.from("app_config").select("value").eq("key","privat_radar_kriterien").maybeSingle().then(({data})=>{ try{ setKrit(JSON.parse(data?.value||"{}")); }catch(_e){} }).catch(()=>{});
+    const ch=supabase.channel("privat_radar_page").on("postgres_changes",{event:"*",schema:"public",table:"privat_radar"},laden).subscribe();
+    return ()=>{ supabase.removeChannel(ch); };
+  },[]);
+  const markiere=(pk)=>{ supabase.from("privat_radar").update({gesehen:true}).eq("flatfox_pk",pk).then(()=>setItems(xs=>xs.map(x=>x.flatfox_pk===pk?{...x,gesehen:true}:x))); };
+  const alleGesehen=()=>{ const pks=items.filter(x=>!x.gesehen).map(x=>x.flatfox_pk); if(!pks.length) return; supabase.from("privat_radar").update({gesehen:true}).in("flatfox_pk",pks).then(()=>setItems(xs=>xs.map(x=>({...x,gesehen:true})))); };
+  const frei=(v)=>{ if(!v) return ""; const d=/^\d{4}-\d{2}-\d{2}/.test(String(v))?String(v).slice(0,10).split("-").reverse().join("."):null; return " · frei ab "+(d||v); };
+  const chf=(n)=>"CHF "+String(Math.round(+n||0)).replace(/\B(?=(\d{3})+(?!\d))/g,"'");
+  const liste=nurNeu?items.filter(x=>!x.gesehen):items;
+  const neu=items.filter(x=>!x.gesehen).length;
+  return (
+    <div style={{padding:"8px",maxWidth:900}}>
+      <div style={{marginBottom:16}}>
+        <div style={{fontFamily:"Georgia,'Times New Roman',serif",fontSize:24,color:"var(--ink)"}}>Wohnungsradar</div>
+        <div style={{fontSize:13,color:"var(--muted)",marginTop:4}}>Neue Flatfox-Inserate für die eigene Wohnungssuche{krit?(": Stadt Zürich · unbefristet · unmöbliert"+(krit.balkon?" · Balkon/Terrasse":"")+" · ab "+krit.min_flaeche+" m² · bis "+chf(krit.max_preis)):""}</div>
+      </div>
+      <div style={{display:"flex",gap:8,marginBottom:12,alignItems:"center",flexWrap:"wrap"}}>
+        <span style={{fontSize:12.5,color:"var(--muted)"}}>{neu} neu · {items.length} total</span>
+        <label style={{fontSize:12,color:"var(--muted)",marginLeft:8,cursor:"pointer"}}><input type="checkbox" checked={nurNeu} onChange={e=>setNurNeu(e.target.checked)} style={{marginRight:5}}/>nur neue</label>
+        {neu>0&&<button onClick={alleGesehen} style={{background:"none",border:"1px solid var(--line)",borderRadius:8,padding:"5px 12px",fontSize:12,color:"var(--muted)",cursor:"pointer",fontFamily:"'Manrope',sans-serif"}}>alle gesehen</button>}
+      </div>
+      {loading&&<div style={{padding:"30px 8px",color:"#8a8174",fontSize:13}}>Laedt...</div>}
+      {!loading&&liste.length===0&&<div style={{padding:"30px 8px",color:"#8a8174",fontSize:13}}>Keine Objekte.</div>}
+      <div style={{display:"flex",flexDirection:"column",gap:10}}>
+        {liste.map(t=>(
+          <div key={t.flatfox_pk} style={{border:"1px solid var(--line)",borderRadius:12,padding:"14px 16px",background:"var(--surface)",display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:12,opacity:t.gesehen?0.6:1}}>
+            {t.bild&&<a href={t.url} target="_blank" rel="noreferrer" style={{flexShrink:0}}><img src={t.bild} alt="" style={{width:110,height:80,objectFit:"cover",borderRadius:8,display:"block"}}/></a>}
+            <div style={{flex:1,minWidth:0}}>
+              <a href={t.url} target="_blank" rel="noreferrer" style={{fontSize:15,color:"var(--ink)",fontWeight:600,textDecoration:"none"}}>{t.adresse||"Adresse auf Anfrage"}</a>
+              <div style={{fontSize:12.5,color:"var(--muted)",marginTop:5,lineHeight:1.6}}>
+                {t.zimmer?t.zimmer+" Zi":""}{t.flaeche?" · "+t.flaeche+" m²":""}{t.preis?" · "+chf(t.preis):""}{frei(t.frei_ab)}
+              </div>
+              {t.titel&&<div style={{fontSize:11.5,color:"#a0968a",marginTop:3,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{t.titel}</div>}
+              {t.ff_created&&<div style={{fontSize:11.5,color:"#a0968a",marginTop:2}}>gefunden {String(t.ff_created).slice(0,10).split("-").reverse().join(".")}</div>}
+            </div>
+            <div style={{display:"flex",flexDirection:"column",gap:6,flexShrink:0,alignItems:"flex-end"}}>
+              <a href={t.url} target="_blank" rel="noreferrer" style={{background:"var(--ink)",color:"var(--surface)",border:"1px solid var(--ink)",borderRadius:8,padding:"6px 12px",fontSize:12,textDecoration:"none",whiteSpace:"nowrap",fontFamily:"'Manrope',sans-serif"}}>Inserat</a>
+              {!t.gesehen
+                ? <button onClick={()=>markiere(t.flatfox_pk)} style={{background:"none",border:"1px solid var(--line)",borderRadius:8,padding:"6px 12px",fontSize:12,color:"var(--muted)",cursor:"pointer",fontFamily:"'Manrope',sans-serif"}}>gesehen</button>
+                : <span style={{fontSize:11,color:"#a0968a"}}>gesehen</span>}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Pipeline({benutzerMail,navTarget,navigateTo,istAdmin}){
   const ich=String(benutzerMail||"").toLowerCase();
   const team=useAkquiseTeam();

@@ -844,6 +844,7 @@ const PAGES=[
   {id:"partnerpipeline",icon:"🤝",label:"Partner-Pipeline",group:"akquise"},
   {id:"portfoliowatch",icon:"📡",label:"Portfolio-Watch",group:"akquise"},
   {id:"marktradar",icon:"🔭",label:"Marktradar",group:"akquise"},
+  {id:"wohnungsradar",icon:"🏠",label:"Wohnungsradar",group:"akquise"},
   {id:"bauradar",icon:"🏗️",label:"Bauradar",group:"akquise"},
   {id:"kontakte",icon:"👥",label:"Kontakte",group:"akquise"},
   {id:"partner",icon:"🏢",label:"Partner",group:"akquise"},
