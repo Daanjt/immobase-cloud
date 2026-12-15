@@ -312,19 +312,22 @@ function WohnungsRadar(){
     return ()=>{ supabase.removeChannel(ch); };
   },[]);
   const markiere=(pk)=>{ supabase.from("privat_radar").update({gesehen:true}).eq("flatfox_pk",pk).then(()=>setItems(xs=>xs.map(x=>x.flatfox_pk===pk?{...x,gesehen:true}:x))); };
-  const alleGesehen=()=>{ const pks=items.filter(x=>!x.gesehen).map(x=>x.flatfox_pk); if(!pks.length) return; supabase.from("privat_radar").update({gesehen:true}).in("flatfox_pk",pks).then(()=>setItems(xs=>xs.map(x=>({...x,gesehen:true})))); };
+  const alleGesehen=()=>{ const pks=sichtbar.filter(x=>!x.gesehen).map(x=>x.flatfox_pk); if(!pks.length) return; supabase.from("privat_radar").update({gesehen:true}).in("flatfox_pk",pks).then(()=>setItems(xs=>xs.map(x=>({...x,gesehen:true})))); };
   const frei=(v)=>{ if(!v) return ""; const d=/^\d{4}-\d{2}-\d{2}/.test(String(v))?String(v).slice(0,10).split("-").reverse().join("."):null; return " · frei ab "+(d||v); };
   const chf=(n)=>"CHF "+String(Math.round(+n||0)).replace(/\B(?=(\d{3})+(?!\d))/g,"'");
-  const liste=nurNeu?items.filter(x=>!x.gesehen):items;
-  const neu=items.filter(x=>!x.gesehen).length;
+  // Nur Eintraege aus den gewuenschten PLZ (Kreise) zeigen, falls eine Liste gesetzt ist
+  const plzOk=(x)=>{ const l=(krit&&krit.plz_liste)||[]; if(!l.length) return true; const m=String(x.adresse||"").match(/\b(8\d{3})\b/); return m?l.map(String).includes(m[1]):false; };
+  const sichtbar=items.filter(plzOk);
+  const liste=nurNeu?sichtbar.filter(x=>!x.gesehen):sichtbar;
+  const neu=sichtbar.filter(x=>!x.gesehen).length;
   return (
     <div style={{padding:"8px",maxWidth:900}}>
       <div style={{marginBottom:16}}>
         <div style={{fontFamily:"Georgia,'Times New Roman',serif",fontSize:24,color:"var(--ink)"}}>Wohnungsradar</div>
-        <div style={{fontSize:13,color:"var(--muted)",marginTop:4}}>Neue Flatfox-Inserate für die eigene Wohnungssuche{krit?(": Stadt Zürich · unbefristet · unmöbliert"+(krit.balkon?" · Balkon/Terrasse":"")+" · ab "+krit.min_flaeche+" m² · bis "+chf(krit.max_preis)):""}</div>
+        <div style={{fontSize:13,color:"var(--muted)",marginTop:4}}>Neue Flatfox-Inserate für die eigene Wohnungssuche{krit?(": "+(krit.kreise?"Kreis "+krit.kreise:"Stadt Zürich")+" · unbefristet · unmöbliert"+(krit.balkon?" · Balkon/Terrasse":"")+" · ab "+krit.min_flaeche+" m² · bis "+chf(krit.max_preis)):""}</div>
       </div>
       <div style={{display:"flex",gap:8,marginBottom:12,alignItems:"center",flexWrap:"wrap"}}>
-        <span style={{fontSize:12.5,color:"var(--muted)"}}>{neu} neu · {items.length} total</span>
+        <span style={{fontSize:12.5,color:"var(--muted)"}}>{neu} neu · {sichtbar.length} total</span>
         <label style={{fontSize:12,color:"var(--muted)",marginLeft:8,cursor:"pointer"}}><input type="checkbox" checked={nurNeu} onChange={e=>setNurNeu(e.target.checked)} style={{marginRight:5}}/>nur neue</label>
         {neu>0&&<button onClick={alleGesehen} style={{background:"none",border:"1px solid var(--line)",borderRadius:8,padding:"5px 12px",fontSize:12,color:"var(--muted)",cursor:"pointer",fontFamily:"'Manrope',sans-serif"}}>alle gesehen</button>}
       </div>

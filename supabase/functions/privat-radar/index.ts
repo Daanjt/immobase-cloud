@@ -85,7 +85,7 @@ Deno.serve(async (req) => {
       if (c > neuster) neuster = c;
       if (c <= cursor) { fertig = true; continue; }
       if (r.offer_type !== "RENT" || r.status !== "act") continue;
-      const z = Number(r.zipcode); if (!(z >= k.plz_von && z <= k.plz_bis)) continue;
+      const z = Number(r.zipcode); if (Array.isArray(k.plz_liste) && k.plz_liste.length ? !k.plz_liste.map(Number).includes(z) : !(z >= k.plz_von && z <= k.plz_bis)) continue;
       if (r.object_category && !WOHNEN.has(r.object_category)) continue;
       if (r.is_furnished || r.object_type === "FURNISHED_FLAT" || textTrifft(r, MOEBLIERT)) continue;
       if (r.is_temporary || textTrifft(r, BEFRIST)) continue;
@@ -127,7 +127,7 @@ Deno.serve(async (req) => {
       </div>`).join("");
     const html = `<div style="font-family:Aptos,Arial,sans-serif;max-width:560px">
       <div style="font-size:18px;margin-bottom:6px">${neu.length} neue Wohnung${neu.length > 1 ? "en" : ""} für dich</div>
-      <div style="font-size:13px;color:#8a8174;margin-bottom:14px">Stadt Zürich · unbefristet · unmöbliert · Balkon/Terrasse · ab ${k.min_flaeche} m² · bis ${chf(k.max_preis)}</div>
+      <div style="font-size:13px;color:#8a8174;margin-bottom:14px">${Array.isArray(k.plz_liste) && k.plz_liste.length ? "Kreis " + (k.kreise || "") : "Stadt Zürich"} · unbefristet · unmöbliert · Balkon/Terrasse · ab ${k.min_flaeche} m² · bis ${chf(k.max_preis)}</div>
       ${karten}</div>`;
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST", headers: { Authorization: `Bearer ${Deno.env.get("RESEND_API_KEY")}`, "Content-Type": "application/json" },
