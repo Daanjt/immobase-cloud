@@ -27,6 +27,7 @@ function textTrifft(r: any, rx: RegExp): boolean {
 }
 const BEFRIST = /(befrist|befr\.|zwischennutzung|zwischenmiete|untermiete|temporär|temporaer|temporary|fixed[- ]term|limited (period|time|term))/;
 const MOEBLIERT = /(möbliert|moebliert|furnished|möbiliert)/;
+const WG = /(wg-zimmer|wg zimmer|zimmer in (einer )?wg|shared flat|flat ?share|room available|room in a|mitbewohner)/;
 const BALKON = /(balkon|terrasse|loggia|balcon|balcony|terrace|dachgarten|sitzplatz)/;
 
 function preis(r: any): number | null {
@@ -68,6 +69,7 @@ Deno.serve(async (req) => {
       if (r.object_category && !WOHNEN.has(r.object_category)) continue;
       if (r.is_furnished || r.object_type === "FURNISHED_FLAT" || textTrifft(r, MOEBLIERT)) continue;
       if (r.is_temporary || textTrifft(r, BEFRIST)) continue;
+      if (r.object_category === "SINGLE_ROOM" || r.object_type === "SHARED_FLAT" || textTrifft(r, WG)) continue;
       const p = preis(r); if (!p || p > k.max_preis) continue;
       const m2 = Number(r.livingspace ?? r.surface_living ?? 0); if (!m2 || m2 < k.min_flaeche) continue;
       if (k.balkon) {
