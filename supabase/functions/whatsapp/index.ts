@@ -86,10 +86,23 @@ Deno.serve(async (req) => {
       }
       return json({ ergebnis: erg });
     }
+    if (b.aktion === "webhook_status_events") {
+      // Bestehenden Webhook um Zustell-Status ("whatsapp.message.updated") erweitern
+      const key = waKey(); if (!key) return json({ error: "YCLOUD_API_KEY fehlt" }, 400);
+      const ziel = `${URL_}/functions/v1/whatsapp-eingang`;
+      const r = await fetch("https://api.ycloud.com/v2/webhookEndpoints?limit=50", { headers: { "X-API-Key": key } });
+      const j = await r.json().catch(() => ({}));
+      const ep = (j.items || []).find((x: any) => x.url === ziel);
+      if (!ep) return json({ error: "Webhook nicht gefunden", anzahl: (j.items || []).length }, 404);
+      const events = Array.from(new Set([...(ep.enabledEvents || []), "whatsapp.message.updated"]));
+      const p = await fetch(`https://api.ycloud.com/v2/webhookEndpoints/${ep.id}`, { method: "PATCH", headers: { "X-API-Key": key, "Content-Type": "application/json" }, body: JSON.stringify({ enabledEvents: events }) });
+      const pj = await p.json().catch(() => ({}));
+      return json({ ok: p.ok, events: pj.enabledEvents || events, status: p.status, fehler: p.ok ? null : JSON.stringify(pj).slice(0, 300) });
+    }
     if (b.aktion === "webhook_einrichten") {
       const key = waKey(); if (!key) return json({ error: "YCLOUD_API_KEY fehlt" }, 400);
       const url = `${URL_}/functions/v1/whatsapp-eingang`;
-      const versuche = [["whatsapp.inbound_message.received", "whatsapp.smb.message.echoes"], ["whatsapp.inbound_message.received"]];
+      const versuche = [["whatsapp.inbound_message.received", "whatsapp.smb.message.echoes", "whatsapp.message.updated"], ["whatsapp.inbound_message.received", "whatsapp.message.updated"], ["whatsapp.inbound_message.received"]];
       let letzte: any = null;
       for (const ev of versuche) {
         const r = await fetch("https://api.ycloud.com/v2/webhookEndpoints", { method: "POST", headers: { "X-API-Key": key, "Content-Type": "application/json" },
@@ -139,10 +152,11 @@ Deno.serve(async (req) => {
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) return json({ error: "WhatsApp-Versand fehlgeschlagen: " + JSON.stringify(j).slice(0, 300) }, 502);
-      await sb.from("wa_nachrichten").insert({ richtung: "aus", telefon: tel, text, typ: "text", wamid: j.wamid || j.id || null,
+      await sb.from("wa_nachrichten").insert({ richtung: "aus", telefon: tel, text, typ: "text", wamid: j.wamid || j.id || null, ycloud_id: j.id || null, zustell_status: j.status || null, zustell_fehler: j.errorCode ? `${j.errorCode} ${j.errorMessage || ""}`.trim() : null,
         quelle: b.ki ? "immobase_ki" : "immobase", ki_eskalieren: b.ki ? !!b.ki.eskalieren : null, ki_grund: b.ki ? (b.ki.grund || null) : null });
       await sb.from("wa_chats").upsert({ telefon: tel, gelesen_at: new Date().toISOString(), updated_at: new Date().toISOString(), updated_by: String(b.von || "ImmoBase") }, { onConflict: "telefon" });
-      return json({ ok: true });
+      if (j.status === "failed") return json({ error: "WhatsApp hat die Nachricht nicht zugestellt" + (j.errorCode ? ` (${j.errorCode} ${j.errorMessage || ""})` : "") }, 502);
+      return json({ ok: true, status: j.status || null });
     }
     if (b.aktion === "besichtigung") {
       // Besichtigungstermin per WhatsApp schicken. Innerhalb von 24h nach der letzten Kundennachricht als normaler Text,
@@ -172,7 +186,7 @@ Deno.serve(async (req) => {
         });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) return json({ error: "WhatsApp-Versand fehlgeschlagen: " + JSON.stringify(j).slice(0, 300) }, 502);
-        await sb.from("wa_nachrichten").insert({ richtung: "aus", telefon: tel, text, typ: "text", wamid: j.wamid || j.id || null, quelle: "immobase", ki_grund: "besichtigung" });
+        await sb.from("wa_nachrichten").insert({ richtung: "aus", telefon: tel, text, typ: "text", wamid: j.wamid || j.id || null, ycloud_id: j.id || null, zustell_status: j.status || null, zustell_fehler: j.errorCode ? `${j.errorCode} ${j.errorMessage || ""}`.trim() : null, quelle: "immobase", ki_grund: "besichtigung" });
         return json({ ok: true, weg: "text", sprache });
       }
       const res = await waSenden(sb, { art: "besichtigung", ref: `${tel}:${datum}:${zeit}:${Date.now()}`, telefon: tel, en, params });
@@ -212,7 +226,7 @@ Deno.serve(async (req) => {
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) return json({ error: "WhatsApp-Versand fehlgeschlagen: " + JSON.stringify(j).slice(0, 300) }, 502);
-      await sb.from("wa_nachrichten").insert({ richtung: "aus", telefon: tel, text: caption || (typ === "document" ? `📄 ${inhalt.filename}` : LABEL[typ]), typ, wamid: j.wamid || j.id || null,
+      await sb.from("wa_nachrichten").insert({ richtung: "aus", telefon: tel, text: caption || (typ === "document" ? `📄 ${inhalt.filename}` : LABEL[typ]), typ, wamid: j.wamid || j.id || null, ycloud_id: j.id || null, zustell_status: j.status || null, zustell_fehler: j.errorCode ? `${j.errorCode} ${j.errorMessage || ""}`.trim() : null,
         quelle: "immobase", medien_pfad: pfad, medien_mime: mime || null, medien_name: b.name || null });
       await sb.from("wa_chats").upsert({ telefon: tel, gelesen_at: new Date().toISOString(), updated_at: new Date().toISOString(), updated_by: String(b.von || "ImmoBase") }, { onConflict: "telefon" });
       return json({ ok: true });
@@ -336,7 +350,7 @@ Deno.serve(async (req) => {
         });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) { erg.push({ tel, fehler: JSON.stringify(j).slice(0, 200) }); continue; }
-        await sb.from("wa_nachrichten").insert({ richtung: "aus", telefon: tel, text: textFinal, typ: "text", wamid: j.wamid || j.id || null, quelle: "ki", ki_grund: "Automatische Erinnerung zur Bewerbung" });
+        await sb.from("wa_nachrichten").insert({ richtung: "aus", telefon: tel, text: textFinal, typ: "text", wamid: j.wamid || j.id || null, ycloud_id: j.id || null, zustell_status: j.status || null, zustell_fehler: j.errorCode ? `${j.errorCode} ${j.errorMessage || ""}`.trim() : null, quelle: "ki", ki_grund: "Automatische Erinnerung zur Bewerbung" });
         erg.push({ tel, ok: true });
       }
       // Abgebrochene Bewerbungen auf der Webseite (bewerbung_entwuerfe): einmal per Mail erinnern, 2 bis 48 Std. danach
@@ -403,7 +417,7 @@ Deno.serve(async (req) => {
           body: JSON.stringify({ from: WA_ABSENDER, to: a.telefon, type: "text", text: { body: a.text } }),
         });
         const j = await r.json().catch(() => ({}));
-        await sb.from("wa_nachrichten").insert({ richtung: "aus", telefon: a.telefon, text: a.text, typ: "text", wamid: j.wamid || j.id || null, ki_eskalieren: !!a.ki_eskalieren, ki_grund: a.ki_grund || null, quelle: r.ok ? "ki" : "ki_fehler", roh: r.ok ? null : j });
+        await sb.from("wa_nachrichten").insert({ richtung: "aus", telefon: a.telefon, text: a.text, typ: "text", wamid: j.wamid || j.id || null, ycloud_id: j.id || null, zustell_status: j.status || null, zustell_fehler: j.errorCode ? `${j.errorCode} ${j.errorMessage || ""}`.trim() : null, ki_eskalieren: !!a.ki_eskalieren, ki_grund: a.ki_grund || null, quelle: r.ok ? "ki" : "ki_fehler", roh: r.ok ? null : j });
         await zurueck(r.ok ? "gesendet" : "fehler", r.ok ? undefined : JSON.stringify(j).slice(0, 300));
       }
       return json({ ok: true, erg });

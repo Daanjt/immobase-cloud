@@ -31,6 +31,14 @@ function WaMedium({ m }) {
   if (mime.startsWith("video/")) return <video controls src={url} style={{ maxWidth: "100%", maxHeight: 320, borderRadius: 6 }} />;
   return <a href={url} target="_blank" rel="noreferrer" style={{ color: "#3a5f8a" }}>📄 {m.medien_name || "Datei öffnen"}</a>;
 }
+// Zustellstatus von YCloud/WhatsApp (per Webhook "whatsapp.message.updated")
+const WA_ZUSTELLUNG = { sent: "✓", delivered: "✓✓", read: "✓✓ gelesen" };
+function waFehlerText(f) {
+  const s = String(f || "");
+  if (/131026|not.*whatsapp|undeliverable|not a valid whatsapp/i.test(s)) return "Diese Nummer ist nicht auf WhatsApp (oder hat die Nachricht nicht empfangen). Bitte per Mail oder Telefon melden.";
+  if (/131047|re-engagement|24 ?h/i.test(s)) return "Das 24-Stunden-Fenster ist abgelaufen, nur noch Vorlagen möglich.";
+  return s || "WhatsApp hat die Nachricht nicht zugestellt.";
+}
 const WA_QUELLE = { ki: "🤖 KI automatisch", ki_fehler: "⚠ KI-Fehler", handy: "📱 vom Handy", immobase: "💻 ImmoBase", immobase_ki: "💻 ImmoBase (KI-Vorschlag)", vorlage: "📋 Vorlage" };
 
 function WhatsAppPage({ tenants, bewerber, navigateTo }) {
@@ -93,7 +101,7 @@ function WhatsAppPage({ tenants, bewerber, navigateTo }) {
   };
   const ladeVerlauf = async (tel) => {
     if (!tel) return;
-    const { data } = await supabase.from("wa_nachrichten").select("id, richtung, text, typ, quelle, ki_eskalieren, ki_grund, ki_vorschlag, created_at, name, medien_pfad, medien_mime, medien_name, transkript").eq("telefon", tel).order("created_at", { ascending: true }).limit(300);
+    const { data } = await supabase.from("wa_nachrichten").select("id, richtung, text, typ, quelle, ki_eskalieren, ki_grund, ki_vorschlag, created_at, name, medien_pfad, medien_mime, medien_name, transkript, zustell_status, zustell_fehler").eq("telefon", tel).order("created_at", { ascending: true }).limit(300);
     setVerlauf(data || []);
   };
   useEffect(() => { ladeChats(); const iv = setInterval(ladeChats, 15000); return () => clearInterval(iv); }, []);
@@ -285,7 +293,8 @@ function WhatsAppPage({ tenants, bewerber, navigateTo }) {
                 : m.medien_pfad && /^(📷 Bild|🎬 Video|🎤 Sprachnachricht|📄 |Sticker)/.test(m.text || "") ? null
                 : m.typ === "unsupported" ? <span style={{ color: "#8a8174", fontStyle: "italic" }}>Nachricht von WhatsApp nicht übermittelt</span>
                 : (m.text || `[${m.typ || "?"}]`)}
-              <div className="wa-meta">{aus && WA_QUELLE[m.quelle] ? WA_QUELLE[m.quelle] + " · " : ""}{nurZeit(m.created_at)}</div>
+              <div className="wa-meta">{aus && WA_QUELLE[m.quelle] ? WA_QUELLE[m.quelle] + " · " : ""}{nurZeit(m.created_at)}{aus && WA_ZUSTELLUNG[m.zustell_status] ? " " + WA_ZUSTELLUNG[m.zustell_status] : ""}</div>
+              {aus && m.zustell_status === "failed" && <div className="wa-esk" style={{ color: "#a4442e" }}>⚠ Nicht zugestellt: {waFehlerText(m.zustell_fehler)}</div>}
               {aus && m.ki_eskalieren && <div className="wa-esk">An euch weitergeleitet{m.ki_grund ? `: ${m.ki_grund}` : ""}</div>}
               {!aus && m.ki_eskalieren && <div className="wa-esk">KI hat nicht geantwortet{m.ki_grund ? `: ${m.ki_grund}` : ""}</div>}
             </div>);

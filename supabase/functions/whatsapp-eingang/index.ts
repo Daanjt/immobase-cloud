@@ -63,6 +63,19 @@ Deno.serve(async (req) => {
   }
   let ev: any = {}; try { ev = JSON.parse(roh); } catch { return ok(); }
   const m = ev.whatsappInboundMessage;
+  // Zustellstatus gesendeter Nachrichten (z.B. "failed": Nummer nicht auf WhatsApp)
+  if (ev.type === "whatsapp.message.updated" && ev.whatsappMessage) {
+    const w = ev.whatsappMessage;
+    const fehler = w.errorCode ? `${w.errorCode} ${w.errorMessage || ""}`.trim() : null;
+    const upd: Record<string, unknown> = { zustell_status: w.status || null };
+    if (fehler) upd.zustell_fehler = fehler;
+    const ids = [w.id, w.wamid].filter(Boolean);
+    if (ids.length) {
+      await sb.from("wa_nachrichten").update(upd).in("ycloud_id", ids).then(() => {}, () => {});
+      await sb.from("wa_nachrichten").update(upd).in("wamid", ids).then(() => {}, () => {});
+    }
+    return ok({ status: w.status || null });
+  }
   if (ev.type !== "whatsapp.inbound_message.received" || !m) {
     // andere Ereignisse (Echos, Status) nur protokollieren
     if (ev.type && String(ev.type).includes("echo")) {
