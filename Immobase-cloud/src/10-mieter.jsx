@@ -993,7 +993,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
               <div style={{fontSize:9.5,color:"#8a8174",textTransform:"uppercase",letterSpacing:".25em",marginBottom:8,fontWeight:500}}>Persönliche Daten</div>
               <div className="igrid">{[
                 ["E-Mail",tenant.email||"-"],
-                ["Telefon",tenant.phone||"-"],
+                ["Telefon",tenant.phone?<Tel n={tenant.phone}/>:"-"],
                 ["Geburt", fmtDateDE(tenant.geburt) || "-"],
                 ["Nationalität",tenant.nat||"-"],
                 ["Vorherige Adresse",tenant.adresse?[tenant.adresse,[tenant.plz,tenant.ort].filter(Boolean).join(" ")].filter(Boolean).join(", "):"-"],
@@ -1514,7 +1514,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
             <div style={{height:14}}/>
             <div style={{background:"#f5efe4",border:"1px solid #ddd0b8",borderRadius:8,padding:"12px 16px",marginBottom:18,fontSize:12.5}}>
               <strong style={{color:"#1a1814"}}><MieterLink id={t.id}>{t.vorname} {t.nachname}</MieterLink></strong>
-              <div style={{color:"#8a8174",fontSize:11.5,marginTop:3}}>{t.email} · {t.phone}</div>
+              <div style={{color:"#8a8174",fontSize:11.5,marginTop:3}}>{t.email} · <Tel n={t.phone}/></div>
             </div>
             
             {(() => {

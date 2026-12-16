@@ -2161,7 +2161,7 @@ www.dthomes.ch`;
             <div style={{height:14}}/>
             <div style={{background:"#f5efe4",border:"1px solid #ddd0b8",borderRadius:8,padding:"12px 16px",marginBottom:18,fontSize:12.5}}>
               <strong style={{color:"#1a1814"}}>{b.vorname} {b.nachname}</strong>
-              <div style={{color:"#8a8174",fontSize:11.5,marginTop:3}}>{b.email} · {b.phone}</div>
+              <div style={{color:"#8a8174",fontSize:11.5,marginTop:3}}>{b.email} · <Tel n={b.phone}/></div>
             </div>
             
             {(() => {

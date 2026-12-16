@@ -268,7 +268,7 @@ function WhatsAppPage({ tenants, bewerber, navigateTo }) {
         <div className={"wa-av" + (k ? " " + (k.art === "Mieter" ? "mieter" : "bewerber") : "")}>{initialen(k ? k.name : c.name)}</div>
         <div style={{ minWidth: 0, flex: 1 }}>
           <div className="wa-titel">{k && k.id ? (k.art === "Mieter" ? <MieterLink id={k.id}>{k.name || c.name || c.telefon}</MieterLink> : <BewerberLink id={k.id}>{k.name || c.name || c.telefon}</BewerberLink>) : ((k && k.name) || c.name || c.telefon)}</div>
-          <div className="wa-sub">{c.telefon}{k ? ` · ${k.art}` : " · nicht zugeordnet"}{c.name && k && k.name !== c.name ? ` · WhatsApp: ${c.name}` : ""}</div>
+          <div className="wa-sub"><Tel n={c.telefon}/>{k ? ` · ${k.art}` : " · nicht zugeordnet"}{c.name && k && k.name !== c.name ? ` · WhatsApp: ${c.name}` : ""}</div>
           {schaeden.length > 0 && <div className="wa-sub" style={{ cursor: navigateTo ? "pointer" : "default", color: "#8a3a2e" }} title={schaeden.map(x => `${x.titel} (${x.status === "in_arbeit" ? "in Bearbeitung" : x.status})`).join("\n")} onClick={() => navigateTo && navigateTo("schaeden", null)}>🔧 {schaeden.length} offene Schadenmeldung{schaeden.length > 1 ? "en" : ""}: {schaeden.map(x => x.titel).join(", ")}</div>}
         </div>
         <div className="wa-aktionen">

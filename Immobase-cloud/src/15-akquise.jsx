@@ -789,7 +789,7 @@ function Kontakte({navigateTo}){
                   {firmKontakte(fd.organisation).map(k=>(
                     <div key={k.id} onClick={()=>openContact(k)} style={{border:"1px solid var(--line)",borderRadius:10,padding:"9px 11px",background:cf&&cf.id===k.id?"#f3efe6":"var(--surface)",cursor:"pointer"}}>
                       <div style={{fontSize:13.5,color:"var(--ink)",fontWeight:600}}>{k.name||"(ohne Name)"}{k.is_partner&&<span style={{marginLeft:8,background:"#e8efde",color:"#3a5230",fontSize:9.5,padding:"1px 7px",borderRadius:8}}>Partner</span>}</div>
-                      <div style={{fontSize:11.5,color:"#a0968a",marginTop:2}}>{k.rolle?k.rolle+" · ":""}{k.email||""}{k.phone?" · "+k.phone:""}</div>
+                      <div style={{fontSize:11.5,color:"#a0968a",marginTop:2}}>{k.rolle?k.rolle+" · ":""}{k.email||""}{k.phone?<> · <Tel n={k.phone}/></>:""}</div>
                       {lgVon(k.id).length>0&&<div style={{fontSize:11,color:"#3d4f2f",marginTop:2}}>Ansprechperson für {lgVon(k.id).join(", ")}</div>}
                     </div>
                   ))}

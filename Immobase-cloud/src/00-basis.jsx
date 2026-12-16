@@ -6,6 +6,9 @@ const { useState, useEffect, useCallback, useRef } = React;
 const SUPABASE_URL = "https://aohcqrxpsqronlcwssrk.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFvaGNxcnhwc3Fyb25sY3dzc3JrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc5ODM0MjEsImV4cCI6MjA5MzU1OTQyMX0.izqvV2CPiOyVXoCsFTq_k8KRzBgfomp8LXwwAx22XP4";
 
+// Telefonnummer als Link: auf dem Handy direkt anrufen
+function telHref(n){ let t=String(n||"").replace(/[^\d+]/g,""); if(t.startsWith("00")) t="+"+t.slice(2); else if(!t.startsWith("+")&&!t.startsWith("0")&&t.length>=11) t="+"+t; return "tel:"+t; }
+function Tel({n, style}){ if(!n) return null; return <a href={telHref(n)} onClick={e=>e.stopPropagation()} style={{color:"inherit",textDecoration:"underline",textDecorationColor:"rgba(0,0,0,.25)",textUnderlineOffset:2,whiteSpace:"nowrap",...(style||{})}}>{n}</a>; }
 const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { experimental: { passkey: true } } });
 
     // Uebergabefotos liegen im privaten Speicher: Anzeige ueber kurzlebige signierte Links

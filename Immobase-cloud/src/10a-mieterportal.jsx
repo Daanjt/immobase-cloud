@@ -318,7 +318,7 @@ function WeiterleitenDialog({ s, andere = [], tenantVon, apt, liegenschaft, onCl
       <div className="modal" style={{ width: 640, padding: "26px 28px" }} onClick={(e) => e.stopPropagation()}>
         <div className="ct" style={{ marginTop: 0 }}>{sammel ? "Sammelmeldung an Verwaltung" : "Schaden an Verwaltung weiterleiten"}</div>
         {!kontakt.kontakt_email && <div style={{ fontSize: 12, color: "#9b4a3e", marginBottom: 10 }}>Für {apt?.adresse || "diese Liegenschaft"} ist noch keine Ansprechperson hinterlegt. Du kannst sie unter „Liegenschaften“ erfassen oder hier eine Adresse eingeben.</div>}
-        {kontakt.kontakt_email && <div style={{ fontSize: 12, color: "#8a8174", marginBottom: 10 }}>Ansprechperson: {[kontakt.kontakt_name, kontakt.kontakt_firma].filter(Boolean).join(", ")}{kontakt.kontakt_telefon ? ` · ${kontakt.kontakt_telefon}` : ""}</div>}
+        {kontakt.kontakt_email && <div style={{ fontSize: 12, color: "#8a8174", marginBottom: 10 }}>Ansprechperson: {[kontakt.kontakt_name, kontakt.kontakt_firma].filter(Boolean).join(", ")}{kontakt.kontakt_telefon ? <> · <Tel n={kontakt.kontakt_telefon}/></> : ""}</div>}
         {andere.length > 0 && <div style={{ border: "1px solid #e1d8c5", borderRadius: 10, padding: "10px 12px", marginBottom: 12, background: "#faf8f3" }}>
           <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 6 }}>In dieser Wohnung sind {andere.length + 1} Meldungen offen. Welche sollen in diese Mail?</div>
           {kandidaten.map((m) => <label key={m.id} style={{ fontSize: 12.5, display: "flex", gap: 8, alignItems: "center", padding: "2px 0" }}>
