@@ -442,7 +442,7 @@ function PartnerPipeline({benutzerMail,navTarget,navigateTo,istAdmin}){
         <button onClick={()=>setNeu({typ:"verwaltung"})} style={knopf}>+ Neue Firma</button>
       </div>
       <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",marginBottom:14}}>
-        <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Suche: Firma, Person, E-Mail …" style={{...inp,flex:1,minWidth:200,width:"auto",padding:"8px 12px",fontSize:13}}/>
+        <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Suche: Firma, Person, E-Mail …" style={{...inp,flex:1,minWidth:"min(200px,100%)",width:"auto",padding:"8px 12px",fontSize:13}}/>
         <AkqPersonFilter team={team} value={wer} onChange={setWer} ich={ich}/>
         <div className="seg">{[["alle","Alle"],["verwaltung","Verwaltungen"],["eigentuemer","Eigentümer"]].map(([v,l])=>{ const n=v==="alle"?orgs.length:orgs.filter(x=>(x.typ||"verwaltung")===v).length; return <button key={v} className={typF===v?"on":""} onClick={()=>setTypF(v)}>{l}<span style={{opacity:.55,marginLeft:5}}>{n}</span></button>; })}</div>
         <div className="seg"><button className={!nurAntwort?"on":""} onClick={()=>setNurAntwort(false)}>Alle Firmen</button><button className={nurAntwort?"on":""} onClick={()=>setNurAntwort(true)}>💬 Antwort offen</button></div>

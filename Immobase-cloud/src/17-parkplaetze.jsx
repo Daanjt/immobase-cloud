@@ -616,7 +616,7 @@ function ReinigungPage(){
         {zeigen.map(a=>{ const [l,col,bg]=ST[a.status||"neu"]||[a.status,"#8a8174","#efeae1"];
           return (
           <div key={a.id} style={{borderTop:"1px solid #efe8da",padding:"12px 0",display:"flex",gap:12,justifyContent:"space-between",flexWrap:"wrap",alignItems:"flex-start"}}>
-            <div style={{fontSize:12.5,lineHeight:1.55,minWidth:240,flex:1}}>
+            <div style={{fontSize:12.5,lineHeight:1.55,minWidth:"min(240px,100%)",flex:1}}>
               <div><strong>{a.name}</strong> <span style={{fontSize:10.5,padding:"2px 7px",borderRadius:8,color:col,background:bg,marginLeft:4}}>{l}</span>{a.dt_mieter && <span style={{fontSize:10.5,padding:"2px 7px",borderRadius:8,color:"#2c4a6e",background:"#e3ebf4",marginLeft:4}}>D&amp;T-Mieter</span>}</div>
               <div style={{color:"#3a352d"}}>{a.art||"-"}{a.groesse?` · ${a.groesse}`:""}{a.termin?` · Wunschtermin ${datum(a.termin)}`:""}</div>
               <div style={{color:"#8a8174"}}>{a.adresse_neu?`Von ${a.adresse||"-"} nach ${a.adresse_neu}`:(a.adresse||"-")} · eingegangen {new Date(a.created_at).toLocaleDateString("de-CH")}{a.sprache==="en"?" · Englisch":""}</div>
@@ -766,7 +766,7 @@ function ParkplaetzePage({parkplaetze, loadParkplaetze, parkVertraege=[], loadPa
             {liste.map(a=>{ const [l,col,bg]=AST[a.status]||[a.status,"#8a8174","#efeae1"]; const freiHier=pps.filter(p=>p.adresse===a.adresse && !ppVermietet(p)).sort(ppSort);
               return (
               <div key={a.id} style={{borderTop:"1px solid #efe8da",padding:"10px 0",display:"flex",gap:12,justifyContent:"space-between",flexWrap:"wrap",alignItems:"flex-start"}}>
-                <div style={{fontSize:12.5,lineHeight:1.55,minWidth:220,flex:1}}>
+                <div style={{fontSize:12.5,lineHeight:1.55,minWidth:"min(220px,100%)",flex:1}}>
                   <div><strong>{a.name}</strong> <span style={{fontSize:10.5,padding:"2px 7px",borderRadius:8,color:col,background:bg,marginLeft:4}}>{l}</span></div>
                   <div style={{color:"#8a8174"}}>{a.adresse||"-"}{a.art?` · ${PP_ART[a.art]||a.art}`:""} · eingegangen {new Date(a.created_at).toLocaleDateString("de-CH")}{a.ab_wann?` · ab ${a.ab_wann}`:""}{a.kennzeichen?` · ${a.kennzeichen}`:""}</div>
                   <div><a href={`mailto:${a.email}`}>{a.email}</a>{a.telefon && <> · <a href={`tel:${a.telefon}`}>{a.telefon}</a></>}{a.wohnadresse?` · ${a.wohnadresse}`:""}</div>

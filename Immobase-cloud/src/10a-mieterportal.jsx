@@ -749,7 +749,7 @@ function KuendigungenPage({ tenants, apts, bewerber, updateTenant, navigateTo })
           const apt = t ? (apts || []).find((a) => a.id === t.aptId) : null;
           return (
             <div key={k.id} style={{ borderTop: "1px solid #efe8da", padding: "12px 0", display: "flex", gap: 12, justifyContent: "space-between", flexWrap: "wrap", alignItems: "flex-start" }}>
-              <div style={{ fontSize: 12.5, lineHeight: 1.6, minWidth: 240, flex: 1 }}>
+              <div style={{ fontSize: 12.5, lineHeight: 1.6, minWidth:"min(240px,100%)", flex: 1 }}>
                 <div>
                   <b>{k.art === "kuendigung" ? `Kündigung per ${k.datum}` : `Nachmieter: ${k.nachmieter_name}`}</b>{k.quelle === "manuell" && <span style={{ fontSize: 10.5, color: "#8a8174", marginLeft: 6 }}>manuell erfasst</span>}
                   <span style={{ fontSize: 10.5, padding: "2px 7px", borderRadius: 8, color: col, background: bg, marginLeft: 6 }}>{k.art === "nachmieter" && k.status === "bestaetigt" ? "Erledigt" : l}</span>

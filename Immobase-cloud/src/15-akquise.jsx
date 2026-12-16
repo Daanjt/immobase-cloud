@@ -513,7 +513,7 @@ function Pipeline({benutzerMail,navTarget,navigateTo,istAdmin}){
       )}
       {loading&&<div style={{padding:"30px 8px",color:"#8a8174",fontSize:13}}>Laedt...</div>}
       <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",marginBottom:14}}>
-        <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Suche: Adresse, Verwaltung, Person, E-Mail …" style={{flex:1,minWidth:200,border:"1px solid var(--line)",borderRadius:8,padding:"8px 12px",fontSize:13,fontFamily:"'Manrope',sans-serif",background:"var(--surface)",color:"var(--ink)"}} />
+        <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Suche: Adresse, Verwaltung, Person, E-Mail …" style={{flex:1,minWidth:"min(200px,100%)",border:"1px solid var(--line)",borderRadius:8,padding:"8px 12px",fontSize:13,fontFamily:"'Manrope',sans-serif",background:"var(--surface)",color:"var(--ink)"}} />
         <AkqPersonFilter team={team} value={wer} onChange={setWer} ich={ich}/>
         <div className="seg">{[["all","Alle Deals"],["reply","💬 Antwort offen"],["scheduled","📅 Geplant"]].map(([v,l])=>(<button key={v} className={filt===v?"on":""} onClick={()=>setFilt(v)}>{l}</button>))}</div>
       </div>

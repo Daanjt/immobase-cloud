@@ -1040,7 +1040,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
                       {hasQR ? (
                         <>
                           <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:12,flexWrap:"wrap",marginBottom:10}}>
-                            <div style={{flex:1,minWidth:240}}>
+                            <div style={{flex:1,minWidth:"min(240px,100%)"}}>
                               <div style={{fontSize:11,color:"#8a8174",marginBottom:3}}>QR-Referenz</div>
                               <div style={{fontSize:12,fontFamily:"'SF Mono',Monaco,monospace",color:"#1a1814",letterSpacing:".02em"}}>{refFormatted}</div>
                             </div>

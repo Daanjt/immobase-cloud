@@ -186,7 +186,7 @@ function PartnerPage({partners, insertPartner, updatePartner, deletePartner, apt
 
       <div style={{display:"flex",gap:24,flexWrap:"wrap",marginTop:4}}>
         {[["Verwaltungen",verwaltungen],["Eigentümer",eigentuemer]].map(([title,items])=>(
-          <div key={title} style={{flex:1,minWidth:240}}>
+          <div key={title} style={{flex:1,minWidth:"min(240px,100%)"}}>
             <div className="pcol-h"><span className="t">{title}</span><span className="c">{items.length}</span></div>
             <div style={{display:"grid",gap:2}}>
               {items.length===0 && <div style={{fontSize:12.5,color:"var(--muted-light)",padding:"10px 2px"}}>Noch keine erfasst</div>}
