@@ -130,17 +130,23 @@ async function angebot(sb: any): Promise<string> {
     sb.from("rooms").select("id, apt_id, occupied, miete, balkon, qm, ausschreib_override, mieter_auszug, moebliert, nachmieter_gesetzt"),
     sb.from("apartments").select("id, type, adresse, plz, ort, zimmer, stockwerk, flaeche, merkmale, matterport_url, mietbeginn, mietende, immer_befristet, ausschreiben, nicht_ausschreiben, vermietungsart, pipeline").eq("type", "WG"),
     // nur Geburtsdatum + Zuordnung, keine Namen: die KI bekommt pro WG ausschliesslich eine Altersspanne
-    sb.from("tenants").select("apt_id, room_id, geburt, auszug").eq("status", "aktiv").is("deleted_at", null),
+    sb.from("tenants").select("apt_id, room_id, geburt, einzug, auszug, vorname, nachname").in("status", ["aktiv", "unterschrieben", "gegengezeichnet"]).is("deleted_at", null),
   ]);
   const amap: Record<string, any> = {}; (apts || []).forEach((a: any) => { amap[a.id] = a; }); // wie Website: auch Objekte in der Pipeline, sofern ausgeschrieben
   const h = new Date(); h.setHours(0, 0, 0, 0);
   const zeilenWg: string[] = [], zeilenWhg: string[] = [];
-  // Altersspanne der aktuellen Mitbewohner (ohne den Mieter des freien Zimmers)
-  const alterSpanne = (aptId: string, roomId: string): string => {
+  // Wohnung eines Mieters: viele Mieter haben nur room_id (apt_id leer), daher über das Zimmer auflösen
+  const zimmerApt: Record<string, string> = {}; (rooms || []).forEach((r: any) => { zimmerApt[r.id] = r.apt_id; });
+  // Altersspanne der Mitbewohner, die ab Bezug des freien Zimmers dort wohnen (ohne den Mieter des freien Zimmers)
+  const alterSpanne = (aptId: string, roomId: string, stichtag: Date): string => {
     const alter: number[] = [];
     for (const t of mieter || []) {
-      if (t.apt_id !== aptId || t.room_id === roomId) continue;
-      const aus = pd(t.auszug); if (aus && aus < h) continue;
+      const tApt = t.apt_id || zimmerApt[t.room_id];
+      if (tApt !== aptId || t.room_id === roomId) continue;
+      if (/^test/i.test(`${t.vorname || ""}${t.nachname || ""}`.trim())) continue;
+      const aus = pd(t.auszug); if (aus && aus < stichtag) continue;
+      const ein = pd(t.einzug); if (ein && aus && aus < ein) continue;
+      if (ein && ein > stichtag) continue;
       const g = pd(t.geburt); if (!g) continue;
       let a = h.getFullYear() - g.getFullYear();
       if (h.getMonth() < g.getMonth() || (h.getMonth() === g.getMonth() && h.getDate() < g.getDate())) a--;
@@ -152,9 +158,9 @@ async function angebot(sb: any): Promise<string> {
   };
   for (const r of rooms || []) {
     const a = amap[r.apt_id]; if (!istFrei(r, a)) continue;
-    let ab = "sofort";
-    if (r.occupied) { const aus = pd(r.mieter_auszug); if (aus) ab = fd(new Date(aus.getTime() + 86400000)); }
-    else { const mb = pd(a.mietbeginn); if (mb && mb > h) ab = fd(mb); }
+    let ab = "sofort"; let stich = h;
+    if (r.occupied) { const aus = pd(r.mieter_auszug); if (aus) { stich = new Date(aus.getTime() + 86400000); ab = fd(stich); } }
+    else { const mb = pd(a.mietbeginn); if (mb && mb > h) { stich = mb; ab = fd(mb); } }
     const ende = pd(a.mietende);
     const dauer = ende ? `befristet bis ${fd(ende)}` : "unbefristet";
     const ort = `${a.adresse}, ${[a.plz, a.ort].filter(Boolean).join(" ")}`;
@@ -164,7 +170,7 @@ async function angebot(sb: any): Promise<string> {
     if (a.vermietungsart === "wohnung") {
       zeilenWhg.push(`- Wohnung ${a.zimmer || ""} Zimmer, ${a.flaeche ? a.flaeche + " m², " : ""}${a.stockwerk || ""}, ${ort}: CHF ${r.miete} brutto pro Monat (zzgl. Strom CHF 25 pro Person), frei ab ${ab}, ${dauer}. ${String(a.matterport_url || "").trim() ? "Fotos und 3D-Rundgang" : "Nur Fotos, KEIN 3D-Rundgang"}. Link: www.dthomes.ch/wohnungen/${slug(a)}${neu}`);
     } else {
-      zeilenWg.push(`- WG-Zimmer ${r.qm ? r.qm + " m²" : ""}${r.balkon ? " mit Balkon" : ""} in einer ${a.zimmer || ""}-Zimmer-WG, ${ort}: CHF ${r.miete} pro Monat inkl. Nebenkosten (zzgl. Strom CHF 25), frei ab ${ab}, ${dauer}. ${String(a.matterport_url || "").trim() ? "Fotos und 3D-Rundgang" : "Nur Fotos, KEIN 3D-Rundgang"}. Link: www.dthomes.ch/zimmer/${slug(a)}${alterSpanne(a.id, r.id)}${neu}`);
+      zeilenWg.push(`- WG-Zimmer ${r.qm ? r.qm + " m²" : ""}${r.balkon ? " mit Balkon" : ""} in einer ${a.zimmer || ""}-Zimmer-WG, ${ort}: CHF ${r.miete} pro Monat inkl. Nebenkosten (zzgl. Strom CHF 25), frei ab ${ab}, ${dauer}. ${String(a.matterport_url || "").trim() ? "Fotos und 3D-Rundgang" : "Nur Fotos, KEIN 3D-Rundgang"}. Link: www.dthomes.ch/zimmer/${slug(a)}${alterSpanne(a.id, r.id, stich)}${neu}`);
     }
   }
   return `Freie WG-Zimmer (Stand heute ${fd(h)}):\n${zeilenWg.join("\n") || "- keine"}\n\nFreie Wohnungen:\n${zeilenWhg.join("\n") || "- keine"}`;
