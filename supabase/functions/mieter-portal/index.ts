@@ -132,7 +132,7 @@ async function mail(to: string, betreff: string, text: string, en: boolean, mitB
   if (!r.ok) throw new Error("Mailversand fehlgeschlagen");
 }
 
-const MIETER_FELDER = "id, vorname, nachname, email, phone, sprache, status, deleted_at, portal_gesperrt, portal_token, nachfolge_token, auszug, einzug, apt_id, room_id, bewerber_id, mietzins, strom, personen, kaution_betrag, kaution_monate, kaution_aufschlag, kaution_abrechnung, extra_schluessel, archived_at, namensschild, namensschild_at, namensschild_erinnert_at, namensschild_bestellt_at";
+const MIETER_FELDER = "id, vorname, nachname, email, phone, sprache, status, deleted_at, portal_gesperrt, portal_token, nachfolge_token, auszug, einzug, apt_id, room_id, bewerber_id, mietzins, strom, personen, kaution_betrag, kaution_monate, kaution_aufschlag, kaution_abrechnung, extra_schluessel, archived_at, namensschild, namensschild_at, namensschild_erinnert_at, namensschild_erinnerungen, namensschild_bestellt_at";
 
 // Prueft, ob der Mieter das Portal (noch) nutzen darf
 // Zugang bleibt bis 3 Monate nach dem Auszug (bzw. nach der Archivierung, falls kein Auszug eingetragen ist)
@@ -845,13 +845,14 @@ async function namensschildErinnerung(req: Request, b: any) {
     if (!t0.email || !t0.portal_token || !zugangOk(t0)) continue;
     if (t0.namensschild_bestellt_at) continue;
     if (b.automatisch) {
-      // Taeglicher Lauf: erst 14 Tage nach Einzug erinnern (Einzug muss bekannt sein), danach genau einmal.
-      // Eine fruehere (manuelle) Erinnerung vor dieser Frist zaehlt nicht.
+      // Taeglicher Lauf: erst 14 Tage nach Einzug erinnern (Einzug muss bekannt sein), danach wöchentlich,
+      // solange kein Name angegeben ist, höchstens 3 Erinnerungen. Eine fruehere (manuelle) Erinnerung vor der Frist zaehlt nicht.
       const ez = datumVon(t0.einzug);
       if (!ez) continue;
       const frist = ez.getTime() + 14 * 86400000;
       if (Date.now() < frist) continue;
-      if (t0.namensschild_erinnert_at && new Date(t0.namensschild_erinnert_at).getTime() >= frist) continue;
+      const letzte = t0.namensschild_erinnert_at ? new Date(t0.namensschild_erinnert_at).getTime() : 0;
+      if (letzte >= frist && ((t0.namensschild_erinnerungen || 0) >= 3 || Date.now() - letzte < 7 * 86400000)) continue;
     } else if (t0.namensschild_erinnert_at && !b.erneut) continue;
     const t = await mitRaum(t0);
     const apt = await ladeApt(t);
@@ -867,9 +868,9 @@ async function namensschildErinnerung(req: Request, b: any) {
     const adr = [apt?.adresse, [apt?.plz, apt?.ort].filter(Boolean).join(" ")].filter(Boolean).join(", ");
     try {
       await mail(t.email, en ? "Your name for the mailbox and doorbell" : "Dein Name für Briefkasten und Klingel",
-        en ? `Hi ${t.vorname || ""},\n\nso that your mail arrives reliably and visitors find you, we will have a name sign made for your mailbox and doorbell at ${adr}.\n\nPlease let us know in the tenant portal which name should be on it. Usually it is the first initial and the surname, e.g. M. Muster (or M. Muster / A. Beispiel for two people):\n\n${link}\n\nPlease note that the cost of the name sign is borne by the tenant.\n\nIt only takes a minute. Thank you!\n\nBest regards\nYour D&T Homes Team`
-           : `Hallo ${t.vorname || ""},\n\ndamit deine Post zuverlässig ankommt und dich Besuch findet, lassen wir für deinen Briefkasten und deine Klingel an der ${adr} ein Namensschild machen.\n\nBitte gib uns im Mieterportal an, welcher Name darauf stehen soll. Meistens ist es der erste Buchstabe des Vornamens und der Nachname, z.B. M. Muster (bei zwei Personen M. Muster / A. Beispiel):\n\n${link}\n\nDie Kosten für das Namensschild werden vom Mieter getragen.\n\nDas dauert nur eine Minute. Danke dir!\n\nLiebe Grüsse\nDein D&T Homes Team`, en);
-      await sb.from("tenants").update({ namensschild_erinnert_at: new Date().toISOString() }).eq("id", t.id);
+        en ? `Hi ${t.vorname || ""},\n\nso that your mail arrives reliably and visitors find you, we can have a name sign made for your mailbox and doorbell at ${adr}.\n\nIf you would like us to order one, please let us know in the tenant portal which name should be on it. Usually it is the first initial and the surname, e.g. M. Muster (or M. Muster / A. Beispiel for two people):\n\n${link}\n\nPlease note that the cost of the name sign is borne by the tenant.\n\nIt only takes a minute. Thank you!\n\nBest regards\nYour D&T Homes Team`
+           : `Hallo ${t.vorname || ""},\n\ndamit deine Post zuverlässig ankommt und dich Besuch findet, können wir für deinen Briefkasten und deine Klingel an der ${adr} ein Namensschild machen lassen.\n\nFalls du es bestellen möchtest, gib uns bitte im Mieterportal an, welcher Name darauf stehen soll. Meistens ist es der erste Buchstabe des Vornamens und der Nachname, z.B. M. Muster (bei zwei Personen M. Muster / A. Beispiel):\n\n${link}\n\nDie Kosten für das Namensschild werden vom Mieter getragen.\n\nDas dauert nur eine Minute. Danke dir!\n\nLiebe Grüsse\nDein D&T Homes Team`, en);
+      await sb.from("tenants").update({ namensschild_erinnert_at: new Date().toISOString(), namensschild_erinnerungen: (t.namensschild_erinnerungen || 0) + 1 }).eq("id", t.id);
       try { await waSenden(sb, { art: "namensschild", ref: String(t.id), telefon: await telefonVon(sb, { tenant_id: t.id }), en, params: [t.vorname || (en ? "there" : "zusammen"), link] }); } catch (_) { /* WhatsApp ist Zusatz */ }
       gesendet++;
     } catch (e) { console.error("namensschild mail", t.id, e); }
