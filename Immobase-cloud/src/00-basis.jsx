@@ -279,6 +279,13 @@ function parseDMY(s){if(!s)return null;const parts=s.split(".");if(parts.length=
 // Revenue-Sharing: ab miete_pro_person_ab zahlen wir pro Untermieter miete_pro_person statt der festen Hauptmiete
 // (z.B. Feldeggstrasse 30 ab 01.01.2027: CHF 660 pro Person). Gezaehlt werden alle Mieter, die im Monat [s,e] dort wohnen.
 function hauptmieteMonat(a, s, e, rooms, tenants){
+  // Mietfreie Zeit (z.B. Sanierung): ganzer Monat mietfrei = 0, mietfrei bis Mitte Monat oder länger = halbe Miete
+  const frei = parseDMY(a&&a.mietfrei_bis); if(frei && !isNaN(frei)) frei.setHours(23,59,59,999);
+  if(frei && !isNaN(frei) && frei >= e) return 0;
+  const halbFrei = frei && !isNaN(frei) && frei >= s && frei < e && frei.getDate() >= 15;
+  return hauptmieteVoll(a, s, e, rooms, tenants) * (halbFrei ? 0.5 : 1);
+}
+function hauptmieteVoll(a, s, e, rooms, tenants){
   const basis = +(a&&a.miete)||0;
   const pp = +(a&&a.miete_pro_person)||0; const ab = parseDMY(a&&a.miete_pro_person_ab);
   if(!pp || !ab || isNaN(ab) || s < ab || !rooms || !tenants) return basis;

@@ -259,7 +259,7 @@ function FinanzenSection({ tenants, apts, rooms, smoobuBookings, parkplaetze=[] 
     let miete=0, moeblierung=0, availNights=0;
     (sel ? abApts.filter(a=>aptPasst(a, sel)) : abApts).forEach(a=>{
       const ab=parseDMY(a.mietbeginn), bis=parseDMY(a.mietende);
-      if((!ab||ab<=e)&&(!bis||bis>=s)){ miete+=(+a.miete||0); if(/feldegg/i.test(a.adresse||"")) moeblierung += moeblFeldegg(s); }
+      if((!ab||ab<=e)&&(!bis||bis>=s)){ miete+=hauptmieteMonat(a,s,e,null,null); if(/feldegg/i.test(a.adresse||"")) moeblierung += moeblFeldegg(s); }
       // Verfuegbare Naechte: nur solange die Wohnung im Monat tatsaechlich gemietet war
       const von = (ab && ab>s) ? ab : s;
       const bisExkl = bis ? new Date(bis.getFullYear(), bis.getMonth(), bis.getDate()+1) : eNext;
