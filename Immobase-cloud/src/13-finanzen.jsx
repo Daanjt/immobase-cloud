@@ -261,7 +261,9 @@ function FinanzenSection({ tenants, apts, rooms, smoobuBookings, parkplaetze=[] 
       const ab=parseDMY(a.mietbeginn), bis=parseDMY(a.mietende);
       if((!ab||ab<=e)&&(!bis||bis>=s)){ miete+=hauptmieteMonat(a,s,e,null,null); if(/feldegg/i.test(a.adresse||"")) moeblierung += moeblFeldegg(s); }
       // Verfuegbare Naechte: nur solange die Wohnung im Monat tatsaechlich gemietet war
-      const von = (ab && ab>s) ? ab : s;
+      // Erst ab Mietbeginn bzw. ab "buchbar ab" (z.B. nach Sanierung) zaehlen Naechte zur Auslastung
+      const bb=parseDMY(a.buchbar_ab); const start = (bb && !isNaN(bb) && (!ab || bb>ab)) ? bb : ab;
+      const von = (start && start>s) ? start : s;
       const bisExkl = bis ? new Date(bis.getFullYear(), bis.getMonth(), bis.getDate()+1) : eNext;
       const zu = bisExkl < eNext ? bisExkl : eNext;
       const n = Math.round((zu - von)/86400000);

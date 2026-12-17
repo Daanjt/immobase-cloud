@@ -316,6 +316,7 @@ function Wohnungen({parkplaetze=[],apts,rooms,tenants,partners,updateApt,insertA
       strom_pro_person: 25,
       flaeche: form.flaeche===""||form.flaeche==null ? null : +form.flaeche,
       mietfrei_bis: (form.mietfrei_bis||"").trim()||null,
+      buchbar_ab: (form.buchbar_ab||"").trim()||null,
       miete_pro_person: form.miete_pro_person===""||form.miete_pro_person==null ? null : +form.miete_pro_person,
       miete_pro_person_ab: (form.miete_pro_person_ab||"").trim()||null,
     });
@@ -843,6 +844,7 @@ function Wohnungen({parkplaetze=[],apts,rooms,tenants,partners,updateApt,insertA
         <div className="frow">
           <div className="fg"><label className="fl">Mietbeginn</label><input className="fi" value={form.mietbeginn||""} onChange={F("mietbeginn")}/></div>
           <div className="fg"><label className="fl">Mietfrei bis (keine Miete an Eigentümer bis und mit)</label><input className="fi" value={form.mietfrei_bis||""} onChange={F("mietfrei_bis")} placeholder="DD.MM.YYYY"/></div>
+          {form.type==="Airbnb"&&<div className="fg"><label className="fl">Buchbar ab (Zeit davor zählt nicht zur Auslastung)</label><input className="fi" value={form.buchbar_ab||""} onChange={F("buchbar_ab")} placeholder="DD.MM.YYYY"/></div>}
           <div className="fg"><label className="fl">Mietende</label><input className="fi" value={form.mietende||""} onChange={F("mietende")}/></div>
         </div>
         <div className="frow">
