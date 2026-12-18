@@ -297,10 +297,19 @@ serve(async (req) => {
       // Belege nur im Mailtext (kein Anhang, kein bexio-Link): z.B. Online-Quittungen oder weitergeleitete Belege
       const BELEG_BETREFF = /(beleg|quittung|rechnung|receipt|invoice|bestellbest|order confirmation|kaufbest|zahlungsbest|payment confirmation)/i;
       const fltT = encodeURIComponent(`receivedDateTime ge ${ab.toISOString()} and hasAttachments eq false`);
-      const tr2 = await fetch(`${box}/messages?$filter=${fltT}&$top=50&$select=id,internetMessageId,subject,from,receivedDateTime,webLink,body`, { headers: H });
-      const tj2 = await tr2.json().catch(() => ({}));
-      if (!tr2.ok) ergebnis.push({ fehler: "Graph (Mailtext): " + (tj2?.error?.message || tr2.status) });
-      for (const m of (tr2.ok ? (tj2.value || []) : [])) {
+      // Viele Mails ohne Anhang: nur die Betreffzeilen holen (alle Seiten), den Text nur fuer passende Mails
+      const kandidaten: any[] = [];
+      let nextT: string | null = `${box}/messages?$filter=${fltT}&$orderby=receivedDateTime desc&$top=100&$select=id,internetMessageId,subject,from,receivedDateTime,webLink`;
+      for (let seite = 0; nextT && seite < 5; seite++) {
+        const tr2 = await fetch(nextT, { headers: H });
+        const tj2 = await tr2.json().catch(() => ({}));
+        if (!tr2.ok) { ergebnis.push({ fehler: "Graph (Mailtext): " + (tj2?.error?.message || tr2.status) }); break; }
+        for (const m of (tj2.value || [])) if (BELEG_BETREFF.test(String(m.subject || ""))) kandidaten.push(m);
+        nextT = tj2["@odata.nextLink"] || null;
+      }
+      for (const m of kandidaten) {
+        const brr = await fetch(`${box}/messages/${m.id}?$select=body`, { headers: H });
+        m.body = (await brr.json().catch(() => ({})))?.body;
         if (Date.now() - start > 120000) break;
         if (!BELEG_BETREFF.test(String(m.subject || ""))) continue;
         const von = String(m.from?.emailAddress?.address || "").toLowerCase();
