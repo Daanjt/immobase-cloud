@@ -29,6 +29,6 @@ jobs:
         run: bash .github/check/edge-check.sh
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.6.0  # feste Version: "latest" fragt die GitHub-API ab und scheitert manchmal am Rate-Limit
       - name: Deploy alle Functions im supabase/functions Ordner
         run: supabase functions deploy --project-ref "$PROJECT_ID" --yes
