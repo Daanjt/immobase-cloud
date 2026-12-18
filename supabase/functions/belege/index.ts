@@ -150,6 +150,16 @@ serve(async (req) => {
       // bexio-Mails (D&T als Absender) und bexio-Systemmails ueberspringen, Lieferantenrechnungen pruefen.
       const eigeneBexio = (adr: string, name: string) => /@bexio\.com$/i.test(adr) && (!/ via bexio/i.test(name) || /D&T|D & T|Theijse/i.test(name));
       const model = Deno.env.get("ANTHROPIC_MODEL") || cfg.anthropic_model || "claude-sonnet-5";
+      // Doppelte Rechnungen vermeiden (z.B. gleiche Rechnung einmal als Anhang und einmal als bexio-Link):
+      // gleiche Rechnungsnummer vom gleichen Lieferanten, die nicht ignoriert ist = schon vorhanden.
+      const norm = (x: unknown) => String(x || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      const schonErfasst = async (nr: unknown, lief: unknown): Promise<number | null> => {
+        const n = String(nr || "").trim(); if (!n) return null;
+        const { data } = await sb.from("belege").select("id,lieferant,ignoriert").eq("rechnungsnummer", n.slice(0, 60)).limit(10);
+        const l = norm(lief);
+        const t = (data || []).find((r: any) => !r.ignoriert && (!l || !norm(r.lieferant) || norm(r.lieferant).includes(l.slice(0, 6)) || l.includes(norm(r.lieferant).slice(0, 6))));
+        return t ? t.id : null;
+      };
       for (const m of (lj.value || [])) {
         if (Date.now() - start > 100000) break;
         const von = String(m.from?.emailAddress?.address || "").toLowerCase();
@@ -183,6 +193,8 @@ serve(async (req) => {
             if (ct.includes("heic")) { await log("uebersprungen", "HEIC"); continue; }
             const e = await analysiere(key, model, fj.contentBytes, mime, katListe, true);
             if (!e.ist_beleg) { await log("kein_beleg", e.grund || null); continue; }
+            const dop = await schonErfasst(e.rechnungsnummer, e.lieferant);
+            if (dop) { await log("doppelt", "Rechnung " + e.rechnungsnummer + " schon erfasst", dop); continue; }
             const bytes = Uint8Array.from(atob(fj.contentBytes), (c) => c.charCodeAt(0));
             const jetzt = new Date();
             const pfad = `belege/${jetzt.getFullYear()}/${jetzt.getTime()}-${Math.random().toString(36).slice(2, 8)}.${istPdf ? "pdf" : "jpg"}`;
@@ -221,6 +233,9 @@ serve(async (req) => {
           await sb.from("belege_mail_log").upsert({ message_id: mid, attachment_id: anhangKey, ergebnis: erg, info: info ? info.slice(0, 300) : null, beleg_id });
           ergebnis.push({ betreff: m.subject, datei: nm, ergebnis: erg, info });
         };
+        const nrBetreff = String(m.subject || "").match(/(\d{6,})/);
+        const vorab = nrBetreff ? await schonErfasst(nrBetreff[1], ((String(m.from?.emailAddress?.name || "").match(/\(([^)]*?)\s+via bexio/i) || [])[1] || "")) : null;
+        if (vorab) { await log("doppelt", "Rechnung " + nrBetreff![1] + " schon erfasst", vorab); continue; }
         try {
           const pr = await fetch(link[0] + "/pdf");
           const buf = new Uint8Array(await pr.arrayBuffer());
@@ -228,6 +243,8 @@ serve(async (req) => {
           let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
           const e = await analysiere(key, model, btoa(bin), "application/pdf", katListe, true);
           if (!e.ist_beleg) { await log("kein_beleg", e.grund || null); continue; }
+          const dop = await schonErfasst(e.rechnungsnummer, e.lieferant);
+          if (dop) { await log("doppelt", "Rechnung " + e.rechnungsnummer + " schon erfasst", dop); continue; }
           const pfad = `belege/${new Date().getFullYear()}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.pdf`;
           const up = await sb.storage.from("documents").upload(pfad, buf, { contentType: "application/pdf", upsert: false });
           if (up.error) { await log("fehler", up.error.message); continue; }

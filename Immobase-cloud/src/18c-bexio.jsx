@@ -126,7 +126,7 @@ function BexioEinstellungen({ onConfig }) {
   );
 }
 
-function BexioBeleg({ b, kategorien, zahlwege, offen, setOffen }) {
+function BexioBeleg({ b, kategorien, zahlwege, offen, setOffen, doppeltMit }) {
   const [f, setF] = React.useState(b);
   const [busy, setBusy] = React.useState("");
   const [bezAm, setBezAm] = React.useState((b.erkannt && b.erkannt.bezahlt_am) || bxHeute());
@@ -190,6 +190,7 @@ function BexioBeleg({ b, kategorien, zahlwege, offen, setOffen }) {
         </div>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
           {b.quelle === "mail" && badge("📧 Mail", "#e8eef5", "#3d5a7a")}
+          {doppeltMit && badge("⚠ doppelt? gleiche Rechnungsnr. wie " + (doppeltMit.lieferant || "anderer Beleg") + (doppeltMit.betrag != null ? " (CHF " + doppeltMit.betrag + ")" : ""), "#fbeae6", "#9b4a3e")}
           {(b.erkennung_status === "offen" || b.erkennung_status === "laeuft") && badge("wird erkannt…", "#ece6d8", "#6b5d45")}
           {b.erkennung_status === "fehler" && badge("Erkennung fehlgeschlagen", "#fbeae6", "#9b4a3e")}
           {quittung && badge("Quittung, schon bezahlt?", "#f5ecd6", "#8a6a2e")}
@@ -314,6 +315,12 @@ function BexioPage() {
   const liste = sichtbar.filter(r => tab === "alle" ? true : r.zahlung_status === tab)
     .sort((a, b) => tab === "offen" ? String(a.faellig_am || "9999").localeCompare(String(b.faellig_am || "9999")) : String(b.bezahlt_am || b.created_at).localeCompare(String(a.bezahlt_am || a.created_at)));
   const offeneRows = sichtbar.filter(r => r.zahlung_status === "offen");
+  // Gleiche Rechnungsnummer vom gleichen Lieferanten mehrfach erfasst? (z.B. einmal als Anhang, einmal als Link)
+  const bxNorm = (x) => String(x || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const doppeltVon = (b) => {
+    if (!b.rechnungsnummer) return null;
+    return sichtbar.find(r => r.id !== b.id && r.rechnungsnummer && bxNorm(r.rechnungsnummer) === bxNorm(b.rechnungsnummer) && (!b.lieferant || !r.lieferant || bxNorm(r.lieferant).slice(0, 6) === bxNorm(b.lieferant).slice(0, 6))) || null;
+  };
   const sumOffen = offeneRows.reduce((s, r) => s + (+r.betrag || 0), 0);
   const sumUeber = offeneRows.filter(r => r.faellig_am && r.faellig_am < heute).reduce((s, r) => s + (+r.betrag || 0), 0);
   const nichtVerbucht = sichtbar.filter(r => r.zahlung_status === "bezahlt" && r.bexio_status !== "verbucht").length;
@@ -349,7 +356,7 @@ function BexioPage() {
       </div>
 
       {liste.length === 0 && <div style={{ fontSize: 13, color: "var(--muted)", padding: "20px 0" }}>{tab === "offen" ? "Keine offenen Belege." : "Noch keine Belege."}</div>}
-      {liste.map(b => <BexioBeleg key={b.id} b={b} kategorien={kats} zahlwege={zw} offen={offen === b.id} setOffen={setOffen} />)}
+      {liste.map(b => <BexioBeleg key={b.id} b={b} kategorien={kats} zahlwege={zw} offen={offen === b.id} setOffen={setOffen} doppeltMit={doppeltVon(b)} />)}
 
       <div style={{ border: "1px solid var(--line)", borderRadius: 10, background: "var(--surface)", marginTop: 24 }}>
         <div onClick={() => setEinst(!einst)} style={{ padding: "12px 16px", cursor: "pointer", fontWeight: 600, fontSize: 13.5 }}>{einst ? "▾" : "▸"} Einstellungen (Verbindung, Konten)</div>
