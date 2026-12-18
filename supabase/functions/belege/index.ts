@@ -320,8 +320,10 @@ serve(async (req) => {
           const kopf = `${m.subject || ""}\nVon: ${m.from?.emailAddress?.name || ""} <${von}>\nEmpfangen: ${m.receivedDateTime || ""}`;
           const buf = await textZuPdf(kopf, text.slice(0, 40000));
           let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
-          const e = await analysiere(key, model, btoa(bin), "application/pdf", katListe, true);
-          if (!e.ist_beleg) { await log("kein_beleg", e.grund || null); continue; }
+          // Von Daan oder Martijn selbst weitergeleitet (Fwd/WG): sie wollen es als Beleg, also nicht nochmals pruefen
+          const weitergeleitet = /^\s*(fwd?|wg|fw)\s*:/i.test(String(m.subject || "")) && /theijse/i.test(String(m.from?.emailAddress?.name || "") + " " + von);
+          const e = await analysiere(key, model, btoa(bin), "application/pdf", katListe, !weitergeleitet);
+          if (!weitergeleitet && !e.ist_beleg) { await log("kein_beleg", e.grund || null); continue; }
           const dop = await schonErfasst(e.rechnungsnummer, e.lieferant);
           if (dop) { await log("doppelt", "Rechnung " + e.rechnungsnummer + " schon erfasst", dop); continue; }
           const pfad = `belege/${new Date().getFullYear()}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.pdf`;
