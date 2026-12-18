@@ -251,6 +251,7 @@ serve(async (req) => {
       const fltB = encodeURIComponent(`receivedDateTime ge ${ab.toISOString()} and from/emailAddress/address eq 'noreply@bexio.com'`);
       const br = await fetch(`${box}/messages?$filter=${fltB}&$top=50&$select=id,internetMessageId,subject,from,receivedDateTime,webLink,hasAttachments,body`, { headers: H });
       const bj = await br.json().catch(() => ({}));
+      if (!br.ok) ergebnis.push({ fehler: "Graph (bexio-Link): " + (bj?.error?.message || br.status) });
       for (const m of (br.ok ? (bj.value || []) : [])) {
         if (Date.now() - start > 110000) break;
         if (m.hasAttachments) continue;
@@ -298,6 +299,7 @@ serve(async (req) => {
       const fltT = encodeURIComponent(`receivedDateTime ge ${ab.toISOString()} and hasAttachments eq false`);
       const tr2 = await fetch(`${box}/messages?$filter=${fltT}&$top=50&$select=id,internetMessageId,subject,from,receivedDateTime,webLink,body`, { headers: H });
       const tj2 = await tr2.json().catch(() => ({}));
+      if (!tr2.ok) ergebnis.push({ fehler: "Graph (Mailtext): " + (tj2?.error?.message || tr2.status) });
       for (const m of (tr2.ok ? (tj2.value || []) : [])) {
         if (Date.now() - start > 120000) break;
         if (!BELEG_BETREFF.test(String(m.subject || ""))) continue;
