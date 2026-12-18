@@ -145,13 +145,16 @@ serve(async (req) => {
       const lj = await lr.json().catch(() => ({}));
       if (!lr.ok) return j({ error: "Graph: " + (lj?.error?.message || lr.status) });
       const start = Date.now(); const ergebnis: any[] = [];
-      const IGNORIEREN = /^(noreply|no-reply)@dthomes\.ch$|@(bexio\.com|evorest\.ch|skribble\.com|airbnb\.com|booking\.com|homegate\.ch|smg\.ch|flatfox\.ch|wgzimmer\.ch)$/i;
+      const IGNORIEREN = /^(noreply|no-reply)@dthomes\.ch$|@(evorest\.ch|skribble\.com|airbnb\.com|booking\.com|homegate\.ch|smg\.ch|flatfox\.ch|wgzimmer\.ch)$/i;
+      // bexio: Lieferanten (z.B. NeuFi) schicken ihre Rechnungen "via bexio.com". Nur unsere eigenen
+      // bexio-Mails (D&T als Absender) und bexio-Systemmails ueberspringen, Lieferantenrechnungen pruefen.
+      const eigeneBexio = (adr: string, name: string) => /@bexio\.com$/i.test(adr) && (!/ via bexio/i.test(name) || /D&T|D & T|Theijse/i.test(name));
       const model = Deno.env.get("ANTHROPIC_MODEL") || cfg.anthropic_model || "claude-sonnet-5";
       for (const m of (lj.value || [])) {
         if (Date.now() - start > 100000) break;
         const von = String(m.from?.emailAddress?.address || "").toLowerCase();
         const mid = String(m.internetMessageId || m.id);
-        if (IGNORIEREN.test(von)) continue;
+        if (IGNORIEREN.test(von) || eigeneBexio(von, String(m.from?.emailAddress?.name || ""))) continue;
         const ar = await fetch(`${box}/messages/${m.id}/attachments?$select=id,name,contentType,size,isInline`, { headers: H });
         const aj = await ar.json().catch(() => ({}));
         for (const a of (aj.value || [])) {
