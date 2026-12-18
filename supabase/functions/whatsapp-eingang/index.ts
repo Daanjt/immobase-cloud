@@ -102,6 +102,9 @@ Deno.serve(async (req) => {
     if (t && !text) { text = t; anzeige = `🎤 ${t}`; }
   }
 
+  // Bild ohne Text: die KI schaut sich das Bild an und antwortet darauf
+  const BILD_MIME = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+  if (m.type === "image" && gespeichert && !text && BILD_MIME.includes(gespeichert.mime)) text = "[Der Kunde hat ein Bild ohne Text geschickt]";
   // Reaktionen (Emoji auf eine Nachricht) nur speichern, keine KI und keine Benachrichtigung
   if (m.type === "reaction") return ok({ gespeichert: true });
   const name = m.customerProfile?.name || null;
@@ -143,7 +146,24 @@ Deno.serve(async (req) => {
     return ok({ gespeichert: true, ki: "bestaetigung" });
   }
   const verlauf = (hist || []).filter((x: any) => x.wamid !== (m.wamid || m.id) && !offenIds.has(x.wamid)).slice(-12).map((x: any) => ({ von: x.richtung === "ein" ? "kunde" : "wir", text: x.text || "" }));
-  const r = await fetch(`${URL_}/functions/v1/ki-antwort`, { method: "POST", headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({ nachricht: text, verlauf, telefon: tel }) });
+  // Bilder seit unserer letzten Antwort (max. 3, je max. 3.5 MB) mitgeben, damit die KI sie ansehen kann
+  const bilder: { mime: string; data: string }[] = [];
+  try {
+    const { data: letzteAus } = await sb.from("wa_nachrichten").select("created_at").eq("telefon", tel).eq("richtung", "aus").order("created_at", { ascending: false }).limit(1);
+    let q = sb.from("wa_nachrichten").select("medien_pfad, medien_mime").eq("telefon", tel).eq("richtung", "ein").eq("typ", "image").not("medien_pfad", "is", null).order("created_at", { ascending: false }).limit(3);
+    if (letzteAus && letzteAus[0]) q = q.gt("created_at", letzteAus[0].created_at); else q = q.gte("created_at", seit);
+    const { data: bl } = await q;
+    for (const x of (bl || []).reverse()) {
+      if (!BILD_MIME.includes(String(x.medien_mime))) continue;
+      const { data: fb } = await sb.storage.from("whatsapp").download(x.medien_pfad);
+      if (!fb) continue;
+      const u8 = new Uint8Array(await fb.arrayBuffer());
+      if (u8.length > 3_500_000) continue;
+      let bin = ""; for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode(...u8.subarray(i, i + 0x8000));
+      bilder.push({ mime: String(x.medien_mime), data: btoa(bin) });
+    }
+  } catch (e) { console.error("bilder", e); }
+  const r = await fetch(`${URL_}/functions/v1/ki-antwort`, { method: "POST", headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({ nachricht: text, verlauf, telefon: tel, bilder }) });
   const k = await r.json().catch(() => ({}));
   if (!r.ok || !k.antwort) { console.error("ki-antwort", k); await melden("Die KI konnte keine Antwort erstellen"); return ok({ ki: "fehler" }); }
   // Weiss die KI es nicht sicher (eskalieren), sendet sie nichts: die Nachricht bleibt offen in ImmoBase, mit ihrem Vorschlag zum Übernehmen

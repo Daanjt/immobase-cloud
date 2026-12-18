@@ -268,6 +268,15 @@ ${SPRACHNAME[festSprache] ? `Mit diesem Kontakt kommunizieren wir immer auf ${SP
     for (const m of [...messages, { role: "user", content: letzteMitStil }]) {
       if (msgs.length && msgs[msgs.length - 1].role === m.role) msgs[msgs.length - 1].content += "\n" + m.content; else msgs.push({ ...m });
     }
+    // Bilder vom Kunden (WhatsApp): als Bild-Bloecke vor den Text der letzten Nachricht, damit die KI sie ansehen kann
+    const bilder = (Array.isArray(b.bilder) ? b.bilder : []).filter((x: any) => x && x.data && /^image\/(jpeg|png|webp|gif)$/.test(String(x.mime))).slice(0, 3);
+    if (bilder.length && msgs.length && msgs[msgs.length - 1].role === "user") {
+      const last = msgs[msgs.length - 1];
+      last.content = [
+        ...bilder.map((x: any) => ({ type: "image", source: { type: "base64", media_type: x.mime, data: x.data } })),
+        { type: "text", text: String(last.content) + `\n\n[Hinweis an dich, nicht vom Kunden: Der Kunde hat ${bilder.length === 1 ? "das Bild oben" : "die " + bilder.length + " Bilder oben"} geschickt. Schau ${bilder.length === 1 ? "es" : "sie"} dir genau an und beziehe dich in der Antwort darauf, wenn es zur Nachricht gehört (z.B. Schaden, Screenshot, Dokument, Zahlungsbeleg). Beschreibe nur, was wirklich zu sehen ist, und rate nichts. Für Schäden gelten die normalen Regeln (Mieterportal). Kannst du das Bild nicht sicher einordnen, frag kurz nach, worum es geht.]` },
+      ];
+    }
     const TOOLS = [{
       name: "antwort_senden",
       description: "Die Antwort an den Interessenten zurückgeben (immer als letzter Schritt).",
