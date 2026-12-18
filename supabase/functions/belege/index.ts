@@ -3,6 +3,7 @@
 // Nur ImmoBase-Admins (oder Server). Der bexio-Token kommt aus app_config (Verwaltung > bexio).
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { PDFDocument, StandardFonts } from "https://esm.sh/pdf-lib@1.17.1";
 import { istAdminOderServer, verweigert } from "../_shared/auth.ts";
 
 const cors = {
@@ -26,6 +27,39 @@ function b64(buf: ArrayBuffer) {
 }
 const datumOk = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v)) ? v : null;
 const zahlOk = (v: unknown) => { const n = typeof v === "number" ? v : parseFloat(String(v ?? "").replace(/'/g, "").replace(",", ".")); return isFinite(n) ? Math.round(n * 100) / 100 : null; };
+
+// Quittungen, die nur im Mailtext stehen (z.B. Online-Shops, weitergeleitete Belege):
+// Text aus dem HTML holen und als einfaches PDF ablegen, damit der Beleg wie ein Anhang behandelt wird.
+function htmlZuText(html: string): string {
+  return html
+    .replace(/<(script|style|head)[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<br\s*\/?>(?!\n)/gi, "\n").replace(/<\/(p|div|tr|li|h[1-6]|table)>/gi, "\n").replace(/<\/t[dh]>/gi, "  ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/&#(\d+);/g, (_m, n) => String.fromCharCode(+n))
+    .replace(/[ \t\u00a0]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+async function textZuPdf(titel: string, text: string): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const sauber = (t: string) => t.replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, "-").replace(/\u20ac/g, "EUR").replace(/[^\x09\x0a\x20-\x7e\xa0-\xff]/g, "");
+  const zeilen: string[] = [];
+  for (const roh of sauber(titel + "\n\n" + text).split("\n")) {
+    let rest = roh;
+    while (font.widthOfTextAtSize(rest, 10) > 495) {
+      let k = rest.length; while (k > 1 && font.widthOfTextAtSize(rest.slice(0, k), 10) > 495) k--;
+      const sp = rest.lastIndexOf(" ", k); const cut = sp > 20 ? sp : k;
+      zeilen.push(rest.slice(0, cut)); rest = rest.slice(cut).trimStart();
+    }
+    zeilen.push(rest);
+  }
+  let page = doc.addPage([595, 842]); let y = 800;
+  for (const z of zeilen.slice(0, 900)) {
+    if (y < 50) { page = doc.addPage([595, 842]); y = 800; }
+    page.drawText(z, { x: 50, y, size: 10, font }); y -= 14;
+  }
+  return await doc.save();
+}
 
 // KI liest einen Beleg aus. Mit pruefen=true entscheidet sie zusaetzlich, ob es ueberhaupt
 // eine Rechnung/Quittung an D&T ist (fuer Mail-Anhaenge).
@@ -240,6 +274,51 @@ serve(async (req) => {
           const pr = await fetch(link[0] + "/pdf");
           const buf = new Uint8Array(await pr.arrayBuffer());
           if (!pr.ok || buf.length < 500 || String.fromCharCode(...buf.slice(0, 4)) !== "%PDF") { await log("fehler", "PDF über bexio-Link nicht abrufbar"); continue; }
+          let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+          const e = await analysiere(key, model, btoa(bin), "application/pdf", katListe, true);
+          if (!e.ist_beleg) { await log("kein_beleg", e.grund || null); continue; }
+          const dop = await schonErfasst(e.rechnungsnummer, e.lieferant);
+          if (dop) { await log("doppelt", "Rechnung " + e.rechnungsnummer + " schon erfasst", dop); continue; }
+          const pfad = `belege/${new Date().getFullYear()}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.pdf`;
+          const up = await sb.storage.from("documents").upload(pfad, buf, { contentType: "application/pdf", upsert: false });
+          if (up.error) { await log("fehler", up.error.message); continue; }
+          const { data: ins, error: ie } = await sb.from("belege").insert({
+            datei_pfad: pfad, datei_name: nm.slice(0, 150), mime_type: "application/pdf", hochgeladen_von: "E-Mail",
+            quelle: "mail", mail_message_id: mid, mail_attachment_id: anhangKey,
+            mail_absender: (m.from?.emailAddress?.name ? m.from.emailAddress.name + " <" + von + ">" : von).slice(0, 200),
+            mail_betreff: String(m.subject || "").slice(0, 200), mail_empfangen: m.receivedDateTime, mail_weblink: m.webLink || null,
+            erkennung_status: "fertig", erkannt: e, ...felderAus(e, katListe),
+          }).select("id").single();
+          if (ie) { await log("fehler", ie.message); continue; }
+          await log("beleg", e.lieferant || null, ins.id);
+        } catch (err) { await log("fehler", String((err as Error).message || err)); }
+      }
+      // Belege nur im Mailtext (kein Anhang, kein bexio-Link): z.B. Online-Quittungen oder weitergeleitete Belege
+      const BELEG_BETREFF = /(beleg|quittung|rechnung|receipt|invoice|bestellbest|order confirmation|kaufbest|zahlungsbest|payment confirmation)/i;
+      const fltT = encodeURIComponent(`receivedDateTime ge ${ab.toISOString()} and hasAttachments eq false`);
+      const tr2 = await fetch(`${box}/messages?$filter=${fltT}&$top=50&$select=id,internetMessageId,subject,from,receivedDateTime,webLink,body`, { headers: H });
+      const tj2 = await tr2.json().catch(() => ({}));
+      for (const m of (tr2.ok ? (tj2.value || []) : [])) {
+        if (Date.now() - start > 120000) break;
+        if (!BELEG_BETREFF.test(String(m.subject || ""))) continue;
+        const von = String(m.from?.emailAddress?.address || "").toLowerCase();
+        if (IGNORIEREN.test(von) || /@bexio\.com$/i.test(von)) continue;
+        const html = String(m.body?.content || "");
+        if (/network\.bexio\.com\/invoice\//i.test(html)) continue;
+        const text = htmlZuText(html);
+        if (text.length < 80) continue;
+        const mid = String(m.internetMessageId || m.id);
+        const anhangKey = "mailtext";
+        const { data: gesehen } = await sb.from("belege_mail_log").select("ergebnis").eq("message_id", mid).eq("attachment_id", anhangKey).maybeSingle();
+        if (gesehen) continue;
+        const nm = (String(m.subject || "Beleg").replace(/^(fwd?|wg|aw|re):\s*/i, "").replace(/[^\w\- ]+/g, "").trim() || "Beleg").slice(0, 80) + ".pdf";
+        const log = async (erg: string, info: string | null, beleg_id: number | null = null) => {
+          await sb.from("belege_mail_log").upsert({ message_id: mid, attachment_id: anhangKey, ergebnis: erg, info: info ? info.slice(0, 300) : null, beleg_id });
+          ergebnis.push({ betreff: m.subject, datei: nm, ergebnis: erg, info });
+        };
+        try {
+          const kopf = `${m.subject || ""}\nVon: ${m.from?.emailAddress?.name || ""} <${von}>\nEmpfangen: ${m.receivedDateTime || ""}`;
+          const buf = await textZuPdf(kopf, text.slice(0, 40000));
           let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
           const e = await analysiere(key, model, btoa(bin), "application/pdf", katListe, true);
           if (!e.ist_beleg) { await log("kein_beleg", e.grund || null); continue; }
