@@ -200,6 +200,48 @@ serve(async (req) => {
           } catch (err) { await log("fehler", String((err as Error).message || err)); }
         }
       }
+      // Lieferantenrechnungen via bexio ohne Anhang: nur ein Link auf network.bexio.com/invoice/<id>.
+      // Das PDF liegt unter <link>/pdf und wird gleich verarbeitet wie ein Anhang.
+      const fltB = encodeURIComponent(`receivedDateTime ge ${ab.toISOString()} and from/emailAddress/address eq 'noreply@bexio.com'`);
+      const br = await fetch(`${box}/messages?$filter=${fltB}&$top=50&$select=id,internetMessageId,subject,from,receivedDateTime,webLink,hasAttachments,body`, { headers: H });
+      const bj = await br.json().catch(() => ({}));
+      for (const m of (br.ok ? (bj.value || []) : [])) {
+        if (Date.now() - start > 110000) break;
+        if (m.hasAttachments) continue;
+        const von = String(m.from?.emailAddress?.address || "").toLowerCase();
+        if (eigeneBexio(von, String(m.from?.emailAddress?.name || ""))) continue;
+        const link = String(m.body?.content || "").match(/https:\/\/network\.bexio\.com\/invoice\/[a-f0-9]{20,}/i);
+        if (!link) continue;
+        const mid = String(m.internetMessageId || m.id);
+        const nm = (String(m.subject || "Rechnung").replace(/[^\w\- ]+/g, "").trim() || "Rechnung") + ".pdf";
+        const anhangKey = ("link|" + link[0]).slice(0, 200);
+        const { data: gesehen } = await sb.from("belege_mail_log").select("ergebnis").eq("message_id", mid).eq("attachment_id", anhangKey).maybeSingle();
+        if (gesehen) continue;
+        const log = async (erg: string, info: string | null, beleg_id: number | null = null) => {
+          await sb.from("belege_mail_log").upsert({ message_id: mid, attachment_id: anhangKey, ergebnis: erg, info: info ? info.slice(0, 300) : null, beleg_id });
+          ergebnis.push({ betreff: m.subject, datei: nm, ergebnis: erg, info });
+        };
+        try {
+          const pr = await fetch(link[0] + "/pdf");
+          const buf = new Uint8Array(await pr.arrayBuffer());
+          if (!pr.ok || buf.length < 500 || String.fromCharCode(...buf.slice(0, 4)) !== "%PDF") { await log("fehler", "PDF über bexio-Link nicht abrufbar"); continue; }
+          let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+          const e = await analysiere(key, model, btoa(bin), "application/pdf", katListe, true);
+          if (!e.ist_beleg) { await log("kein_beleg", e.grund || null); continue; }
+          const pfad = `belege/${new Date().getFullYear()}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.pdf`;
+          const up = await sb.storage.from("documents").upload(pfad, buf, { contentType: "application/pdf", upsert: false });
+          if (up.error) { await log("fehler", up.error.message); continue; }
+          const { data: ins, error: ie } = await sb.from("belege").insert({
+            datei_pfad: pfad, datei_name: nm.slice(0, 150), mime_type: "application/pdf", hochgeladen_von: "E-Mail",
+            quelle: "mail", mail_message_id: mid, mail_attachment_id: anhangKey,
+            mail_absender: (m.from?.emailAddress?.name ? m.from.emailAddress.name + " <" + von + ">" : von).slice(0, 200),
+            mail_betreff: String(m.subject || "").slice(0, 200), mail_empfangen: m.receivedDateTime, mail_weblink: m.webLink || null,
+            erkennung_status: "fertig", erkannt: e, ...felderAus(e, katListe),
+          }).select("id").single();
+          if (ie) { await log("fehler", ie.message); continue; }
+          await log("beleg", e.lieferant || null, ins.id);
+        } catch (err) { await log("fehler", String((err as Error).message || err)); }
+      }
       return j({ ok: true, mails: (lj.value || []).length, ergebnis });
     }
 
