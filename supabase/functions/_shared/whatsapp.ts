@@ -84,8 +84,28 @@ export async function telefonVon(sb: any, o: { tenant_id?: string | null; bewerb
   return normTelefon(o.fallback);
 }
 
+// Sprache eines WhatsApp-Kontakts: fest eingestellt im Posteingang (wa_chats.ki_sprache), sonst aus seinen letzten Nachrichten erkannt.
+// Gibt "de" oder "en" zurueck, oder null, wenn es keinen klaren Hinweis gibt (Vorlagen gibt es nur auf Deutsch und Englisch).
+export async function chatSprache(sb: any, telefon: string | null): Promise<"de" | "en" | null> {
+  const tel = normTelefon(telefon);
+  if (!tel) return null;
+  try {
+    const { data: ch } = await sb.from("wa_chats").select("ki_sprache").eq("telefon", tel).maybeSingle();
+    if (ch?.ki_sprache === "en" || ch?.ki_sprache === "de") return ch.ki_sprache;
+    if (ch?.ki_sprache) return "en"; // andere Sprache (z.B. Spanisch): Englisch passt besser als Deutsch
+    const { data: ms } = await sb.from("wa_nachrichten").select("text").eq("telefon", tel).eq("richtung", "ein").not("text", "is", null).order("created_at", { ascending: false }).limit(10);
+    const t = (ms || []).map((m: any) => String(m.text || "")).join(" \n ").toLowerCase();
+    const w = (re: RegExp) => (t.match(re) || []).length;
+    const en = w(/\b(the|and|is|are|can|you|my|we|please|hello|hi|thanks|thank|available|room|rent|would|what|how|i'm|i am|yes|okay)\b/g);
+    const de = w(/\b(und|ist|ich|das|der|die|nicht|ein|eine|bitte|hallo|danke|kann|wie|wann|zimmer|wohnung|möchte|gerne|ja|grüezi|merci)\b/g);
+    if (en >= 2 && en > de * 1.5) return "en";
+    if (de >= 2 && de > en * 1.5) return "de";
+  } catch (e) { console.error("chatSprache", e); }
+  return null;
+}
+
 // Vorlage senden. Gibt {status} zurueck, wirft nie (WhatsApp ist Zusatz zur Mail).
-export async function waSenden(sb: any, o: { art: WaArt; ref: string; telefon: string | null; en: boolean; params: string[] }): Promise<{ status: string; fehler?: string }> {
+export async function waSenden(sb: any, o: { art: WaArt; ref: string; telefon: string | null; en: boolean; params: string[] | ((en: boolean) => string[]); fest?: boolean }): Promise<{ status: string; fehler?: string }> {
   const key = waKey();
   if (!key) return { status: "aus" };
   const tel = normTelefon(o.telefon);
@@ -95,7 +115,10 @@ export async function waSenden(sb: any, o: { art: WaArt; ref: string; telefon: s
   const test = String(tm?.value || "").split(/[,;\s]+/).map(normTelefon).filter(Boolean);
   if (test.length && !test.includes(tel)) return { status: "testmodus" };
   const v = VORLAGEN[o.art];
-  const sprache = o.en ? "en" : "de";
+  // Sprache: wie mit diesem Kontakt im Chat geschrieben wird hat Vorrang vor der Angabe beim Mieter/Bewerber
+  // (fest: nur fuer Tests, dann gilt o.en). Texte in den Parametern koennen als Funktion je Sprache uebergeben werden.
+  const sprache = (!o.fest && (await chatSprache(sb, tel))) || (o.en ? "en" : "de");
+  const params: string[] = typeof o.params === "function" ? o.params(sprache === "en") : o.params;
   // zuerst reservieren (unique art+ref verhindert Doppelversand)
   const { error: dup } = await sb.from("whatsapp_log").insert({ art: o.art, ref: o.ref, telefon: tel, vorlage: v.name, sprache, status: "senden" });
   if (dup) return { status: "schon_gesendet" };
@@ -105,14 +128,14 @@ export async function waSenden(sb: any, o: { art: WaArt; ref: string; telefon: s
       headers: { "X-API-Key": key, "Content-Type": "application/json" },
       body: JSON.stringify({
         from: WA_ABSENDER, to: tel, type: "template", externalId: `${o.art}:${o.ref}`.slice(0, 64),
-        template: { name: v.name, language: { code: sprache }, components: [{ type: "body", parameters: o.params.map((p) => ({ type: "text", text: String(p || "").slice(0, 900) || "-" })) }] },
+        template: { name: v.name, language: { code: sprache }, components: [{ type: "body", parameters: params.map((p) => ({ type: "text", text: String(p || "").slice(0, 900) || "-" })) }] },
       }),
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(`HTTP ${r.status} ${JSON.stringify(j).slice(0, 300)}`);
     await sb.from("whatsapp_log").update({ status: j.status || "gesendet", ycloud_id: j.id || null }).eq("art", o.art).eq("ref", o.ref);
     // auch im Chatverlauf (Posteingang) zeigen, mit eingesetzten Werten
-    const textV = v[sprache].replace(/\{\{(\d+)\}\}/g, (_m, n) => String(o.params[+n - 1] ?? ""));
+    const textV = v[sprache].replace(/\{\{(\d+)\}\}/g, (_m, n) => String(params[+n - 1] ?? ""));
     await sb.from("wa_nachrichten").insert({ richtung: "aus", telefon: tel, text: textV, typ: "template", wamid: j.wamid || j.id || null, ycloud_id: j.id || null, zustell_status: j.status || null, zustell_fehler: j.errorCode ? `${j.errorCode} ${j.errorMessage || ""}`.trim() : null, quelle: "vorlage", ki_grund: v.name }).then(() => {}, () => {});
     return { status: "gesendet" };
   } catch (e) {

@@ -201,7 +201,7 @@ Deno.serve(async (req: Request) => {
     else try {
       const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
       const tel = await telefonVon(sb, { tenant_id: c.tenant_id, bewerber_id: c.bewerber_id, fallback: c.contract_data?.bewerber?.phone || c.contract_data?.mieter_telefon || null });
-      whatsapp = await waSenden(sb, { art: "vertrag", ref: `${c.id}:${c.token}`, telefon: tel, en, params: [String(c.mieter_vorname || "").trim().split(/\s+/)[0] || T("zusammen", "there"), signUrl] });
+      whatsapp = await waSenden(sb, { art: "vertrag", ref: `${c.id}:${c.token}`, telefon: tel, en, params: (e) => [String(c.mieter_vorname || "").trim().split(/\s+/)[0] || (e ? "there" : "zusammen"), `${SIGN_BASE_URL}/${c.token}${e ? "?lang=en" : ""}`] });
     } catch (e) { console.error("whatsapp vertrag", e); }
     return json({ ok: true, emailId: resendData.id, signUrl, to: c.mieter_email, whatsapp });
   } catch (err) {

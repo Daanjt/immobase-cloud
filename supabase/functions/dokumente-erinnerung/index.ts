@@ -87,7 +87,7 @@ Deno.serve(async (req) => {
       // Erinnerungen (nr >= 1) nur per Mail, keine WhatsApp
       if (p.nr === 0) try {
         const tel = await telefonVon(sb, { tenant_id: p.c.tenant_id, bewerber_id: p.c.bewerber_id });
-        wa = await waSenden(sb, { art: "dokumente", ref: `${p.c.id}:${p.nr}`, telefon: tel, en: !!en, params: [String(p.c.mieter_vorname || "").trim().split(/\s+/)[0] || (en ? "there" : "zusammen"), `${PORTAL}/dokumente/${p.c.token}`] });
+        wa = await waSenden(sb, { art: "dokumente", ref: `${p.c.id}:${p.nr}`, telefon: tel, en: !!en, params: (e) => [String(p.c.mieter_vorname || "").trim().split(/\s+/)[0] || (e ? "there" : "zusammen"), `${PORTAL}/dokumente/${p.c.token}`] });
       } catch (e) { console.error("whatsapp dokumente", e); }
       res.push({ vertrag: p.c.id, nr: p.nr, ok: true, whatsapp: wa?.status || null });
     } catch (e) {

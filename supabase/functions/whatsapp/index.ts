@@ -4,7 +4,7 @@
 // {aktion:"ausstehend"}          -> Cron: Einladung zum Übernahmeprotokoll per WhatsApp (neue Protokolle)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { istAdminOderServer, verweigert } from "../_shared/auth.ts";
-import { waKey, waSenden, telefonVon, vorlagenEinreichen, VORLAGEN, normTelefon, WA_ABSENDER } from "../_shared/whatsapp.ts";
+import { waKey, waSenden, chatSprache, telefonVon, vorlagenEinreichen, VORLAGEN, normTelefon, WA_ABSENDER } from "../_shared/whatsapp.ts";
 import { MEDIEN, LABEL, medienSpeichern } from "../_shared/wa-medien.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
       const erg: any[] = [];
       for (const [art, v] of Object.entries(VORLAGEN)) {
         for (const en of (b.sprachen || ["de"]).map((x: string) => x === "en")) {
-          erg.push({ art, en, ...(await waSenden(sb, { art: art as any, ref: `test:${ts}:${en ? "en" : "de"}`, telefon: nr, en, params: v.beispiel })) });
+          erg.push({ art, en, ...(await waSenden(sb, { art: art as any, ref: `test:${ts}:${en ? "en" : "de"}`, telefon: nr, en, fest: true, params: v.beispiel })) });
         }
       }
       return json({ ergebnis: erg });
@@ -259,21 +259,21 @@ Deno.serve(async (req) => {
       const { data: ap } = r ? await sb.from("apartments").select("adresse, ort, vermietungsart").eq("id", r.apt_id).maybeSingle() : { data: null };
       const en = a.sprache === "en";
       const absender = String(b.absender || a.owner || "Daan").trim().split(/\s+/)[0];
-      const vorname = String(a.vorname || "").trim().split(/\s+/)[0] || (en ? "there" : "zusammen");
+      const vn = (e: boolean) => String(a.vorname || "").trim().split(/\s+/)[0] || (e ? "there" : "zusammen");
       if (!r || !ap) {
         // kein Zimmer bzw. keine Wohnung angegeben: allgemeine Vorlage mit Link auf die freien Angebote
-        const res = await waSenden(sb, { art: "bewerbung_allgemein", ref: b.erneut ? `${a.id}:${Date.now()}` : String(a.id), telefon: tel, en, params: [vorname, absender] });
+        const res = await waSenden(sb, { art: "bewerbung_allgemein", ref: b.erneut ? `${a.id}:${Date.now()}` : String(a.id), telefon: tel, en, params: (e) => [vn(e), absender] });
         await sb.from("applicants").update({ whatsapp_followup_status: res.status, whatsapp_followup_error: res.fehler || null,
-          whatsapp_followup_language: en ? "en" : "de", ...(res.status === "gesendet" ? { whatsapp_followup_sent_at: new Date().toISOString() } : {}) }).eq("id", a.id);
+          whatsapp_followup_language: (await chatSprache(sb, tel)) || (en ? "en" : "de"), ...(res.status === "gesendet" ? { whatsapp_followup_sent_at: new Date().toISOString() } : {}) }).eq("id", a.id);
         return json({ ...res, vorlage: "allgemein" });
       }
       const wohnung = ap.vermietungsart === "wohnung";
-      const objekt = en ? `${wohnung ? "the apartment" : "a room"} at ${ap.adresse}, ${ap.ort || "Zürich"}` : `${wohnung ? "die Wohnung" : "ein Zimmer"} an der ${ap.adresse}, ${ap.ort || "Zürich"}`;
+      const objekt = (en: boolean) => en ? `${wohnung ? "the apartment" : "a room"} at ${ap.adresse}, ${ap.ort || "Zürich"}` : `${wohnung ? "die Wohnung" : "ein Zimmer"} an der ${ap.adresse}, ${ap.ort || "Zürich"}`;
       const preis = `CHF ${Number(r.miete || 0).toLocaleString("de-CH").replace(/[’\u2019]/g, "'")}`;
       const res = await waSenden(sb, { art: "bewerbung", ref: b.erneut ? `${a.id}:${Date.now()}` : String(a.id), telefon: tel, en,
-        params: [vorname, absender, objekt, preis] });
+        params: (e) => [vn(e), absender, objekt(e), preis] });
       await sb.from("applicants").update({ whatsapp_followup_status: res.status, whatsapp_followup_error: res.fehler || null,
-        whatsapp_followup_language: en ? "en" : "de", ...(res.status === "gesendet" ? { whatsapp_followup_sent_at: new Date().toISOString() } : {}) }).eq("id", a.id);
+        whatsapp_followup_language: (await chatSprache(sb, tel)) || (en ? "en" : "de"), ...(res.status === "gesendet" ? { whatsapp_followup_sent_at: new Date().toISOString() } : {}) }).eq("id", a.id);
       return json(res);
     }
     if (b.aktion === "verlaengerung_angebot") {
@@ -289,10 +289,10 @@ Deno.serve(async (req) => {
       const { data: ap } = aptId ? await sb.from("apartments").select("adresse, ort").eq("id", aptId).maybeSingle() : { data: null };
       if (!ap) return json({ error: "Wohnung des Mieters nicht gefunden" }, 404);
       const en = t.sprache === "en";
-      const vorname = String(t.vorname || "").trim().split(/\s+/)[0] || (en ? "there" : "zusammen");
+      const vn = (e: boolean) => String(t.vorname || "").trim().split(/\s+/)[0] || (e ? "there" : "zusammen");
       const absender = String(b.absender || "Daan").trim().split(/\s+/)[0];
       const res = await waSenden(sb, { art: "verlaengerung", ref: `${t.id}:${bis}${b.erneut ? ":" + Date.now() : ""}`, telefon: tel, en,
-        params: [vorname, absender, `${ap.adresse}, ${ap.ort || "Zürich"}`, bis] });
+        params: (e) => [vn(e), absender, `${ap.adresse}, ${ap.ort || "Zürich"}`, bis] });
       return json(res);
     }
     if (b.aktion === "nachfassen") {
@@ -433,7 +433,7 @@ Deno.serve(async (req) => {
         if (p.tenant_id) { const { data: t } = await sb.from("tenants").select("sprache").eq("id", p.tenant_id).maybeSingle(); en = t?.sprache === "en"; }
         const tel = await telefonVon(sb, { tenant_id: p.tenant_id, bewerber_id: p.bewerber_id, fallback: p.mieter_telefon });
         const r = await waSenden(sb, { art: "uebernahme", ref: `${p.id}:einladung`, telefon: tel, en,
-          params: [String(p.mieter_vorname || "").trim().split(/\s+/)[0] || (en ? "there" : "zusammen"), fmt(p.deadline), `${PORTAL}/uebernahme/${p.token}${en ? "?lang=en" : ""}`] });
+          params: (e) => [String(p.mieter_vorname || "").trim().split(/\s+/)[0] || (e ? "there" : "zusammen"), fmt(p.deadline), `${PORTAL}/uebernahme/${p.token}${e ? "?lang=en" : ""}`] });
         erg.push({ id: p.id, ...r });
       }
       return json({ ergebnis: erg });
