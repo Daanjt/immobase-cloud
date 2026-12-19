@@ -92,7 +92,7 @@ export async function chatSprache(sb: any, telefon: string | null): Promise<"de"
   try {
     const { data: ch } = await sb.from("wa_chats").select("ki_sprache").eq("telefon", tel).maybeSingle();
     if (ch?.ki_sprache === "en" || ch?.ki_sprache === "de") return ch.ki_sprache;
-    if (ch?.ki_sprache) return "en"; // andere Sprache (z.B. Spanisch): Englisch passt besser als Deutsch
+    if (ch?.ki_sprache) return null; // andere Sprache (z.B. Niederländisch): Vorlage gibt es nicht, Angabe beim Mieter gilt
     const { data: ms } = await sb.from("wa_nachrichten").select("text").eq("telefon", tel).eq("richtung", "ein").not("text", "is", null).order("created_at", { ascending: false }).limit(10);
     const t = (ms || []).map((m: any) => String(m.text || "")).join(" \n ").toLowerCase();
     const w = (re: RegExp) => (t.match(re) || []).length;
