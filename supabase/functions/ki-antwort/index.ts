@@ -127,22 +127,25 @@ Regeln für Mieter: Nutze die eigenen Mietdaten oben, um Fragen zu Miete, Kautio
 
 async function angebot(sb: any): Promise<string> {
   const [{ data: rooms }, { data: apts }, { data: mieter }] = await Promise.all([
-    sb.from("rooms").select("id, apt_id, occupied, miete, balkon, qm, ausschreib_override, mieter_auszug, moebliert, nachmieter_gesetzt"),
+    sb.from("rooms").select("id, apt_id, tenant_id, occupied, miete, balkon, qm, ausschreib_override, mieter_auszug, moebliert, nachmieter_gesetzt"),
     sb.from("apartments").select("id, type, adresse, plz, ort, zimmer, stockwerk, flaeche, merkmale, matterport_url, mietbeginn, mietende, immer_befristet, ausschreiben, nicht_ausschreiben, vermietungsart, pipeline").eq("type", "WG"),
     // nur Geburtsdatum + Zuordnung, keine Namen: die KI bekommt pro WG ausschliesslich eine Altersspanne
-    sb.from("tenants").select("apt_id, room_id, geburt, einzug, auszug, vorname, nachname").in("status", ["aktiv", "unterschrieben", "gegengezeichnet"]).is("deleted_at", null),
+    sb.from("tenants").select("id, apt_id, room_id, geburt, einzug, auszug, vorname, nachname").in("status", ["aktiv", "unterschrieben", "gegengezeichnet"]).is("deleted_at", null),
   ]);
   const amap: Record<string, any> = {}; (apts || []).forEach((a: any) => { amap[a.id] = a; }); // wie Website: auch Objekte in der Pipeline, sofern ausgeschrieben
   const h = new Date(); h.setHours(0, 0, 0, 0);
   const zeilenWg: string[] = [], zeilenWhg: string[] = [];
   // Wohnung eines Mieters: viele Mieter haben nur room_id (apt_id leer), daher über das Zimmer auflösen
   const zimmerApt: Record<string, string> = {}; (rooms || []).forEach((r: any) => { zimmerApt[r.id] = r.apt_id; });
+  // die meisten Mieter sind nur über rooms.tenant_id zugeordnet (room_id und apt_id beim Mieter leer)
+  const mieterZimmer: Record<string, string> = {}; (rooms || []).forEach((r: any) => { if (r.tenant_id) mieterZimmer[r.tenant_id] = r.id; });
   // Altersspanne der Mitbewohner, die ab Bezug des freien Zimmers dort wohnen (ohne den Mieter des freien Zimmers)
   const alterSpanne = (aptId: string, roomId: string, stichtag: Date): string => {
     const alter: number[] = [];
     for (const t of mieter || []) {
-      const tApt = t.apt_id || zimmerApt[t.room_id];
-      if (tApt !== aptId || t.room_id === roomId) continue;
+      const tRoom = t.room_id || mieterZimmer[t.id];
+      const tApt = t.apt_id || zimmerApt[tRoom];
+      if (tApt !== aptId || tRoom === roomId) continue;
       if (/^test/i.test(`${t.vorname || ""}${t.nachname || ""}`.trim())) continue;
       const aus = pd(t.auszug); if (aus && aus < stichtag) continue;
       const ein = pd(t.einzug); if (ein && aus && aus < ein) continue;
