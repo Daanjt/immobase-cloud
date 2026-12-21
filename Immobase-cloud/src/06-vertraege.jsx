@@ -21,13 +21,13 @@ function stockwerkLang(s){
   if (/^DG$/i.test(t)) return "Dachgeschoss";
   return t;
 }
-// Nebenkosten unserer Wohnungsvermietung = die bisherigen Nebenkosten (werden nicht erhoeht).
-// Ein eigener Wert zaehlt nur, wenn keine frueheren NK erfasst sind; sonst Standard 100.
+// Nebenkosten unserer Wohnungsvermietung: eigener Wert, falls erfasst (darf abweichen),
+// sonst wie bisher die frueheren NK, sonst Standard 100.
 function nkWohnung(apt){
-  const f = apt && apt.frueherer_nk;
-  if (f !== null && f !== undefined && f !== "" && +f > 0) return +f;
   const v = apt && apt.nebenkosten_wohnung;
   if (v !== null && v !== undefined && v !== "" && !isNaN(+v)) return +v;
+  const f = apt && apt.frueherer_nk;
+  if (f !== null && f !== undefined && f !== "" && +f > 0) return +f;
   return 100;
 }
 function wohnungVertragswerte(p, apt, room, personen){

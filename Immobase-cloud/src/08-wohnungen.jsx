@@ -312,7 +312,7 @@ function Wohnungen({parkplaetze=[],apts,rooms,tenants,partners,updateApt,insertA
       frueherer_mietzins: form.frueherer_mietzins===""||form.frueherer_mietzins==null ? null : +form.frueherer_mietzins,
       vergleichsmietzins: form.vergleichsmietzins===""||form.vergleichsmietzins==null ? null : +form.vergleichsmietzins,
       frueherer_nk: form.frueherer_nk===""||form.frueherer_nk==null ? null : +form.frueherer_nk,
-      nebenkosten_wohnung: (+form.frueherer_nk>0) ? +form.frueherer_nk : (form.nebenkosten_wohnung===""||form.nebenkosten_wohnung==null ? null : +form.nebenkosten_wohnung),
+      nebenkosten_wohnung: form.nebenkosten_wohnung===""||form.nebenkosten_wohnung==null ? null : +form.nebenkosten_wohnung,
       strom_pro_person: 25,
       flaeche: form.flaeche===""||form.flaeche==null ? null : +form.flaeche,
       mietfrei_bis: (form.mietfrei_bis||"").trim()||null,
@@ -390,7 +390,7 @@ function Wohnungen({parkplaetze=[],apts,rooms,tenants,partners,updateApt,insertA
       nk_pro_person: 100,
       frueherer_mietzins: newForm.frueherer_mietzins ? +newForm.frueherer_mietzins : null,
       frueherer_nk: newForm.frueherer_nk ? +newForm.frueherer_nk : null,
-      nebenkosten_wohnung: (+newForm.frueherer_nk>0) ? +newForm.frueherer_nk : ((newForm.nebenkosten_wohnung===""||newForm.nebenkosten_wohnung==null) ? null : +newForm.nebenkosten_wohnung),
+      nebenkosten_wohnung: (newForm.nebenkosten_wohnung===""||newForm.nebenkosten_wohnung==null) ? null : +newForm.nebenkosten_wohnung,
       strom_pro_person: 25,
       flaeche: newForm.flaeche ? +newForm.flaeche : null,
       mietbeginn: newForm.mietbeginn || "",
@@ -708,9 +708,7 @@ function Wohnungen({parkplaetze=[],apts,rooms,tenants,partners,updateApt,insertA
               <div className="fg"><label className="fl">Bruttomiete Wohnung inkl. NK (CHF/Mt.)</label><input className="fi" type="number" value={(roomList[0]&&roomList[0].miete)||""} onChange={e=>setRoomList(prev=>[{...(prev[0]||{groesse:"",balkon:false}),miete:e.target.value}])} placeholder="z.B. 1750"/></div>
             </div>
             <div className="frow">
-              <div className="fg"><label className="fl">Nebenkosten (CHF/Mt.) · werden von der Bruttomiete abgezogen</label>{(+newForm.frueherer_nk>0)
-                ? <div className="fi" style={{background:"#f3efe6",color:"#5a5448"}}>CHF {newForm.frueherer_nk} (wie bisher)</div>
-                : <input className="fi" type="number" min="0" value={newForm.nebenkosten_wohnung??""} onChange={NF("nebenkosten_wohnung")} placeholder="leer = CHF 100, besser frühere NK unten erfassen"/>}</div>
+              <div className="fg"><label className="fl">Nebenkosten (CHF/Mt.) · werden von der Bruttomiete abgezogen</label><input className="fi" type="number" min="0" value={newForm.nebenkosten_wohnung??""} onChange={NF("nebenkosten_wohnung")} placeholder={(+newForm.frueherer_nk>0)?`leer = wie bisher (CHF ${newForm.frueherer_nk})`:"leer = frühere NK, sonst CHF 100"}/></div>
               <div className="fg"><label className="fl">Strom (CHF/Mt.)</label><div className="fi" style={{background:"#f3efe6",color:"#5a5448"}}>CHF 25 pro Person (fix)</div></div>
             </div>
           </>)}
@@ -884,11 +882,9 @@ function Wohnungen({parkplaetze=[],apts,rooms,tenants,partners,updateApt,insertA
               <div style={karte}>
                 <div style={kt}>Unser Mietzins</div>
                 {zeile("Brutto",ein(uB,F("nettomiete_wohnung"),"z.B. 1750"))}
-                {(+form.frueherer_nk>0)
-                  ? zeile("Nebenkosten",<span style={{width:130,textAlign:"right",padding:"6px 8px"}}>{n(uK)}</span>)
-                  : zeile("Nebenkosten",ein(form.nebenkosten_wohnung,F("nebenkosten_wohnung"),String(uK)))}
+                {zeile("Nebenkosten",ein(form.nebenkosten_wohnung,F("nebenkosten_wohnung"),String(uK)))}
                 {summe("Nettomiete",uB!==""&&uB!=null?n(+uB-uK):"-","#5a6e4a")}
-                {hinweis((+form.frueherer_nk>0?"Nebenkosten wie bisher (früherer Mietzins). ":"")+"Zzgl. Strom CHF 25 pro Person")}
+                {hinweis("Nebenkosten leer = wie bisher (frühere NK). Zzgl. Strom CHF 25 pro Person")}
               </div>
             </div>
           </div>);
