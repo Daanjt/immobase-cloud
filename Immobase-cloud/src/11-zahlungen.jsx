@@ -40,7 +40,7 @@ function Fristen({apts,tenants,rooms}){
 }
 
 // ─── ZAHLUNGEN ───────────────────────────────────────────────────────────────
-function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment, sendMahnung, navigateTo}){
+function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment, sendMahnung, navigateTo, parkplaetze=[]}){
   const now = new Date();
   
   // Mieten werden vor dem Monatsbeginn überwiesen (typisch bis 25. des Vormonats).
@@ -178,6 +178,24 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
     return bruttomiete + aufschlag + moeblMonatlich;
   }
   
+  // Parkplaetze eines Mieters in diesem Monat (Verkauf = was er zahlt, Einkauf = was wir zahlen).
+  // Teilmonat wie bei der Miete: Beginn ab dem 15. bzw. Ende bis und mit dem 15. -> halber Betrag.
+  function parkMonat(tenantId) {
+    let verkauf = 0, einkauf = 0; const namen = [];
+    for (const pp of (parkplaetze || [])) {
+      if (!pp || pp.tenant_id !== tenantId) continue;
+      const von = parseDate(pp.vermietet_ab), bis = parseDate(pp.vermietet_bis);
+      if (!von || von > monatsEnde) continue;
+      if (bis && bis < monatsStart) continue;
+      const halb = (von >= monatsStart && von.getDate() >= 15) || (bis && bis <= monatsEnde && bis.getDate() <= 15);
+      const f = halb ? 0.5 : 1;
+      verkauf += (+pp.miete_verkauf || 0) * f;
+      einkauf += (+pp.miete_einkauf || 0) * f;
+      namen.push(`${String(pp.bezeichnung || "Parkplatz").split("·").pop().trim()} ${chf((+pp.miete_verkauf || 0) * f)}`);
+    }
+    return { verkauf, einkauf, namen };
+  }
+
   // Helper: Payment für Mieter + Monat
   function getPayment(tenantId) {
     return payments.find(p => p.tenantId === tenantId && p.jahr === jahr && p.monat === monat);
@@ -204,6 +222,12 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
       if (auszugInMonth) parts.push(`Auszug ${fmtDateDE(t.auszug)}`);
       partialNote = `${parts.join(" · ")}${half ? " · halbe Miete" : " · voller Monat"}`;
     }
+    // Parkplatz gehoert zum monatlichen Soll des Mieters
+    const park = parkMonat(t.id);
+    if (park.verkauf) {
+      soll += park.verkauf;
+      partialNote = [partialNote, `inkl. ${park.namen.join(", ")}`].filter(Boolean).join(" · ");
+    }
     const uebertrag = +(p?.uebertrag) || 0;
     // Mahngebuehr der 2. Mahnung gehoert zum offenen Betrag (ausser sie wurde erlassen: mahnung_fee = 0)
     const gebuehr = (p?.mahnung2SentAt && p?.status !== "erlassen") ? (p?.mahnungFee != null && p?.mahnungFee !== "" ? +p.mahnungFee : 30) : 0;
@@ -227,6 +251,7 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
       status: p?.status || "offen",
       isPartialMonth,
       partialNote,
+      parkEinkauf: park.einkauf,
     };
   });
   
@@ -279,7 +304,7 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
   const totalAusgaben = aptIdsInUse.reduce((s, aptId) => {
     const apt = apts.find(a => a.id === aptId);
     return s + (apt ? hauptmieteMonat(apt, monatsStart, monatsEnde, rooms, tenants) : 0);
-  }, 0);
+  }, 0) + rows.reduce((s, r) => s + (r.parkEinkauf || 0), 0); // plus Einkauf der vermieteten Parkplaetze
   
   // MARGE: Eingenommen (was tatsächlich da ist) minus Ausgaben (was wir an Hauptvermieter zahlen)
   const margeIst = totalBezahlt - totalAusgaben;
