@@ -80,21 +80,31 @@ Deno.serve(async (req) => {
       if (de) return json({ error: "DB: " + de.message }, 500);
       return json({ ok: true, id: d?.id, pfad, groesse: bytes.length, betreff: msg.subject, quelle: new URL(ziel).hostname });
     }
-    const at = await fetch(`${box}/messages/${msg.id}/attachments`, { headers: H }).then((r) => r.json());
+    // Nur Metadaten laden (ohne contentBytes), damit auch grosse Anhänge (>10 MB) nicht den Speicher sprengen
+    const at = await fetch(`${box}/messages/${msg.id}/attachments?$select=id,name,contentType,size,isInline`, { headers: H }).then((r) => r.json());
     // nur Anhänge auflisten (kein Fehler, damit die Systemprüfung nicht anschlägt)
     if (b.nur_liste) return json({ ok: true, betreff: msg.subject, anhaenge: (at.value || []).map((x: any) => x.name) });
     const a = (at.value || []).find((x: any) => x.name === anhang) || (at.value || []).find((x: any) => String(x.name || "").toLowerCase().includes(anhang.toLowerCase()));
-    if (!a || !a.contentBytes) return json({ error: "Anhang nicht gefunden", vorhanden: (at.value || []).map((x: any) => x.name) }, 404);
-    const bytes = Uint8Array.from(atob(a.contentBytes), (ch) => ch.charCodeAt(0));
+    if (!a || !a.id) return json({ error: "Anhang nicht gefunden", vorhanden: (at.value || []).map((x: any) => x.name) }, 404);
     const name = String(b.filename || a.name).replace(/[^\w.\-äöüÄÖÜ]+/g, "_");
     const pfad = `${et}/${eid}/${Date.now()}_${name}`;
-    const { error: ue } = await sb.storage.from("documents").upload(pfad, bytes, { contentType: a.contentType || "application/octet-stream" });
-    if (ue) return json({ error: "Upload: " + ue.message }, 500);
-    const { data: d, error: de } = await sb.from("documents").insert({ entity_type: et, entity_id: eid, category: kat, filename: name, storage_path: pfad, file_size: bytes.length, mime_type: a.contentType || null, uploaded_by: String(b.uploaded_by || "daan.theijse@dthomes.ch") }).select("id").maybeSingle();
+    // Rohdaten als Stream direkt von Graph in den Storage weiterreichen
+    const raw = await fetch(`${box}/messages/${msg.id}/attachments/${a.id}/$value`, { headers: H });
+    if (!raw.ok || !raw.body) return json({ error: "Graph Download: HTTP " + raw.status }, 502);
+    const up = await fetch(`${Deno.env.get("SUPABASE_URL")}/storage/v1/object/documents/${pfad.split("/").map(encodeURIComponent).join("/")}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`, "Content-Type": a.contentType || "application/octet-stream", "x-upsert": "false" },
+      body: raw.body,
+      // @ts-ignore Deno braucht duplex für Stream-Bodies
+      duplex: "half",
+    });
+    if (!up.ok) return json({ error: "Upload: HTTP " + up.status + " " + (await up.text()).slice(0, 200) }, 500);
+    const groesse = Number(a.size) || null;
+    const { data: d, error: de } = await sb.from("documents").insert({ entity_type: et, entity_id: eid, category: kat, filename: name, storage_path: pfad, file_size: groesse, mime_type: a.contentType || null, uploaded_by: String(b.uploaded_by || "daan.theijse@dthomes.ch") }).select("id").maybeSingle();
     if (de) return json({ error: "DB: " + de.message }, 500);
     // optional: kurzlebiger Download-Link (1 Stunde)
     let link: string | null = null;
     if (b.link) { const { data: su } = await sb.storage.from("documents").createSignedUrl(pfad, 3600); link = su?.signedUrl || null; }
-    return json({ ok: true, id: d?.id, pfad, groesse: bytes.length, betreff: msg.subject, link });
+    return json({ ok: true, id: d?.id, pfad, groesse, betreff: msg.subject, link });
   } catch (e) { return json({ error: String((e as Error).message || e) }, 500); }
 });
