@@ -221,7 +221,7 @@ function MediaManager({apt, editApt, rooms}){
     setAiBusy(true);
     try{
       const body = vomOriginal
-        ? {path:rv.origPath, apartment_id:apt.id, mode:"leeren"}
+        ? {path:rv.origPath, apartment_id:apt.id, mode:"auto"}
         : {path:rv.aiPath, apartment_id:apt.id, mode:"anpassen", anweisung:anw};
       const {data,error}=await supabase.functions.invoke("edit-image",{body});
       if(error) throw error;
@@ -614,7 +614,7 @@ function MediaManager({apt, editApt, rooms}){
                     <button onClick={()=>movePhoto(i,-1)} disabled={i===0} title="Nach oben" style={{background:"none",border:"1px solid #d8c9a4",borderRadius:4,padding:"2px 6px",cursor:i===0?"default":"pointer",opacity:i===0?.3:1,fontSize:11}}>↑</button>
                     <button onClick={()=>movePhoto(i,1)} disabled={i===photos.length-1} title="Nach unten" style={{background:"none",border:"1px solid #d8c9a4",borderRadius:4,padding:"2px 6px",cursor:i===photos.length-1?"default":"pointer",opacity:i===photos.length-1?.3:1,fontSize:11}}>↓</button>
                     <button onClick={()=>downloadPhoto(p,i)} title="Herunterladen" style={{background:"none",border:"1px solid #d8c9a4",borderRadius:4,padding:"2px 6px",cursor:"pointer",fontSize:11}}>⬇</button>
-                    {!String(p.path).toLowerCase().endsWith(".pdf") && <button onClick={()=>editPhotoAI(i,"leeren")} disabled={aiIdx!==null} title="Möbel entfernen und aufräumen (KI)" style={{background:aiIdx===i?"#efe4cd":"none",border:"1px solid #d8c9a4",borderRadius:4,padding:"2px 6px",cursor:aiIdx!==null?"default":"pointer",fontSize:11,opacity:(aiIdx!==null&&aiIdx!==i)?.4:1}}>{aiIdx===i?"⏳":"✨"}</button>}
+                    {!String(p.path).toLowerCase().endsWith(".pdf") && <button onClick={()=>editPhotoAI(i,"auto")} disabled={aiIdx!==null} title="KI: Möbel entfernen (falls vorhanden) und dunkle Räume aufhellen" style={{background:aiIdx===i?"#efe4cd":"none",border:"1px solid #d8c9a4",borderRadius:4,padding:"2px 6px",cursor:aiIdx!==null?"default":"pointer",fontSize:11,opacity:(aiIdx!==null&&aiIdx!==i)?.4:1}}>{aiIdx===i?"⏳":"✨"}</button>}
                     {!String(p.path).toLowerCase().endsWith(".pdf") && <button onClick={()=>toggleFavorite(i)} title={p.favorite?"Titelbild entfernen":"Als Titelbild festlegen (wird überall zuerst gezeigt)"} style={{background:p.favorite?"#efe4cd":"none",border:"1px solid #d8c9a4",borderRadius:4,padding:"2px 6px",cursor:"pointer",fontSize:11,color:p.favorite?"#a08864":"inherit"}}>{p.favorite?"★":"☆"}</button>}
                     <button onClick={()=>toggleHidden(i)} title={p.hidden?"Wieder im Inserat zeigen":"Im Inserat verbergen"} style={{background:p.hidden?"#efe4cd":"none",border:"1px solid #d8c9a4",borderRadius:4,padding:"2px 6px",cursor:"pointer",fontSize:11}}>{p.hidden?"🚫":"👁"}</button>
                     <button onClick={()=>deletePhoto(i)} title="Löschen" style={{background:"none",border:"1px solid #c08070",color:"#9b4a3e",borderRadius:4,padding:"2px 6px",cursor:"pointer",fontSize:11}}>×</button>

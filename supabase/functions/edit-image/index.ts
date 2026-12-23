@@ -16,6 +16,12 @@ const PROMPTS: Record<string, string> = {
   // Moebel entfernen und aufraeumen -> leerer, ordentlicher Raum
   leeren:
     "Remove ONLY the movable furniture from this interior real estate photo (e.g. sofa, chairs, tables, beds, shelves, wardrobes, rugs) together with the objects standing or lying on that furniture. Change NOTHING else: keep the walls, wall colour, floor, ceiling, windows, curtains and blinds, doors, radiators, built-in kitchen and bathroom fixtures, built-in cabinets, ceiling lamps, lighting, colours, brightness, image framing and camera perspective exactly as in the original. Do not clean, tidy, retouch, repaint, relight or improve anything. Only fill the areas where furniture was removed with the matching existing floor and wall. Do not add any new objects, text or watermarks. Fully photorealistic.",
+  // Automatisch: Moebel entfernen, falls vorhanden, und dunkle Aufnahmen aufhellen
+  auto:
+    "Edit this interior real estate photo in two steps. STEP 1 - furniture: if the room contains movable furniture (e.g. sofa, chairs, tables, beds, shelves, wardrobes, rugs), remove it together with the objects standing or lying on it, and fill those areas with the matching existing floor and wall. If there is no movable furniture, do not remove anything. STEP 2 - light: if the photo looks dark, dim or underexposed, brighten it so the room looks bright, airy and naturally lit by daylight: raise the exposure, lift the shadows, make the walls and ceiling look clean white and set a neutral, slightly warm white balance, without blowing out the windows or the view outside. If the photo is already bright, keep its brightness. Change NOTHING else: keep the walls, wall colour, floor, ceiling, windows, curtains and blinds, doors, radiators, sockets and switches, built-in kitchen and bathroom fixtures, built-in cabinets, ceiling lamps, image framing and camera perspective exactly as in the original. Do not add any new objects, furniture, text or watermarks. Fully photorealistic, like a professional real estate photo.",
+  // Nur aufhellen -> Belichtung verbessern, sonst nichts
+  aufhellen:
+    "Brighten this interior real estate photo so the room looks bright, airy and naturally lit by daylight: raise the exposure, lift the shadows, make the walls and ceiling look clean white and set a neutral, slightly warm white balance, without blowing out the windows or the view outside. Change NOTHING else: do not remove, add or move any object or furniture, and keep the architecture, walls, floor, windows, doors, fixtures, image framing and camera perspective exactly as in the original. Do not add any text or watermarks. Fully photorealistic.",
   // Nur aufraeumen -> Unordnung weg, Moebel bleiben
   aufraeumen:
     "Declutter and tidy this interior real estate photo: remove mess, clutter, personal items, cables and small objects so the room looks clean and neat. Keep all furniture, the room's architecture, walls, floor, windows, fixtures, lighting and camera perspective exactly the same and fully photorealistic. Do not add any new objects, text or watermarks.",
@@ -95,7 +101,7 @@ serve(async (req) => {
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
 
-    const newPath = `apartments/${apartmentId}/ki_${mode === "anpassen" ? "leeren" : mode}_${Date.now()}.png`;
+    const newPath = `apartments/${apartmentId}/ki_${mode === "anpassen" ? "leeren" : (PROMPTS[mode] ? mode : "leeren")}_${Date.now()}.png`;
     const { error: upErr } = await sb.storage.from("assets").upload(newPath, bytes, { contentType: "image/png", upsert: false });
     if (upErr) return j({ error: "Speichern fehlgeschlagen: " + upErr.message }, 200);
 
