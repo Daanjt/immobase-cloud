@@ -864,7 +864,17 @@ function Wohnungen({parkplaetze=[],apts,rooms,tenants,partners,updateApt,insertA
           const zeile=(l,inp)=>(<div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,fontSize:12.5,color:"#5a5448"}}><span>{l}</span>{inp}</div>);
           const ein=(val,on,ph)=>(<input className="fi" type="number" value={val??""} onChange={on} placeholder={ph||""} style={{width:130,textAlign:"right",padding:"6px 8px",margin:0}}/>);
           const summe=(l,v,farbe)=>(<div style={{display:"flex",justifyContent:"space-between",fontSize:13.5,fontWeight:600,color:farbe||"#1a1814",borderTop:"1px solid #f0eadd",paddingTop:6}}><span>{l}</span><span>{v}</span></div>);
+          const fest=v=>(<span style={{width:130,textAlign:"right",padding:"6px 8px",fontSize:13,color:"#8a8174"}}>{v}</span>);
           const hinweis=t=>(<div style={{fontSize:10.5,color:"#8a8174"}}>{t}</div>);
+          const r2=v=>Math.round(v*100)/100;
+          // Alle drei Karten gleich aufgebaut: Nettomiete, Nebenkosten, Brutto (Summe)
+          const fN=+form.frueherer_nk||0;
+          const vB=form.vergleichsmietzins;
+          const vNetto=(vB!==""&&vB!=null)?r2(+vB-fN):"";
+          const setVNetto=e=>{const v=e.target.value;setForm(p=>({...p,vergleichsmietzins:v===""?"":r2(+v+(+p.frueherer_nk||0))}));};
+          const uNetto=(uB!==""&&uB!=null)?r2(+uB-uK):"";
+          const setUNetto=e=>{const v=e.target.value;setForm(p=>({...p,nettomiete_wohnung:v===""?"":r2(+v+nkWohnung({nebenkosten_wohnung:p.nebenkosten_wohnung,frueherer_nk:p.frueherer_nk}))}));};
+          const setUNk=e=>{const v=e.target.value;setForm(p=>{const alt=nkWohnung({nebenkosten_wohnung:p.nebenkosten_wohnung,frueherer_nk:p.frueherer_nk});const neu=nkWohnung({nebenkosten_wohnung:v,frueherer_nk:p.frueherer_nk});const b0=p.nettomiete_wohnung ?? bruttoStd;const netto=(b0!==""&&b0!=null)?(+b0-alt):null;return {...p,nebenkosten_wohnung:v,...(netto!=null?{nettomiete_wohnung:r2(netto+neu)}:{})};});};
           return (<div style={{marginBottom:14}}>
             <div style={{display:"grid",gridTemplateColumns:"1fr",gap:8}}>
               <div style={karte}>
@@ -876,14 +886,16 @@ function Wohnungen({parkplaetze=[],apts,rooms,tenants,partners,updateApt,insertA
               </div>
               <div style={karte}>
                 <div style={kt}>Vergleichsmietzins</div>
-                {zeile("Brutto",ein(form.vergleichsmietzins,F("vergleichsmietzins"),"höchster im Stock"))}
-                {hinweis("Nur intern, nicht im Vertrag")}
+                {zeile("Nettomiete",ein(vNetto,setVNetto,"höchster im Stock"))}
+                {zeile("Nebenkosten",fest(fN?n(fN):"-"))}
+                {summe("Brutto",(vB!==""&&vB!=null)?n(vB):"-")}
+                {hinweis("Nebenkosten wie beim früheren Mietzins. Nur intern, nicht im Vertrag")}
               </div>
               <div style={karte}>
                 <div style={kt}>Unser Mietzins</div>
-                {zeile("Brutto",ein(uB,F("nettomiete_wohnung"),"z.B. 1750"))}
-                {zeile("Nebenkosten",ein(form.nebenkosten_wohnung,F("nebenkosten_wohnung"),String(uK)))}
-                {summe("Nettomiete",uB!==""&&uB!=null?n(+uB-uK):"-","#5a6e4a")}
+                {zeile("Nettomiete",ein(uNetto,setUNetto,"z.B. 1650"))}
+                {zeile("Nebenkosten",ein(form.nebenkosten_wohnung,setUNk,String(uK)))}
+                {summe("Brutto",(uB!==""&&uB!=null)?n(uB):"-","#5a6e4a")}
                 {hinweis("Nebenkosten leer = wie bisher (frühere NK). Zzgl. Strom CHF 25 pro Person")}
               </div>
             </div>
