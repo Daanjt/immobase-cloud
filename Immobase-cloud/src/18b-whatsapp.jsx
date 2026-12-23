@@ -49,7 +49,9 @@ function WhatsAppPage({ tenants, bewerber, navigateTo }) {
   const [aktiv, setAktiv] = useState(() => { try { const q = new URLSearchParams(window.location.search).get("chat"); if (q) { window.history.replaceState(null, "", window.location.pathname); return "+" + q.replace(/[^\d]/g, ""); } } catch (e) {} return null; });
   const [verlauf, setVerlauf] = useState([]);
   const [text, setText] = useState("");
-  // Diktat: Aufnahme im Browser, Abschrift landet als Entwurf im Textfeld (wird nicht automatisch gesendet)
+  // Diktat: Aufnahme im Browser, die KI formuliert aus der Abschrift einen Vorschlag im Textfeld (wird nicht automatisch gesendet)
+  // aktuelle Werte fuer das Diktat (der Recorder-Callback sieht sonst alte Werte)
+  const textRef = React.useRef(""); const vorschlagRef = React.useRef(null);
   const [diktat, setDiktat] = useState(null); // null | "auf" | "tr"
   const diktatRef = React.useRef(null);
   async function diktatStart() {
@@ -70,7 +72,15 @@ function WhatsAppPage({ tenants, bewerber, navigateTo }) {
           const j = await waFn({ aktion: "diktat", audio: b64, mime: blob.type });
           const t = String((j && j.text) || "").trim();
           if (!t) toast((j && j.error) ? "Abschrift fehlgeschlagen: " + j.error : "Keine Sprache erkannt", "error");
-          else setText(v => (v && v.trim() ? v.replace(/\s+$/, "") + " " : "") + t);
+          else {
+            // Eingesprochenes ist eine Anweisung bzw. Stichpunkte: die KI formuliert daraus direkt eine schoene Nachricht (Vorschlag im Textfeld, wird nicht gesendet)
+            const bisher = textRef.current && textRef.current.trim() && !(vorschlagRef.current && textRef.current.trim() === String(vorschlagRef.current.antwort || "").trim()) ? textRef.current.trim() + "\n" : "";
+            const stich = bisher + t;
+            setText(stich);
+            setDiktat(null);
+            await kiVorschlag(stich, true);
+            return;
+          }
         } catch (e) { toast("Abschrift fehlgeschlagen: " + ((e && e.message) || e), "error"); }
         setDiktat(null);
       };
@@ -79,6 +89,7 @@ function WhatsAppPage({ tenants, bewerber, navigateTo }) {
   }
   function diktatStopp() { const r = diktatRef.current; if (r && r.state !== "inactive") r.stop(); }
   const [vorschlag, setVorschlag] = useState(null);
+  textRef.current = text; vorschlagRef.current = vorschlag;
   const [nurOffen, setNurOffen] = useState(false);
   const [meName, setMeName] = useState("");
   useEffect(() => { typeof resolveMeName === "function" && resolveMeName().then(n => setMeName(n || "")).catch(() => {}); }, []);
@@ -150,9 +161,9 @@ function WhatsAppPage({ tenants, bewerber, navigateTo }) {
   const fensterOffen = letzteEin && (Date.now() - letzteEin.getTime()) < 24 * 3600000;
   const restStd = letzteEin ? Math.max(0, Math.floor((24 * 3600000 - (Date.now() - letzteEin.getTime())) / 3600000)) : 0;
 
-  const kiVorschlag = async () => {
+  const kiVorschlag = async (stichOverride, gesprochen) => {
     // Steht schon Text im Feld (und ist es nicht der letzte KI-Vorschlag), gilt er als Stichpunkte: die KI formuliert daraus die Nachricht
-    const stichpunkte = text.trim() && !(vorschlag && text.trim() === String(vorschlag.antwort || "").trim()) ? text.trim() : "";
+    const stichpunkte = typeof stichOverride === "string" ? stichOverride.trim() : (text.trim() && !(vorschlag && text.trim() === String(vorschlag.antwort || "").trim()) ? text.trim() : "");
     const ein = [...verlauf].reverse().find(x => x.richtung === "ein" && (x.typ === "text" || x.transkript));
     if (!ein && !stichpunkte) { toast("Keine Kundennachricht zum Beantworten", "error"); return; }
     setBusy("ki");
@@ -164,7 +175,7 @@ function WhatsAppPage({ tenants, bewerber, navigateTo }) {
       // Ist die letzte Nachricht schon von uns, ist alles beantwortet: dann den ganzen Verlauf (inkl. unserer Antworten) mitgeben
       const beantwortet = !!stichpunkte && verlauf.length && verlauf[verlauf.length - 1].richtung !== "ein";
       const vorher = (beantwortet ? verlauf.slice(Math.max(0, verlauf.length - 16)) : verlauf.slice(Math.max(0, start - 12), ein ? start : verlauf.length)).filter(x => x.text || x.transkript).map(x => ({ von: x.richtung === "ein" ? "kunde" : "wir", text: x.transkript || x.text }));
-      const r = await kiAntwortHolen(beantwortet ? "(keine neue Kundennachricht, wir schreiben von uns aus)" : (offen || "(keine neue Kundennachricht, wir schreiben von uns aus)"), vorher, { telefon: aktiv, ...(stichpunkte ? { anweisung: stichpunkte, absender: meName || "Daan" } : {}) });
+      const r = await kiAntwortHolen(beantwortet ? "(keine neue Kundennachricht, wir schreiben von uns aus)" : (offen || "(keine neue Kundennachricht, wir schreiben von uns aus)"), vorher, { telefon: aktiv, ...(stichpunkte ? { anweisung: stichpunkte, absender: meName || "Daan", ...(gesprochen ? { gesprochen: true } : {}) } : {}) });
       setVorschlag(r); setText(r.antwort || "");
     } catch (e) { toast(e.message || "KI-Fehler", "error"); }
     setBusy("");
@@ -322,7 +333,7 @@ function WhatsAppPage({ tenants, bewerber, navigateTo }) {
           placeholder={fensterOffen ? "Nachricht schreiben… oder Stichpunkte eingeben und «✨ KI formulieren» klicken" : "Kein freier Text möglich"} disabled={!fensterOffen} style={{ fontFamily: "inherit", lineHeight: 1.45, margin: 0, resize: "none" }} />
         <div className="wa-knoepfe">
           <button className="btn btn-g btn-sm" style={{ width: "auto" }} disabled={!!busy || !fensterOffen} onClick={kiVorschlag}>{busy === "ki" ? "KI denkt…" : (text.trim() && !(vorschlag && text.trim() === String(vorschlag.antwort || "").trim()) ? "✨ KI formulieren" : "KI-Vorschlag")}</button>
-          <button className={"btn btn-sm " + (diktat === "auf" ? "btn-p" : "btn-g")} style={{ width: "auto" }} disabled={(!!busy || !fensterOffen || diktat === "tr")} title="Nachricht einsprechen. Die Abschrift erscheint im Textfeld, gesendet wird erst mit «Senden»." onClick={() => diktat === "auf" ? diktatStopp() : diktatStart()}>{diktat === "auf" ? "⏹ Stopp" : diktat === "tr" ? "Schreibt ab…" : "🎤 Diktieren"}</button>
+          <button className={"btn btn-sm " + (diktat === "auf" ? "btn-p" : "btn-g")} style={{ width: "auto" }} disabled={(!!busy || !fensterOffen || diktat === "tr")} title="Einsprechen, was du ungefähr sagen willst (auch Stichworte). Die KI macht daraus eine fertige Nachricht im Textfeld, die du vor dem Senden prüfen kannst." onClick={() => diktat === "auf" ? diktatStopp() : diktatStart()}>{diktat === "auf" ? "⏹ Stopp" : diktat === "tr" ? "Schreibt ab…" : "🎤 Diktieren"}</button>
           <input ref={dateiRef} type="file" accept="image/jpeg,image/png,video/mp4,application/pdf,.doc,.docx,.xls,.xlsx" style={{ display: "none" }} onChange={e => dateiSenden(e.target.files && e.target.files[0])} />
           <button className="btn btn-g btn-sm" style={{ width: "auto" }} disabled={!!busy || !fensterOffen} title="Bild, Video oder PDF senden. Der Text im Feld wird als Bildunterschrift mitgeschickt." onClick={() => dateiRef.current && dateiRef.current.click()}>{busy === "datei" ? "Sendet…" : "Datei"}</button>
           <button className="btn btn-g btn-sm" style={{ width: "auto" }} disabled={!!busy} title="Besichtigungstermin per WhatsApp bestätigen. Geht auch, wenn die letzte Nachricht älter als 24 Stunden ist." onClick={() => setBes(bes ? null : { objekt: "", datum: "", zeit: "" })}>📅 Besichtigung</button>
