@@ -402,7 +402,24 @@ function Pipeline({benutzerMail,navTarget,navigateTo,istAdmin}){
     if(v==="gewonnen"){
       if(d.contact_email){ const _em=(d.contact_email||"").trim(); supabase.from("kontakte").select("id").ilike("email",_em).then(({data})=>{ if(data&&data.length){ supabase.from("kontakte").update({is_partner:true,updated_at:new Date().toISOString()}).eq("id",data[0].id).then(()=>{}); } else { supabase.from("kontakte").insert({name:d.contact_name||null,email:_em,organisation:d.agency_name||null,verwaltung:d.agency_name||null,org_type:"Verwaltung",rolle:"Ansprechperson Bewirtschaftung",is_partner:true,notizen:"Automatisch aus Pipeline-Zusage übernommen"}).then(()=>{}); } }); }
       if(d.agency_name){ supabase.from("org_status").upsert({organisation:d.agency_name,status:"partner",updated_at:new Date().toISOString()},{onConflict:"organisation"}).then(()=>{}); }
-      if(!d.won_apartment_id){ supabase.rpc("pipeline_wohnung_anlegen",{p_deal_id:d.id}).then(({data:nid,error})=>{ if(error||!nid){ alert("Wohnung konnte nicht angelegt werden: "+((error&&error.message)||"unbekannt")); return; } setDeals(ds=>ds.map(x=>x.id===d.id?{...x,won_apartment_id:nid}:x)); setSelected(s=>s?{...s,won_apartment_id:nid}:s); setLogTick(t=>t+1); alert("🎉 Zusage! Wohnung "+nid+" wurde als Pipeline-Wohnung angelegt. Bitte im Bereich Wohnungen Typ, Zimmer, Mietbeginn und Details ergaenzen."); }); }
+      if(!d.won_apartment_id){ (async()=>{
+        // Vorher fragen: Wohnung neu anlegen oder ist sie schon vorhanden (z.B. weitere Wohnung an derselben Adresse)?
+        const norm=x=>String(x||"").toLowerCase().replace(/strasse/g,"str").replace(/[^a-z0-9äöü]/g,"");
+        let treffer=[];
+        if(d.strasse){ const {data:ap}=await supabase.from("apartments").select("id,adresse,stockwerk,zimmer,pipeline").ilike("adresse","%"+String(d.strasse).trim().split(/\s+/)[0].slice(0,8)+"%"); treffer=(ap||[]).filter(a=>norm(a.adresse)===norm(d.strasse)); }
+        const liste=treffer.map(a=>"• "+a.id+(a.stockwerk?" · "+a.stockwerk:"")+(a.zimmer?" · "+a.zimmer+" Zi":"")+(a.pipeline?" (Pipeline)":"")).join("\n");
+        const frage="🎉 Zusage! Soll die Wohnung"+(d.strasse?" an der "+d.strasse:"")+" jetzt neu in ImmoBase angelegt werden?"+(treffer.length?"\n\nAn dieser Adresse gibt es schon:\n"+liste:"")+"\n\nOK = neu anlegen\nAbbrechen = nicht anlegen (z.B. schon vorhanden)";
+        if(!confirm(frage)){
+          if(treffer.length){ const id=(prompt("Mit welcher bestehenden Wohnung soll der Deal verknüpft werden? ID eingeben (z.B. "+treffer[0].id+"), leer = keine Verknüpfung","")||"").trim().toUpperCase();
+            if(id){ if(!treffer.some(a=>a.id===id) && !confirm(id+" liegt nicht an dieser Adresse. Trotzdem verknüpfen?")) return;
+              patch(d.id,{won_apartment_id:id}); setDeals(ds=>ds.map(x=>x.id===d.id?{...x,won_apartment_id:id}:x)); setSelected(s=>s?{...s,won_apartment_id:id}:s); } }
+          return;
+        }
+        const {data:nid,error}=await supabase.rpc("pipeline_wohnung_anlegen",{p_deal_id:d.id});
+        if(error||!nid){ alert("Wohnung konnte nicht angelegt werden: "+((error&&error.message)||"unbekannt")); return; }
+        setDeals(ds=>ds.map(x=>x.id===d.id?{...x,won_apartment_id:nid}:x)); setSelected(s=>s?{...s,won_apartment_id:nid}:s); setLogTick(t=>t+1);
+        alert("Wohnung "+nid+" wurde als Pipeline-Wohnung angelegt. Bitte im Bereich Wohnungen Typ, Zimmer, Mietbeginn und Details ergänzen.");
+      })(); }
     }
   };
   const entfernen=(id)=>{ if(!confirm("Aus der Pipeline entfernen?"))return; supabase.from("pipeline").delete().eq("id",id).then(()=>{setDeals(ds=>ds.filter(d=>d.id!==id)); setSelected(null);}); };
