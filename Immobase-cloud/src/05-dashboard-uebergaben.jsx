@@ -3,10 +3,23 @@ function aKosten(a, rooms, tenants){ const m=/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.e
 // ─── DASHBOARD ───────────────────────────────────────────────────────────────
 // ─── ÜBERGABEN (Einzug + Auszug Tab) ─────────────────────────────────────────
 // Einzugs-Status: Kaution und erste Miete eingegangen? Dann Einzugsinfo (Schlüsselbox, Hausinfos) senden.
-function EinzugBereit({t, zahlungen, updateTenant, navigateTo}){
+// Erste Miete bezahlt? Einzugsmonat; bei Einzug nach dem 16. zusaetzlich der Folgemonat (beides vor der Schluesseluebergabe faellig).
+function ersteMieteStatus(t, zahlungen){
   const ez = parseD(t.einzug);
-  const ersteMiete = ez ? (zahlungen||[]).find(z => z.tenant_id === t.id && z.jahr === ez.getFullYear() && z.monat === ez.getMonth()+1) : null;
-  const mieteOk = !!(ersteMiete && ersteMiete.status === "bezahlt");
+  if (!ez) return { ok: false, info: "Kein Einzugsdatum" };
+  const finde = (j, m) => (zahlungen||[]).find(z => z.tenant_id === t.id && z.jahr === j && z.monat === m);
+  const m1 = finde(ez.getFullYear(), ez.getMonth()+1);
+  const mitFolge = ez.getDate() > 16;
+  const fd = new Date(ez.getFullYear(), ez.getMonth()+1, 1);
+  const m2 = mitFolge ? finde(fd.getFullYear(), fd.getMonth()+1) : null;
+  const ok = !!(m1 && m1.status === "bezahlt") && (!mitFolge || !!(m2 && m2.status === "bezahlt"));
+  const z = (x, j, m) => x ? `${x.monat}/${x.jahr}: ${x.status}` : `${m}/${j}: nicht erfasst`;
+  const info = (m1 || m2 || mitFolge) ? z(m1, ez.getFullYear(), ez.getMonth()+1) + (mitFolge ? ` · ${z(m2, fd.getFullYear(), fd.getMonth()+1)} (Einzug nach dem 16.: Folgemonat auch vorab)` : "") : "Noch keine Zahlung für den Einzugsmonat erfasst";
+  return { ok, info, mitFolge };
+}
+function EinzugBereit({t, zahlungen, updateTenant, navigateTo}){
+  const _ems = ersteMieteStatus(t, zahlungen);
+  const mieteOk = _ems.ok;
   const keineKaution = Number(t.kautionMonate) === 0;
   const kautionOk = keineKaution || !!t.kautionEingegangenAm;
   const gesendet = t.einzugsinfoGesendetAt ? new Date(t.einzugsinfoGesendetAt) : null;
@@ -19,7 +32,7 @@ function EinzugBereit({t, zahlungen, updateTenant, navigateTo}){
   const kautionKlick = (!keineKaution && !t.kautionEingegangenAm) ? (e) => { e.stopPropagation(); if (window.confirm("Kaution als eingegangen markieren?")) updateTenant(t.id, { kautionEingegangenAm: new Date().toISOString().slice(0,10) }); } : undefined;
   const senden = (e) => {
     e.stopPropagation();
-    if (!(kautionOk && mieteOk) && !window.confirm("Kaution oder erste Miete sind noch nicht als eingegangen erfasst. Einzugsinfo trotzdem vorbereiten?")) return;
+    if (!(kautionOk && mieteOk) && !window.confirm("Kaution oder erste Miete (bei Einzug nach dem 16. inkl. Folgemonat) sind noch nicht als eingegangen erfasst. Einzugsinfo trotzdem vorbereiten?")) return;
     window.__kommVorlage = { tenantId: t.id, name: "Einzug: Schlüsselbox" };
     navigateTo && navigateTo("mieter", t.id);
   };
@@ -27,7 +40,7 @@ function EinzugBereit({t, zahlungen, updateTenant, navigateTo}){
     <div style={{marginBottom:8}}>
       <div style={{display:"flex",gap:5,flexWrap:"wrap",marginBottom:6}}>
         {chip(kautionOk, keineKaution ? "Keine Kaution" : "Kaution", t.kautionEingegangenAm ? `Eingegangen am ${new Date(t.kautionEingegangenAm).toLocaleDateString("de-CH")}` : (keineKaution ? "" : "Wird über die Evorest-Mail automatisch erkannt. Klick = von Hand als eingegangen markieren."), kautionKlick)}
-        {chip(mieteOk, "1. Miete", ersteMiete ? `Zahlung ${ersteMiete.monat}/${ersteMiete.jahr}: ${ersteMiete.status}` : "Noch keine Zahlung für den Einzugsmonat erfasst")}
+        {chip(mieteOk, "1. Miete", _ems.info)}
         {chip(!!gesendet, gesendet ? `Infos gesendet ${gesendet.toLocaleDateString("de-CH",{day:"2-digit",month:"2-digit"})}` : "Einzugsinfo", gesendet ? "Einzugsinfo mit Schlüsselbox wurde verschickt" : "")}
       </div>
       {!gesendet && (
@@ -320,7 +333,7 @@ function Uebergaben({apts,rooms,tenants,bewerber,protokolle,navigateTo,updateTen
           const keineKaution = Number(t.kautionMonate) === 0;
           // Garantie (z.B. AOZ) oder Kautionsbestaetigung als Dokument hinterlegt -> Kaution gilt als erledigt
           const garantie = (documents||[]).some(d => d.entity_type==="tenant" && d.entity_id===t.id && /kautionsbest|garantie|aoz/i.test(`${d.category||""} ${d.filename||""}`));
-          return { kaution: keineKaution || garantie || !!t.kautionEingegangenAm, keineKaution, garantie, miete: !!(em && em.status === "bezahlt"), mieteInfo: em ? `${em.monat}/${em.jahr}: ${em.status}` : "Noch keine Zahlung für den Einzugsmonat erfasst", infos: !!t.einzugsinfoGesendetAt };
+          return { kaution: keineKaution || garantie || !!t.kautionEingegangenAm, keineKaution, garantie, miete: ersteMieteStatus(t, zahlungen).ok, mieteInfo: ersteMieteStatus(t, zahlungen).info, infos: !!t.einzugsinfoGesendetAt };
         };
         const aktuell = einzuegeMitStatus.filter(e => e.kategorie !== "done" || (e.daysTilEinzug != null && e.daysTilEinzug >= -7))
           .sort((a,b) => ((a.kategorie==="review"?0:1) - (b.kategorie==="review"?0:1)) || ((a.einzugDate ? a.einzugDate.getTime() : 9e15) - (b.einzugDate ? b.einzugDate.getTime() : 9e15)));
@@ -338,7 +351,7 @@ function Uebergaben({apts,rooms,tenants,bewerber,protokolle,navigateTo,updateTen
                 const prot = s.kategorie === "review" ? {txt:"eingereicht · bitte prüfen", ok:false, farbe:"#2f4a63"}
                   : s.kategorie === "waiting" ? {txt: s.latest && s.latest.deadline ? `läuft bis ${new Date(s.latest.deadline).toLocaleDateString("de-CH",{day:"2-digit",month:"2-digit"})}` : "läuft", ok:false, farbe:"#7a5c3c"}
                   : s.kategorie === "done" ? {txt:"✓ erledigt", ok:true, farbe:"#3a5230"} : s.unversendet ? {txt:"Mail noch nicht verschickt", ok:false, farbe:"#9b4a3e"} : {txt:"nicht gestartet", ok:false, farbe:"#a39a8a"};
-                const einzugsinfo = (e) => { e.stopPropagation(); if (!(x.kaution && x.miete) && !window.confirm("Kaution oder erste Miete sind noch nicht als eingegangen erfasst. Einzugsinfo trotzdem vorbereiten?")) return; window.__kommVorlage = { tenantId: t.id, name: "Einzug: Schlüsselbox" }; navigateTo && navigateTo("mieter", t.id); };
+                const einzugsinfo = (e) => { e.stopPropagation(); if (!(x.kaution && x.miete) && !window.confirm("Kaution oder erste Miete (bei Einzug nach dem 16. inkl. Folgemonat) sind noch nicht als eingegangen erfasst. Einzugsinfo trotzdem vorbereiten?")) return; window.__kommVorlage = { tenantId: t.id, name: "Einzug: Schlüsselbox" }; navigateTo && navigateTo("mieter", t.id); };
                 let aktion;
                 if (s.kategorie === "review") aktion = {txt:"📥 Prüfen & abschicken", fn:(e)=>{e.stopPropagation(); navigateTo&&navigateTo("mieter",t.id);}, primaer:true};
                 else if (s.kategorie === "todo") aktion = {txt:"🔑 Infos & Protokoll senden", fn:(e)=>{e.stopPropagation(); oeffneStart({...s, zahlung:x}, true);}, primaer:(x.kaution && x.miete) || !!s.unversendet || (s.daysTilEinzug != null && s.daysTilEinzug <= 0)};

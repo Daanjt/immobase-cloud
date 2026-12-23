@@ -2313,6 +2313,8 @@ www.dthomes.ch`;
                 <div style={{margin:"0 0 10px",padding:"8px 12px",background:sp?"#fdf2e0":"#faf7f0",border:"1px solid "+(sp?"#e8c98f":"#ece4d3"),borderRadius:6,fontSize:11.5,color:"#5a5448"}}>
                   {sp ? <div style={{marginBottom:6,color:"#7a5c3c",fontWeight:600}}>⚠ Einzug am {d.getDate()}. ist kein Standarddatum (1. oder 16.). Die Miete im Einzugsmonat wird anteilig pro Tag berechnet ({n}/{tage} Tage), oder du gibst den Betrag manuell ein.</div>
                       : <div style={{marginBottom:6}}>Einzug am 16.: halbe Miete im Einzugsmonat.</div>}
+                  {(()=>{ const manV=(vertragData.miete_erster_monat===""||vertragData.miete_erster_monat==null)?null:+vertragData.miete_erster_monat; const erst=manV!=null?manV:auto; const mf=d.getDate()>16; const tot=Math.round((erst+(mf?voll:0))*20)/20;
+                    return voll ? <div style={{marginBottom:6,fontWeight:600,color:"#1a1814"}}>Vor der Schlüsselübergabe zu bezahlen: CHF {tot.toFixed(2)}{mf?` (Einzugsmonat CHF ${erst.toFixed(2)} + volle Miete Folgemonat CHF ${voll.toFixed(2)}, da Einzug nach dem 16.)`:""}</div> : null; })()}
                   <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
                     <span>Miete Einzugsmonat manuell (CHF, inkl. Strom):</span>
                     <input className="fi" type="number" step="0.05" style={{width:120,margin:0,padding:"5px 8px"}} value={vertragData.miete_erster_monat??""} onChange={e=>setVertragData(p=>({...p,miete_erster_monat:e.target.value}))} placeholder={voll?String(auto):"leer = automatisch"}/>
