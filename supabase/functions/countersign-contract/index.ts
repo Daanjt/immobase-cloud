@@ -125,10 +125,10 @@ function zahlInfo(contract, en) {
   return { total, referenz, erste: ersteMiete(vertrag.einzug, total, apt.adresse, fullName, en, moebKosten(vertrag).einm, vertrag) };
 }
 
-// Einzug unter dem Monat: Einzug ab dem 15. = halber erster Monat, davor ganzer Monat (gleiche Regel wie Zahlungen und bexio), auf 5 Rappen gerundet.
+// Einzugsmonat wie in Zahlungen und bexio (teilmonatAnteil), auf 5 Rappen gerundet.
 // Einmalige Moeblierungspauschale (einm) wird vor dem Einzug mit der ersten Miete bezahlt; dann gibt es
 // auch bei Einzug am 1. eine separate erste Zahlung (volle Miete + Pauschale).
-// Optional (vertrag.teilmonat_tagesgenau / vertrag.miete_erster_monat): tagesgenau anteilig oder manueller Betrag fuer den Einzugsmonat.
+// Einzug am 1. = voller Monat, am 16. = halber Monat, anderer Tag = anteilig pro Tag; vertrag.miete_erster_monat = manueller Betrag (Vorrang).
 function ersteMiete(einzug, total, adresse, fullName, en, einm = 0, opt: any = {}) {
   let d = null;
   const t = String(einzug || "").trim();
@@ -140,8 +140,8 @@ function ersteMiete(einzug, total, adresse, fullName, en, einm = 0, opt: any = {
   const tage = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
   const manRaw = opt && opt.miete_erster_monat;
   const man = (manRaw === "" || manRaw == null || isNaN(+manRaw)) ? null : +manRaw;
-  const tagesgenau = !!(opt && opt.teilmonat_tagesgenau) && tag > 1;
-  const anteil = man != null ? null : (tagesgenau ? (tage - tag + 1) / tage : (tag >= 15 ? 0.5 : 1));
+  // Standard: Einzug am 1. = voller Monat, am 16. = halber Monat, sonst anteilig pro Tag
+  const anteil = man != null ? null : (tag === 1 ? 1 : tag === 16 ? 0.5 : (tage - tag + 1) / tage);
   const miete = man != null ? Math.round(man * 20) / 20 : Math.round(total * (anteil as number) * 20) / 20;
   const halb = anteil === 0.5;
   const teil = man != null ? Math.abs(miete - total) > 0.001 : (anteil as number) < 1;

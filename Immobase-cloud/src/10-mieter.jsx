@@ -737,9 +737,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
       geburt:form.geburt,nat:form.nat,
       adresse:form.adresse,plz:form.plz,ort:form.ort,
       einzug:form.einzug,auszug:form.auszug,
-      teilmonat_tagesgenau:!!form.teilmonat_tagesgenau,
       miete_erster_monat:(form.miete_erster_monat===""||form.miete_erster_monat==null)?null:+form.miete_erster_monat,
-      miete_letzter_monat:(form.miete_letzter_monat===""||form.miete_letzter_monat==null)?null:+form.miete_letzter_monat,
       beruf:form.beruf,arbeitgeber:form.arbeitgeber,
       einkommen:form.einkommen,type:form.type,
       kautionOpt:form.kautionOpt,kautionMonate:+form.kautionMonate||0,
@@ -1228,15 +1226,12 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
 
         <div style={{fontSize:9.5,color:"#8a8174",textTransform:"uppercase",letterSpacing:".25em",marginTop:18,marginBottom:10,fontWeight:500}}>Mietverhältnis</div>
         <div className="frow"><div className="fg"><label className="fl">Einzug</label><input className="fi" value={form.einzug||""} onChange={F("einzug")}/></div><div className="fg"><label className="fl">Auszug</label><input className="fi" value={form.auszug||""} onChange={F("auszug")}/></div></div>
-        <div style={{margin:"-4px 0 12px",padding:"10px 12px",background:"#faf7f0",border:"1px solid #ece4d3",borderRadius:6}}>
-          <div style={{fontSize:10,color:"#8a8174",textTransform:"uppercase",letterSpacing:".15em",fontWeight:500,marginBottom:6}}>Miete im Ein- und Auszugsmonat</div>
-          <div style={{fontSize:11,color:"#8a8174",marginBottom:8}}>Standard: Einzug ab dem 15. bzw. Auszug bis und mit dem 15. = halbe Miete, sonst voller Monat.</div>
-          <label style={{display:"flex",alignItems:"center",gap:8,fontSize:12,color:"#5a5448",marginBottom:8,cursor:"pointer"}}><input type="checkbox" checked={!!form.teilmonat_tagesgenau} onChange={e=>setForm(p=>({...p,teilmonat_tagesgenau:e.target.checked}))} style={{width:16,height:16}}/>Tagesgenau anteilig berechnen (spezifisches Datum)</label>
-          <div className="frow" style={{marginBottom:0}}>
-            <div className="fg" style={{marginBottom:0}}><label className="fl">Einzugsmonat manuell (CHF, inkl. Strom)</label><input className="fi" type="number" step="0.05" value={form.miete_erster_monat??""} onChange={F("miete_erster_monat")} placeholder="leer = automatisch"/></div>
-            <div className="fg" style={{marginBottom:0}}><label className="fl">Auszugsmonat manuell (CHF, inkl. Strom)</label><input className="fi" type="number" step="0.05" value={form.miete_letzter_monat??""} onChange={F("miete_letzter_monat")} placeholder="leer = automatisch"/></div>
-          </div>
-        </div>
+        {(()=>{ const d=parseDMY(form.einzug); if(!d||isNaN(d)) return null; const sp=einzugSpezial(d); const tage=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(); const n=tage-d.getDate()+1;
+          return (<div style={{margin:"-4px 0 12px",padding:"10px 12px",background:sp?"#fdf2e0":"#faf7f0",border:"1px solid "+(sp?"#e8c98f":"#ece4d3"),borderRadius:6,fontSize:12,color:"#5a5448"}}>
+            {sp ? <div style={{marginBottom:8,color:"#7a5c3c",fontWeight:600}}>⚠ Einzug am {d.getDate()}. ist kein Standarddatum (1. oder 16.). Die Miete im Einzugsmonat wird anteilig pro Tag berechnet ({n}/{tage} Tage), oder du gibst den Betrag manuell ein.</div>
+                : <div style={{marginBottom:8,color:"#8a8174"}}>Einzug am {d.getDate()===1?"1.: voller Monat":"16.: halbe Miete"}. Auszug ist immer per Ende Monat.</div>}
+            <div className="fg" style={{marginBottom:0,maxWidth:280}}><label className="fl">Miete Einzugsmonat manuell (CHF, inkl. Strom)</label><input className="fi" type="number" step="0.05" value={form.miete_erster_monat??""} onChange={F("miete_erster_monat")} placeholder="leer = automatisch"/></div>
+          </div>); })()}
         <div className="frow"><div className="fg"><label className="fl">Kaution-Variante</label><select className="fi" value={form.kautionOpt||""} onChange={e=>{
           const opt=e.target.value;
           const monate=opt==="3x"?3:opt==="2x"?2:opt==="1x"?1:0;

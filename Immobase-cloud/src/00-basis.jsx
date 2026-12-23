@@ -276,32 +276,29 @@ function fmtDatum(v){
 }
 function parseDMY(s){if(!s)return null;const parts=s.split(".");if(parts.length===3)return new Date(+parts[2],+parts[1]-1,+parts[0]);return new Date(s);}
 
-// Teilmonat bei Untermietern (Einzug/Auszug im Monat).
-// Standard: Einzug ab dem 15. bzw. Auszug bis und mit dem 15. = halber Monat, sonst ganzer Monat.
-// tagesgenau (t.teilmonat_tagesgenau): anteilig nach Tagen. Manuell (t.miete_erster_monat / t.miete_letzter_monat): fester Betrag.
+// Teilmonat bei Untermietern: nur der Einzugsmonat wird angepasst, der Auszug ist immer per Ende Monat (voller Monat).
+// Standard-Einzug: am 1. = voller Monat, am 16. = halber Monat. Anderer Tag: tagesgenau anteilig pro Tag.
+// Manueller Betrag (t.miete_erster_monat, inkl. Strom) hat immer Vorrang.
 // Gibt {faktor, betrag, art, note} zurueck; betrag ist gesetzt, wenn ein manueller Betrag gilt (ersetzt dann voll*faktor).
+function einzugSpezial(d){ return !!d && d.getDate() !== 1 && d.getDate() !== 16; }
 function teilmonatAnteil(t, monatsStart, monatsEnde){
   const pd = (x) => { if(!x) return null; const str=String(x).trim(); let d=null;
     if(/^\d{4}-\d{2}-\d{2}/.test(str)) d=new Date(str.slice(0,10)+"T12:00:00");
     else { const m=str.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/); if(m) d=new Date(+m[3],+m[2]-1,+m[1],12); }
     return d && !isNaN(d) ? d : null; };
-  const ein = pd(t && t.einzug), aus = pd(t && t.auszug);
+  const ein = pd(t && t.einzug);
   const einIn = !!(ein && ein >= monatsStart && ein <= monatsEnde);
-  const ausIn = !!(aus && aus >= monatsStart && aus <= monatsEnde);
-  if (!einIn && !ausIn) return { faktor: 1, betrag: null, art: "voll", note: "" };
-  const f2 = (d) => d.toLocaleDateString("de-CH");
-  const teile = []; if (einIn) teile.push(`Einzug ${f2(ein)}`); if (ausIn) teile.push(`Auszug ${f2(aus)}`);
+  if (!einIn) return { faktor: 1, betrag: null, art: "voll", note: "" };
+  const teil = `Einzug ${ein.toLocaleDateString("de-CH")}`;
   const num = (v) => (v === "" || v == null || isNaN(+v)) ? null : +v;
-  const man = einIn && num(t.miete_erster_monat) != null ? num(t.miete_erster_monat) : (ausIn && num(t.miete_letzter_monat) != null ? num(t.miete_letzter_monat) : null);
-  if (man != null) return { faktor: null, betrag: man, art: "manuell", note: `${teile.join(" · ")} · manuell CHF ${man.toFixed(2)}` };
-  if (t && t.teilmonat_tagesgenau) {
-    const tage = new Date(monatsStart.getFullYear(), monatsStart.getMonth()+1, 0).getDate();
-    const von = einIn ? ein.getDate() : 1, bis = ausIn ? aus.getDate() : tage;
-    const n = Math.max(0, bis - von + 1);
-    return { faktor: n / tage, betrag: null, art: "tagesgenau", note: `${teile.join(" · ")} · ${n}/${tage} Tage` };
-  }
-  const halb = (einIn && ein.getDate() >= 15) || (ausIn && aus.getDate() <= 15);
-  return { faktor: halb ? 0.5 : 1, betrag: null, art: halb ? "halb" : "voll", note: `${teile.join(" · ")} · ${halb ? "halbe Miete" : "voller Monat"}` };
+  const man = num(t.miete_erster_monat);
+  if (man != null) return { faktor: null, betrag: man, art: "manuell", note: `${teil} · manuell CHF ${man.toFixed(2)}` };
+  const tag = ein.getDate();
+  if (tag === 1) return { faktor: 1, betrag: null, art: "voll", note: `${teil} · voller Monat` };
+  if (tag === 16) return { faktor: 0.5, betrag: null, art: "halb", note: `${teil} · halbe Miete` };
+  const tage = new Date(ein.getFullYear(), ein.getMonth()+1, 0).getDate();
+  const n = tage - tag + 1;
+  return { faktor: n / tage, betrag: null, art: "tagesgenau", note: `${teil} · anteilig ${n}/${tage} Tage` };
 }
 
 // Revenue-Sharing: ab miete_pro_person_ab zahlen wir pro Untermieter miete_pro_person statt der festen Hauptmiete

@@ -157,7 +157,7 @@ serve(async (req) => {
     const adr = obj ? ` – ${obj}` : "";
     // Erster Monat: vom Frontend berechnet (Standard halb/voll, tagesgenau oder manuell), sonst Standardregel
     const em = p.ersterMonat && typeof p.ersterMonat === "object" ? p.ersterMonat : null;
-    const faktor = em && +em.faktor > 0 ? +em.faktor : (einzugTag(p.einzug || "") >= 15 ? 0.5 : 1);
+    const faktor = em && +em.faktor > 0 ? +em.faktor : (einzugTag(p.einzug || "") === 16 ? 0.5 : 1);
     const halb = faktor === 0.5;
     const invoices: unknown[] = [];
     if (Math.abs(faktor - 1) > 0.0001) {
