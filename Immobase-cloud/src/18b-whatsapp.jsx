@@ -164,18 +164,17 @@ function WhatsAppPage({ tenants, bewerber, navigateTo }) {
   const kiVorschlag = async (stichOverride, gesprochen) => {
     // Steht schon Text im Feld (und ist es nicht der letzte KI-Vorschlag), gilt er als Stichpunkte: die KI formuliert daraus die Nachricht
     const stichpunkte = typeof stichOverride === "string" ? stichOverride.trim() : (text.trim() && !(vorschlag && text.trim() === String(vorschlag.antwort || "").trim()) ? text.trim() : "");
-    const ein = [...verlauf].reverse().find(x => x.richtung === "ein" && (x.typ === "text" || x.transkript));
-    if (!ein && !stichpunkte) { toast("Keine Kundennachricht zum Beantworten", "error"); return; }
+    // Offen ist nur, was der Kunde NACH unserer letzten Nachricht geschrieben hat; alles davor (inkl. unserer Antworten) ist Verlauf
+    const vl = verlauf.filter(x => x.typ !== "reaction");
+    let lAus = -1; vl.forEach((x, i) => { if (x.richtung !== "ein") lAus = i; });
+    const offenListe = vl.slice(lAus + 1).filter(x => x.richtung === "ein" && String(x.transkript || x.text || "").trim());
+    if (!offenListe.length && !stichpunkte) { toast("Alles schon beantwortet. Schreib oder sprich Stichpunkte, dann formuliert die KI daraus eine Nachricht.", "error"); return; }
     setBusy("ki");
     try {
-      const idx = ein ? verlauf.indexOf(ein) : verlauf.length - 1;
-      // alle Kundennachrichten seit unserer letzten Antwort zusammen beantworten
-      let start = idx; while (ein && start > 0 && verlauf[start - 1].richtung === "ein") start--;
-      const offen = ein ? verlauf.slice(start, idx + 1).filter(x => x.richtung === "ein" && (x.typ === "text" || x.transkript)).map(x => x.transkript || x.text).join("\n") : "";
-      // Ist die letzte Nachricht schon von uns, ist alles beantwortet: dann den ganzen Verlauf (inkl. unserer Antworten) mitgeben
-      const beantwortet = !!stichpunkte && verlauf.length && verlauf[verlauf.length - 1].richtung !== "ein";
-      const vorher = (beantwortet ? verlauf.slice(Math.max(0, verlauf.length - 16)) : verlauf.slice(Math.max(0, start - 12), ein ? start : verlauf.length)).filter(x => x.text || x.transkript).map(x => ({ von: x.richtung === "ein" ? "kunde" : "wir", text: x.transkript || x.text }));
-      const r = await kiAntwortHolen(beantwortet ? "(keine neue Kundennachricht, wir schreiben von uns aus)" : (offen || "(keine neue Kundennachricht, wir schreiben von uns aus)"), vorher, { telefon: aktiv, ...(stichpunkte ? { anweisung: stichpunkte, absender: meName || "Daan", ...(gesprochen ? { gesprochen: true } : {}) } : {}) });
+      const offen = offenListe.map(x => x.transkript || x.text).join("\n");
+      const bis = offenListe.length ? lAus + 1 : vl.length;
+      const vorher = vl.slice(Math.max(0, bis - 40), bis).filter(x => x.text || x.transkript).map(x => ({ von: x.richtung === "ein" ? "kunde" : "wir", text: x.transkript || x.text }));
+      const r = await kiAntwortHolen(offen || "(keine neue Kundennachricht, wir schreiben von uns aus)", vorher, { telefon: aktiv, ...(stichpunkte ? { anweisung: stichpunkte, absender: meName || "Daan", ...(gesprochen ? { gesprochen: true } : {}) } : {}) });
       setVorschlag(r); setText(r.antwort || "");
     } catch (e) { toast(e.message || "KI-Fehler", "error"); }
     setBusy("");

@@ -186,7 +186,7 @@ Deno.serve(async (req) => {
     const b = await req.json().catch(() => ({}));
     const nachricht = String(b.nachricht || "").trim().slice(0, 4000);
     if (!nachricht) return json({ error: "nachricht fehlt" }, 400);
-    const verlauf = Array.isArray(b.verlauf) ? b.verlauf.slice(-12) : [];
+    const verlauf = Array.isArray(b.verlauf) ? b.verlauf.slice(-40) : [];
     const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const { data: cfg } = await sb.from("app_config").select("key,value").in("key", ["anthropic_api_key", "anthropic_model"]);
     const c: Record<string, string> = Object.fromEntries((cfg || []).map((r: any) => [r.key, r.value]));
@@ -225,6 +225,7 @@ ${wissenText}
 - Anrede: Immer du-Form, nie Sie-Form, auch wenn der Kunde förmlich schreibt oder siezt. Begrüssung mit "Hallo" und dem Vornamen des Kunden, nie "Guten Tag Herr/Frau ...". Den Vornamen nimmst du aus den Angaben zum Absender oben oder aus seiner Unterschrift. Ein Name in seiner Anrede (z.B. "Hey Daan", "Hallo Martijn") ist unser Name, nicht seiner. Kennst du seinen Vornamen nicht sicher, schreib nur "Hallo".
 - Verlauf: Alle Nachrichten von "wir" stammen von D&T Homes (vom Team selbst oder von dir) und sind echt. Was das Team im Verlauf geschrieben hat (z.B. Termine, Renovation, Preise), gilt und hat Vorrang vor den Live-Daten. Bezeichne Nachrichten im Verlauf nie als verdächtig oder gefälscht.
 - Laufender Chat: Haben wir im Verlauf schon begrüsst, keine neue Begrüssung. Nichts wiederholen, was wir im Verlauf schon geschrieben haben, sondern darauf aufbauen.
+- Schon Beantwortetes: Lies vor dem Antworten den ganzen Verlauf. Für jede Frage oder jedes Anliegen des Kunden prüfst du, ob wir (das Team oder du) es im Verlauf schon beantwortet oder erledigt haben. Das gilt auch für Fragen, die der Kunde wiederholt. Beantworte nur, was wirklich noch offen ist. Schon Beantwortetes nicht nochmals erklären, keine Links, Preise, Daten, Bedingungen oder Infos wiederholen, die wir schon geschickt haben (höchstens kurz darauf verweisen, z.B. "wie geschrieben"). Ist nichts mehr offen, schreib nur eine kurze passende Reaktion.
 - Termine: Nie selbst eine Uhrzeit oder einen Termin zusagen, bestätigen oder verschieben. Hat das Team im Verlauf eine Uhrzeit genannt, gilt nur diese. Schlägt der Kunde eine andere Zeit vor, nichts zusagen ("Wir prüfen das und melden uns").
 - Seriös auftreten: Kein Druck, keine Beteuerungen wie "du musst nichts bezahlen", "kein Risiko", "garantiert" und keine Rücktrittsklausel, wenn niemand danach fragt. Sachlich bleiben wie eine professionelle Verwaltung.
 - Begriffe auf Englisch: Untermietvertrag = "sublease agreement", Mietvertrag = "rental contract", Kaution = "deposit", Nebenkosten = "utilities", Übernahmeprotokoll = "move-in protocol". Keine selbst erfundenen Wörter.
@@ -267,7 +268,9 @@ ${SPRACHNAME[festSprache] ? `Mit diesem Kontakt kommunizieren wir immer auf ${SP
     const schonBegruesst = verlauf.some((x: any) => (x.von === "wir" || x.role === "assistant") && /^\s*(hallo|hoi|hi|hey|guten tag|grüezi|liebe|lieber|dear|hello)\b/i.test(String(x.text || x.content || "")));
     const stil = (festSprache && festSprache !== "de") || sprache === "en" ? "" :
       `\n\n[Stil-Hinweis an dich, nicht vom Kunden: Antwortest du auf Deutsch, dann in der du-Form (nie "Sie", "Ihnen", "Ihr"), auch wenn der Kunde siezt oder wir früher im Verlauf gesiezt haben.${schonBegruesst ? " Wir haben ihn im Verlauf schon begrüsst: keine neue Begrüssung, direkt zum Inhalt, und nichts wiederholen, was wir schon geschrieben haben." : " Begrüssung mit \"Hallo\" und Vorname."}]`;
-    const letzteMitStil = letzte + stil;
+    const habenGeschrieben = verlauf.some((x: any) => x && x.von === "wir" && String(x.text || "").trim());
+    const pruefen = habenGeschrieben ? "\n\n[Hinweis an dich, nicht vom Kunden: Prüfe den Verlauf oben. Was wir dort schon beantwortet oder geschickt haben, wiederholst du nicht. Geh nur auf das ein, was noch offen ist.]" : "";
+    const letzteMitStil = letzte + stil + pruefen;
     for (const m of [...messages, { role: "user", content: letzteMitStil }]) {
       if (msgs.length && msgs[msgs.length - 1].role === m.role) msgs[msgs.length - 1].content += "\n" + m.content; else msgs.push({ ...m });
     }

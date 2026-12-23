@@ -130,8 +130,8 @@ Deno.serve(async (req) => {
     if (neuere && neuere.length) return ok({ gespeichert: true, ki: "spaeter_nachricht" });
   }
   // Verlauf der letzten 7 Tage fuer diese Nummer
-  const seit = new Date(Date.now() - 7 * 86400000).toISOString();
-  const { data: hist0 } = await sb.from("wa_nachrichten").select("id, richtung, text, wamid, typ").eq("telefon", tel).gte("created_at", seit).order("created_at", { ascending: false }).limit(30);
+  const seit = new Date(Date.now() - 30 * 86400000).toISOString();
+  const { data: hist0 } = await sb.from("wa_nachrichten").select("id, richtung, text, wamid, typ").eq("telefon", tel).gte("created_at", seit).order("created_at", { ascending: false }).limit(80);
   const hist = (hist0 || []).filter((x: any) => x.typ !== "reaction").reverse();
   // Alle Kundennachrichten seit unserer letzten Nachricht zusammen beantworten
   let lAus = -1; hist.forEach((x: any, i: number) => { if (x.richtung === "aus") lAus = i; });
@@ -145,7 +145,7 @@ Deno.serve(async (req) => {
     await sb.from("wa_chats").upsert({ telefon: tel, erledigt_at: new Date().toISOString(), updated_at: new Date().toISOString() }, { onConflict: "telefon" });
     return ok({ gespeichert: true, ki: "bestaetigung" });
   }
-  const verlauf = (hist || []).filter((x: any) => x.wamid !== (m.wamid || m.id) && !offenIds.has(x.wamid)).slice(-12).map((x: any) => ({ von: x.richtung === "ein" ? "kunde" : "wir", text: x.text || "" }));
+  const verlauf = (hist || []).filter((x: any) => x.wamid !== (m.wamid || m.id) && !offenIds.has(x.wamid)).slice(-40).map((x: any) => ({ von: x.richtung === "ein" ? "kunde" : "wir", text: x.text || "" }));
   // Bilder seit unserer letzten Antwort (max. 3, je max. 3.5 MB) mitgeben, damit die KI sie ansehen kann
   const bilder: { mime: string; data: string }[] = [];
   try {
