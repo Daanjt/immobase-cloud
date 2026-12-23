@@ -586,7 +586,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
       kautionAufschlag = newForm.kautionOpt==="0x"?150:newForm.kautionOpt==="1x"?100:newForm.kautionOpt==="2x"?50:0;
       const room = rooms.find(r => r.id === newForm.roomId);
       const bm = room?.miete || 0;
-      kautionBetrag = (bm + 25 * Math.max(1, +newForm.personen || 1)) * kautionMonate; // Strom CHF 25 pro Person
+      kautionBetrag = (bm + stromWohnung(newForm.personen)) * kautionMonate; // Strompauschale Wohnung
     }
     
     const newTenant = {
@@ -921,7 +921,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
               const aufschlag = feeVon(tenant);
               const basis = (tenant.mietzins != null && tenant.mietzins !== "") ? +tenant.mietzins : (+room.miete||0);
               const _tW = !!(apt && apt.vermietungsart === "wohnung");
-              const nk = _tW ? nkWohnung(apt) : 100, strom = _tW ? 25 * Math.max(1, +tenant.personen || 1) : 25;
+              const nk = _tW ? nkWohnung(apt) : 100, strom = _tW ? ((tenant.strom!=null&&tenant.strom!=="")?+tenant.strom:stromWohnung(tenant.personen)) : 25;
               const netto = Math.max(0, basis - nk);
               const total = basis + strom + aufschlag + moeb;
               const zeile = (label, val, opts={}) => (
@@ -951,7 +951,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
               const _bW = !!(apt && apt.vermietungsart === "wohnung");
               const _bNk = _bW ? nkWohnung(apt) : 100;
               const netto = Math.max(0, basis - _bNk);
-              const _bAm = { nettomiete: netto, nebenkosten: _bW ? (_bNk + 25 * Math.max(1, +tenant.personen || 1)) : 125, aufschlag: feeVon(tenant), moeblierung: moeblVon(tenant) };
+              const _bAm = { nettomiete: netto, nebenkosten: _bW ? (_bNk + ((tenant.strom!=null&&tenant.strom!=="")?+tenant.strom:stromWohnung(tenant.personen))) : 125, aufschlag: feeVon(tenant), moeblierung: moeblVon(tenant) };
               const _bErst = (() => { const d = parseDMY(tenant.einzug); if (!d || isNaN(d)) return null;
                 const tm = teilmonatAnteil({ ...tenant, auszug: "" }, new Date(d.getFullYear(), d.getMonth(), 1), new Date(d.getFullYear(), d.getMonth()+1, 0, 23,59,59,999));
                 const summe = Object.values(_bAm).reduce((a,v)=>a+(+v||0),0);
@@ -1240,7 +1240,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
           let room = form.roomId ? rooms.find(r=>r.id===form.roomId) : null;
           if (!room && form.id) room = rooms.find(r=>r.tenantId===form.id);
           const bm = +room?.miete || 0;
-          const strom = 25 * Math.max(1, +form.personen || 1); // Strom CHF 25 pro Person
+          const strom = (form.strom!=null&&form.strom!=="")?+form.strom:stromWohnung(form.personen); // Strompauschale Wohnung
           // If no room mietzins available, don't overwrite kautionBetrag (keep user-entered value)
           const betrag = bm > 0 ? (bm + strom) * monate : (form.kautionBetrag || 0);
           setForm(p=>({...p,kautionOpt:opt,kautionMonate:monate,kautionAufschlag:auf,kautionBetrag:betrag}));

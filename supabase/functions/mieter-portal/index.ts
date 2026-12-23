@@ -480,7 +480,7 @@ async function uebersicht(t: any, sitzungId: string, req: Request) {
       flaeche: wohnung ? (apt?.flaeche ? String(apt.flaeche).replace(/\s*m²?$/i, "") : "") : (room?.qm ? String(room.qm) : String(room?.groesse || "").replace(/\s*m²?$/i, "")),
       balkon: !wohnung && !!room?.balkon,
       mietzins: t.mietzins != null && t.mietzins !== "" ? +t.mietzins : (room?.miete != null ? +room.miete : null),
-      strom: t.strom != null && t.strom !== "" ? +t.strom : (wohnung ? (Math.max(1, +t.personen || 1) * 25) : 25),
+      strom: t.strom != null && t.strom !== "" ? +t.strom : (wohnung ? (45 + 25 * (Math.max(1, +t.personen || 1) - 1)) : 25),
       einzug: t.einzug || "", auszug: t.auszug || "", mietende: apt?.immer_befristet ? (apt?.mietende || "") : "",
       kaution: t.kaution_betrag != null ? +t.kaution_betrag : null,
     },
@@ -580,7 +580,7 @@ async function kostenUndZahlung(t: any, apt: any, room: any) {
   const service = (v ? zahl(v.aufschlag) : zahl(t.kaution_aufschlag)) || 0;
   if (brutto == null) brutto = zahl(t.mietzins) ?? zahl(room?.miete);
   if (brutto != null && netto == null && nk != null) netto = brutto - nk;
-  if (strom == null) strom = zahl(t.strom) ?? (wohnung ? Math.max(1, +t.personen || 1) * 25 : 25);
+  if (strom == null) strom = zahl(t.strom) ?? (wohnung ? 45 + 25 * (Math.max(1, +t.personen || 1) - 1) : 25);
   const total = zahl(v?.total) ?? ((brutto || 0) + (strom || 0) + service);
   const name = `${t.vorname || ""} ${t.nachname || ""}`.trim();
   const referenz = `Miete ${apt?.adresse || ""} & ${name}`.replace(/\s+/g, " ").trim();

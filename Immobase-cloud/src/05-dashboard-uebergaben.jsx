@@ -614,8 +614,7 @@ function stromVonZimmer(r, t, apts){
   const a = (apts||[]).find(x => x.id === (r && r.aptId));
   if (a && a.vermietungsart === "wohnung") {
     if (t && t.strom != null && t.strom !== "") return +t.strom || 0;
-    const ansatz = +(a.strom_pro_person ?? a.stromProPerson) || 25;
-    return ansatz * Math.max(1, +(t && t.personen) || 1);
+    return stromWohnung(t && t.personen);
   }
   return 25;
 }

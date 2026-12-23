@@ -310,7 +310,7 @@ function MietzinsVergleich({apt, rooms, tenants}){
       {box("Früherer Mietzins", o?`Mieterspiegel, Objekt ${o.objekt}`:"aus den Wohnungsdaten", fN||null, fN?fK:null, fN?fN+fK:null, "#1a1814",
         (o && apt.frueherer_mietzins && Math.abs(vertragB-(fN+fK))>0.01) ? `Im Vertrag hinterlegt: ${n(vertragB)}` : null)}
       {box("Vergleichsmietzins", v?(v.objekt===o.objekt?"eigener Wert (über 1'900)":`Objekt ${v.objekt}, gleicher Stock`):"keine Objekt-Nr. hinterlegt", v?+v.nettomiete:null, v?+v.nk:null, v?+v.brutto:(apt.vergleichsmietzins?+apt.vergleichsmietzins:null), "#1a1814", "Nur intern, nicht im Vertrag")}
-      {box("Unser Mietzins", room?"was wir verlangen":"kein Preis hinterlegt", uB?uB-uK:null, uB?uK:null, uB?uB+uS:null, "#5a6e4a", uB?(mieter?`Strom für ${Math.max(1,+mieter.personen||1)} Person(en)`:"Strom für 1 Person, CHF 25 pro Person"):null, uB?uS:null)}
+      {box("Unser Mietzins", room?"was wir verlangen":"kein Preis hinterlegt", uB?uB-uK:null, uB?uK:null, uB?uB+uS:null, "#5a6e4a", uB?(mieter?`Strom für ${Math.max(1,+mieter.personen||1)} Person(en)`:"Strom für 1 Person ("+STROM_WOHNUNG_TEXT+" Person)"):null, uB?uS:null)}
     </div>
   </div>);
 }

@@ -466,7 +466,7 @@ function useSupabaseData() {
       if (rm && rm.miete != null && ap && ap.vermietungsart === "wohnung") {
         // Wohnung: Mietzins = Nettomiete + Nebenkosten pro Person; Strom pro Person separat
         const pers = +t.personen || 1;
-        t = { ...t, mietzins: +rm.miete, strom: (t.strom != null && t.strom !== "") ? t.strom : 25 * pers };
+        t = { ...t, mietzins: +rm.miete, strom: (t.strom != null && t.strom !== "") ? t.strom : stromWohnung(pers) };
       } else if (rm && rm.miete != null) t = { ...t, mietzins: +rm.miete };
     }
     const dbT = toDbTenant(t);

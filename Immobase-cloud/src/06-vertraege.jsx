@@ -37,7 +37,7 @@ function wohnungVertragswerte(p, apt, room, personen){
   // Die Miete im Zimmer ist (wie bei WG-Zimmern) die Bruttomiete inkl. Nebenkosten; die NK werden davon abgezogen, nur Strom kommt dazu
   const basis = room ? (+room.miete || 0) : (p._bruttoBasis != null ? +p._bruttoBasis : ((+p.nettomiete || 0) + (p.nebenkosten != null ? +p.nebenkosten : 100)));
   const netto = Math.max(0, basis - nk);
-  const strom = 25 * pers; // Strom: CHF 25 pro Person
+  const strom = stromWohnung(pers); // Strompauschale: CHF 45 erste Person, CHF 25 jede weitere
   const brutto = netto + nk;
   const km = p.kautionMonate == null ? 3 : p.kautionMonate;
   const auf = p.aufschlag || 0;
@@ -428,6 +428,7 @@ function buildContractHTML(b, v, fullName, fmtDate){
   const pers = Math.max(1, +v.personen || 1);
   const persTxt = pers === 1 ? "1 Person" : `${pers} Personen`;
   const stromPP = pers ? (+v.strom||0)/pers : 25;
+  const stromGestaffelt = Math.abs((+v.strom||0) - stromWohnung(pers||1)) < 0.01;
   const MM = (W && v.mitmieter && String(v.mitmieter.vorname||"").trim()) ? v.mitmieter : null;
   // Befristet? (gleiche Regel wie Ziffer 2): dann entfaellt 9.3 (nur fuer unbefristete) und die folgenden Ziffern ruecken nach
   const BEF = (() => {
@@ -832,7 +833,7 @@ ${W
   <table class="miet-table">
     <tr><td>Nettomiete in CHF</td><td class="amt">${chf2(v.nettomiete)}</td></tr>
     <tr><td>Nebenkosten (pauschal) in CHF</td><td class="amt">${chf2(v.nebenkosten)}</td></tr>
-    <tr><td>${W?`Stromkosten pauschal (${pers} × CHF ${chf2(stromPP)}) in CHF`:"Stromkosten in CHF"}</td><td class="amt">${chf2(v.strom)}</td></tr>
+    <tr><td>${W?(stromGestaffelt?`Stromkosten pauschal (${pers} ${pers>1?"Personen":"Person"}) in CHF`:`Stromkosten pauschal (${pers} × CHF ${chf2(stromPP)}) in CHF`):"Stromkosten in CHF"}</td><td class="amt">${chf2(v.strom)}</td></tr>
     <tr class="total"><td>Totaler Mietzins in CHF</td><td class="amt">${chf2((+v.nettomiete||0)+(+v.nebenkosten||0)+(+v.strom||0))}</td></tr>
   </table>
 </div>
@@ -840,7 +841,7 @@ ${W
 <p>Die Nebenkosten umfassen Heizung, ${W?"":"Internet, "}Wasser, Gebäudewartung, allgemeinen Stromverbrauch im Gebäude, Gebäudeversicherung sowie Abwassergebühren. Sie werden pauschal erhoben; eine Nebenkostenabrechnung erfolgt nicht.</p>
 ${W
   ? `<p>Die Nebenkosten betragen pauschal CHF ${chf2(v.nebenkosten)} pro Monat für die Wohnung.</p>
-<p>Die Stromkosten werden pauschal mit CHF ${chf2(stromPP)} pro Person und Monat erhoben und gelten mit der Pauschale als abgegolten.</p>
+${stromGestaffelt?`<p>Die Stromkosten werden pauschal erhoben: CHF 45.00 pro Monat für die erste Person und CHF 25.00 pro Monat für jede weitere Person, bei ${pers} ${pers>1?"Personen":"Person"} somit CHF ${chf2(v.strom)} pro Monat. Damit gelten die Stromkosten als abgegolten.</p>`:`<p>Die Stromkosten werden pauschal mit CHF ${chf2(stromPP)} pro Person und Monat erhoben und gelten mit der Pauschale als abgegolten.</p>`}
 <p>Eine Änderung der Personenzahl ist dem Hauptmieter vorgängig schriftlich mitzuteilen; die Strompauschale wird ab dem Folgemonat entsprechend angepasst.</p>`
   : `<p>Die Stromkosten werden pauschal mit CHF ${chf2(v.strom)} pro Monat verrechnet.</p>`}
 ${W?`<p>Mit der Strompauschale ist der übliche Stromverbrauch abgegolten. Der Betrieb von Geräten mit überdurchschnittlich hohem Energieverbrauch (z. B. Mining-Rigs, Klimaanlagen) ist nur mit schriftlicher Zustimmung des Hauptmieters gestattet. Werden solche Geräte ohne Zustimmung betrieben, kann der Hauptmieter den dadurch entstehenden Mehrverbrauch nachverrechnen.</p>`:`<p>Überschreitet der Stromverbrauch den Durchschnitt einer vergleichbaren Wohnung um mehr als 10 %, kann der Hauptmieter eine Überprüfung verlangen und eine Nachzahlung geltend machen. Der Betrieb von Geräten mit überdurchschnittlich hohem Energieverbrauch (z. B. Mining-Rigs, Klimaanlagen) ist nur mit schriftlicher Zustimmung des Hauptmieters gestattet.</p>`}

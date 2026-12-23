@@ -1086,7 +1086,7 @@ function Bewerber({istAdmin,bewerber,rooms,tenants,apts,updateBewerber,deleteBew
     if (vtg && _zahl(vtg.aufschlag) != null) zutKautionAufschlag = _zahl(vtg.aufschlag);
     const zutMiete = _zahl(vtg && vtg.bruttomiete) ?? _zahl(room && room.miete);
     const zutApt = room ? apts.find(a => a.id === room.aptId) : null;
-    const zutStrom = _zahl(vtg && vtg.strom) ?? (zutApt && zutApt.vermietungsart === "wohnung" ? 25 * (Math.max(1, +b.personen || 1)) : 25);
+    const zutStrom = _zahl(vtg && vtg.strom) ?? (zutApt && zutApt.vermietungsart === "wohnung" ? stromWohnung(b.personen) : 25);
     // Kaution = (Bruttomiete + Strom) x Monate
     const zutKautionBetrag = _zahl(vtg && vtg.kautionBetrag) ?? ((zutMiete || 0) + zutStrom) * zutKautionMonate;
     // Sequenzielle ID: T01, T02, ... (nicht random!)
@@ -2276,7 +2276,7 @@ www.dthomes.ch`;
                 <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
                   <label className="fl" style={{margin:0}}>Anzahl Personen</label>
                   <input className="fi" type="number" min="1" max="10" value={vertragData.personen||1} style={{width:80,margin:0}} onChange={e=>{ const n=Math.max(1,+e.target.value||1); setVertragData(p=>wohnungVertragswerte(p, p.apt, null, n)); updateBewerber(b.id,{personen:n}); }}/>
-                  <span style={{fontSize:11.5,color:"#8a8174"}}>Strom CHF 25 pro Person. Nettomiete und Nebenkosten (Standard: frühere NK der Wohnung) unten in der Mietzins-Aufstellung anpassen.</span>
+                  <span style={{fontSize:11.5,color:"#8a8174"}}>Strom: {STROM_WOHNUNG_TEXT} Person. Nettomiete und Nebenkosten (Standard: frühere NK der Wohnung) unten in der Mietzins-Aufstellung anpassen.</span>
                 </div>
                 <MitmieterEditor value={vertragData.mitmieter} draft={vertragData._mmDraft}
                   onChange={(mm, draft) => { setVertragData(p => ({ ...p, mitmieter: mm, _mmDraft: draft })); updateBewerber(b.id, { mitmieter: mm ? { ...mm, aktiv: true } : (draft && Object.keys(draft).length ? { ...draft, aktiv: false } : null) }); }}/>

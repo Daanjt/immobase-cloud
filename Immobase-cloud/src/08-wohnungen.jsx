@@ -709,7 +709,7 @@ function Wohnungen({parkplaetze=[],apts,rooms,tenants,partners,updateApt,insertA
             </div>
             <div className="frow">
               <div className="fg"><label className="fl">Nebenkosten (CHF/Mt.) · werden von der Bruttomiete abgezogen</label><input className="fi" type="number" min="0" value={newForm.nebenkosten_wohnung??""} onChange={NF("nebenkosten_wohnung")} placeholder={(+newForm.frueherer_nk>0)?`leer = wie bisher (CHF ${newForm.frueherer_nk})`:"leer = frühere NK, sonst CHF 100"}/></div>
-              <div className="fg"><label className="fl">Strom (CHF/Mt.)</label><div className="fi" style={{background:"#f3efe6",color:"#5a5448"}}>CHF 25 pro Person (fix)</div></div>
+              <div className="fg"><label className="fl">Strom (CHF/Mt.)</label><div className="fi" style={{background:"#f3efe6",color:"#5a5448"}}>{STROM_WOHNUNG_TEXT} Person</div></div>
             </div>
           </>)}
         </>)}
@@ -896,7 +896,7 @@ function Wohnungen({parkplaetze=[],apts,rooms,tenants,partners,updateApt,insertA
                 {zeile("Nettomiete",ein(uNetto,setUNetto,"z.B. 1650"))}
                 {zeile("Nebenkosten",ein(form.nebenkosten_wohnung,setUNk,String(uK)))}
                 {summe("Brutto",(uB!==""&&uB!=null)?n(uB):"-","#5a6e4a")}
-                {hinweis("Nebenkosten leer = wie bisher (frühere NK). Zzgl. Strom CHF 25 pro Person")}
+                {hinweis("Nebenkosten leer = wie bisher (frühere NK). Zzgl. Strom "+STROM_WOHNUNG_TEXT+" Person")}
               </div>
             </div>
           </div>);

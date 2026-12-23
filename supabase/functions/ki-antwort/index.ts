@@ -171,7 +171,7 @@ async function angebot(sb: any): Promise<string> {
     const mbW = pd(a.mietbeginn);
     const neu = mbW && mbW > h ? ` HINWEIS NOCH BEWOHNT: Verfügbar ab ${fd(mbW)}, aktuell noch bewohnt. Besichtigung vor Ort erst kurz vor Mietbeginn möglich. Nicht erwähnen, dass wir die Wohnung übernehmen oder anmieten, nur ab wann sie verfügbar ist (Rücktrittsklausel und Zahlung erst nach Besichtigung kurz erwähnen).` : "";
     if (a.vermietungsart === "wohnung") {
-      zeilenWhg.push(`- Wohnung ${a.zimmer || ""} Zimmer, ${a.flaeche ? a.flaeche + " m², " : ""}${a.stockwerk || ""}, ${ort}: CHF ${r.miete} brutto pro Monat (zzgl. Strom CHF 25 pro Person), frei ab ${ab}, ${dauer}. ${String(a.matterport_url || "").trim() ? "Fotos und 3D-Rundgang" : "Nur Fotos, KEIN 3D-Rundgang"}. Link: www.dthomes.ch/wohnungen/${slug(a)}${neu}`);
+      zeilenWhg.push(`- Wohnung ${a.zimmer || ""} Zimmer, ${a.flaeche ? a.flaeche + " m², " : ""}${a.stockwerk || ""}, ${ort}: CHF ${r.miete} brutto pro Monat (zzgl. Strom CHF 45 für die erste Person, CHF 25 für jede weitere), frei ab ${ab}, ${dauer}. ${String(a.matterport_url || "").trim() ? "Fotos und 3D-Rundgang" : "Nur Fotos, KEIN 3D-Rundgang"}. Link: www.dthomes.ch/wohnungen/${slug(a)}${neu}`);
     } else {
       zeilenWg.push(`- WG-Zimmer ${r.qm ? r.qm + " m²" : ""}${r.balkon ? " mit Balkon" : ""} in einer ${a.zimmer || ""}-Zimmer-WG, ${ort}: CHF ${r.miete} pro Monat inkl. Nebenkosten (zzgl. Strom CHF 25), frei ab ${ab}, ${dauer}. ${String(a.matterport_url || "").trim() ? "Fotos und 3D-Rundgang" : "Nur Fotos, KEIN 3D-Rundgang"}. Link: www.dthomes.ch/zimmer/${slug(a)}${alterSpanne(a.id, r.id, stich)}${neu}`);
     }

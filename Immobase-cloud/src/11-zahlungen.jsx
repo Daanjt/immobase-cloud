@@ -159,7 +159,7 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
     const _apt = room ? (apts||[]).find(a => a.id === room.aptId) : null;
     const _wohn = !!(_apt && _apt.vermietungsart === "wohnung");
     const _pers = +tenant.personen || 1;
-    const _strom = (tenant.strom!=null && tenant.strom!=="") ? +tenant.strom : (_wohn ? 25 * _pers : 25);
+    const _strom = (tenant.strom!=null && tenant.strom!=="") ? +tenant.strom : (_wohn ? stromWohnung(_pers) : 25);
     if (tenant.mietzins != null && tenant.mietzins !== "") {
       // Fixer Mietzins des Mieters hat immer Vorrang (Zimmer kann fuer Nachmieter neu bepreist sein)
       bruttomiete = (+tenant.mietzins || 0) + _strom;

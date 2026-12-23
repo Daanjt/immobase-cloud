@@ -280,6 +280,10 @@ function parseDMY(s){if(!s)return null;const parts=s.split(".");if(parts.length=
 // Standard-Einzug: am 1. = voller Monat, am 16. = halber Monat. Anderer Tag: tagesgenau anteilig pro Tag.
 // Manueller Betrag (t.miete_erster_monat, inkl. Strom) hat immer Vorrang.
 // Gibt {faktor, betrag, art, note} zurueck; betrag ist gesetzt, wenn ein manueller Betrag gilt (ersetzt dann voll*faktor).
+// Strompauschale Wohnung (unmoebliert): CHF 45 fuer die erste Person, CHF 25 fuer jede weitere Person (ab 23.12.2026).
+// Bestehende Mieter behalten ihren im Mieter gespeicherten Betrag (tenants.strom).
+function stromWohnung(pers){ const p = Math.max(1, +pers || 1); return 45 + 25 * (p - 1); }
+const STROM_WOHNUNG_TEXT = "CHF 45 für die erste Person, CHF 25 für jede weitere";
 function einzugSpezial(d){ return !!d && d.getDate() !== 1 && d.getDate() !== 16; }
 function teilmonatAnteil(t, monatsStart, monatsEnde){
   const pd = (x) => { if(!x) return null; const str=String(x).trim(); let d=null;
