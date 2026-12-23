@@ -56,7 +56,22 @@ serve(async (req) => {
       if (!model) model = c.openai_image_model || "";
     }
     if (!key) return j({ error: "Kein OpenAI-Schluessel hinterlegt (Edge-Function-Secret OPENAI_API_KEY oder app_config.openai_api_key)." }, 200);
-    if (!model) model = "gpt-image-1.5";
+    // Kein Modell fest eingestellt: das beste verfuegbare gpt-image-Modell bei OpenAI nehmen
+    async function bestesModell(): Promise<string> {
+      try {
+        const r = await fetch("https://api.openai.com/v1/models", { headers: { Authorization: "Bearer " + key } });
+        const d = await r.json();
+        const ids: string[] = (d?.data || []).map((m: any) => String(m.id)).filter((id: string) => /^gpt-image/.test(id) && !/mini/.test(id) && !/\d{4}-\d{2}-\d{2}$/.test(id));
+        const ver = (id: string) => parseFloat((id.match(/gpt-image-(\d+(?:\.\d+)?)/) || [])[1] || "0");
+        ids.sort((a, b) => ver(b) - ver(a));
+        return ids[0] || "gpt-image-1";
+      } catch { return "gpt-image-1"; }
+    }
+    if (p.modelle) {
+      const r = await fetch("https://api.openai.com/v1/models", { headers: { Authorization: "Bearer " + key } }).then((x) => x.json()).catch(() => ({}));
+      return j({ eingestellt: model || null, verfuegbar: (r?.data || []).map((m: any) => m.id).filter((id: string) => /image|dall/.test(id)) });
+    }
+    if (!model) model = await bestesModell();
 
     // Nachbessern: freie Anweisung aus der Vorschau, angewendet auf die bereits bearbeitete Version
     const anweisung = (p.anweisung || "").toString().trim().slice(0, 600);
@@ -90,8 +105,19 @@ serve(async (req) => {
       headers: { Authorization: "Bearer " + key },
       body: form,
     });
-    const oaJson = await oa.json();
-    if (!oa.ok) return j({ error: oaJson?.error?.message || "OpenAI-Fehler" }, 200);
+    let oaJson = await oa.json();
+    // Eingestelltes Modell gibt es nicht (mehr): einmal mit dem besten verfuegbaren Modell wiederholen
+    if (!oa.ok && /does not exist|model_not_found|invalid model/i.test(String(oaJson?.error?.message || oaJson?.error?.code || ""))) {
+      const ersatz = await bestesModell();
+      if (ersatz && ersatz !== model) {
+        form.set("model", ersatz);
+        if (/^gpt-image-1/.test(ersatz)) form.set("input_fidelity", "high"); else form.delete("input_fidelity");
+        const oa2 = await fetch("https://api.openai.com/v1/images/edits", { method: "POST", headers: { Authorization: "Bearer " + key }, body: form });
+        oaJson = await oa2.json();
+        if (!oa2.ok) return j({ error: oaJson?.error?.message || "OpenAI-Fehler" }, 200);
+        model = ersatz;
+      } else return j({ error: oaJson?.error?.message || "OpenAI-Fehler" }, 200);
+    } else if (!oa.ok) return j({ error: oaJson?.error?.message || "OpenAI-Fehler" }, 200);
 
     const b64 = oaJson?.data?.[0]?.b64_json;
     if (!b64) return j({ error: "Leere Antwort vom Bildmodell." }, 200);
@@ -105,7 +131,7 @@ serve(async (req) => {
     const { error: upErr } = await sb.storage.from("assets").upload(newPath, bytes, { contentType: "image/png", upsert: false });
     if (upErr) return j({ error: "Speichern fehlgeschlagen: " + upErr.message }, 200);
 
-    return j({ path: newPath });
+    return j({ path: newPath, modell: model });
   } catch (e) {
     return j({ error: String(e) }, 200);
   }
