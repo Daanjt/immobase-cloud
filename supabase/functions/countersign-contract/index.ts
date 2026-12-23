@@ -122,13 +122,14 @@ function zahlInfo(contract, en) {
   const sg = +vertrag.aufschlag || 0;
   const total = (+vertrag.total || ((+vertrag.bruttomiete || 0) + (+vertrag.strom || 0) + sg)) + moebKosten(vertrag).mon;
   const referenz = `${en ? "Rent" : "Miete"} ${apt.adresse || ""} & ${fullName}`;
-  return { total, referenz, erste: ersteMiete(vertrag.einzug, total, apt.adresse, fullName, en, moebKosten(vertrag).einm) };
+  return { total, referenz, erste: ersteMiete(vertrag.einzug, total, apt.adresse, fullName, en, moebKosten(vertrag).einm, vertrag) };
 }
 
 // Einzug unter dem Monat: Einzug ab dem 15. = halber erster Monat, davor ganzer Monat (gleiche Regel wie Zahlungen und bexio), auf 5 Rappen gerundet.
 // Einmalige Moeblierungspauschale (einm) wird vor dem Einzug mit der ersten Miete bezahlt; dann gibt es
 // auch bei Einzug am 1. eine separate erste Zahlung (volle Miete + Pauschale).
-function ersteMiete(einzug, total, adresse, fullName, en, einm = 0) {
+// Optional (vertrag.teilmonat_tagesgenau / vertrag.miete_erster_monat): tagesgenau anteilig oder manueller Betrag fuer den Einzugsmonat.
+function ersteMiete(einzug, total, adresse, fullName, en, einm = 0, opt: any = {}) {
   let d = null;
   const t = String(einzug || "").trim();
   if (/^\d{4}-\d{2}-\d{2}/.test(t)) d = new Date(t.slice(0, 10) + "T12:00:00");
@@ -136,17 +137,22 @@ function ersteMiete(einzug, total, adresse, fullName, en, einm = 0) {
   einm = +einm || 0;
   if (!d || isNaN(d.getTime()) || !(total > 0)) return null;
   const tag = d.getDate();
-  const halb = tag >= 15;
-  if (!halb && !einm) return null;
-  const anteil = halb ? 0.5 : 1;
-  const miete = Math.round(total * anteil * 20) / 20;
+  const tage = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  const manRaw = opt && opt.miete_erster_monat;
+  const man = (manRaw === "" || manRaw == null || isNaN(+manRaw)) ? null : +manRaw;
+  const tagesgenau = !!(opt && opt.teilmonat_tagesgenau) && tag > 1;
+  const anteil = man != null ? null : (tagesgenau ? (tage - tag + 1) / tage : (tag >= 15 ? 0.5 : 1));
+  const miete = man != null ? Math.round(man * 20) / 20 : Math.round(total * (anteil as number) * 20) / 20;
+  const halb = anteil === 0.5;
+  const teil = man != null ? Math.abs(miete - total) > 0.001 : (anteil as number) < 1;
+  if (!teil && !einm) return null;
   const betrag = Math.round((miete + einm) * 20) / 20;
   const MDE = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
   const MEN = ["January","February","March","April","May","June","July","August","September","October","November","December"];
   const monat = (en ? MEN : MDE)[d.getMonth()];
   const folge = (en ? MEN : MDE)[(d.getMonth() + 1) % 12];
   const referenz = `${en ? "Rent" : "Miete"} ${monat}${einm ? (en ? " + furniture" : " + Möblierung") : ""} ${adresse || ""} & ${fullName}`.replace(/\s+/g, " ").trim();
-  return { betrag, miete, einm, voll: !halb, referenz, monat, folge, halb, tag };
+  return { betrag, miete, einm, voll: !teil, referenz, monat, folge, halb, teil, tag };
 }
 
 function confirmationEmailToTenant(contract, downloadLinks, sprache = "de", logoSrc = "https://mieter.dthomes.ch/dt-logo.png", qrSrc = "https://aohcqrxpsqronlcwssrk.supabase.co/storage/v1/object/public/email-assets/dt-qr.png", portalLink = "", hausinfos = "", qrErsteSrc = "") {
@@ -289,8 +295,8 @@ ${box(T("Deine Verlängerung", "Your extension"), rowVoll(T("Wohnung", "Apartmen
       ? (ER.voll
         ? T(`Bitte überweise vor deinem Einzug die erste Miete für den ${ER.monat} (${chf2(ER.miete)}) zusammen mit der einmaligen Möblierungspauschale (${chf2(ER.einm)}), insgesamt <strong>${chf2(ER.betrag)}</strong>. Am einfachsten scannst du den QR-Code mit deiner Banking-App:`, `Before you move in, please transfer your first rent for ${ER.monat} (${chf2(ER.miete)}) together with the one-time furniture fee (${chf2(ER.einm)}), in total <strong>${chf2(ER.betrag)}</strong>. The easiest way is to scan the QR code with your banking app:`)
         : ER.einm
-        ? T(`Da du am ${einzugStr} einziehst, bezahlst du für den ${ER.monat} nur den halben Monat (${chf2(ER.miete)}). Dazu kommt die einmalige Möblierungspauschale (${chf2(ER.einm)}). Bitte überweise den Gesamtbetrag von <strong>${chf2(ER.betrag)}</strong> vor deinem Einzug. Am einfachsten scannst du den QR-Code mit deiner Banking-App:`, `As you move in on ${einzugStr}, you only pay half a month for ${ER.monat} (${chf2(ER.miete)}). The one-time furniture fee (${chf2(ER.einm)}) is added to this. Please transfer the total of <strong>${chf2(ER.betrag)}</strong> before you move in. The easiest way is to scan the QR code with your banking app:`)
-        : T(`Da du am ${einzugStr} einziehst, bezahlst du für den ${ER.monat} nur den halben Monat: <strong>${chf2(ER.betrag)}</strong>. Bitte überweise diesen Betrag vor deinem Einzug. Am einfachsten scannst du den QR-Code mit deiner Banking-App:`, `As you move in on ${einzugStr}, you only pay half a month for ${ER.monat}: <strong>${chf2(ER.betrag)}</strong>. Please transfer this amount before you move in. The easiest way is to scan the QR code with your banking app:`))
+        ? T(`Da du am ${einzugStr} einziehst, bezahlst du für den ${ER.monat} ${ER.halb ? "nur den halben Monat" : "eine anteilige Miete"} (${chf2(ER.miete)}). Dazu kommt die einmalige Möblierungspauschale (${chf2(ER.einm)}). Bitte überweise den Gesamtbetrag von <strong>${chf2(ER.betrag)}</strong> vor deinem Einzug. Am einfachsten scannst du den QR-Code mit deiner Banking-App:`, `As you move in on ${einzugStr}, you ${ER.halb ? "only pay half a month" : "pay a prorated rent"} for ${ER.monat} (${chf2(ER.miete)}). The one-time furniture fee (${chf2(ER.einm)}) is added to this. Please transfer the total of <strong>${chf2(ER.betrag)}</strong> before you move in. The easiest way is to scan the QR code with your banking app:`)
+        : T(`Da du am ${einzugStr} einziehst, bezahlst du für den ${ER.monat} ${ER.halb ? "nur den halben Monat" : "eine anteilige Miete"}: <strong>${chf2(ER.betrag)}</strong>. Bitte überweise diesen Betrag vor deinem Einzug. Am einfachsten scannst du den QR-Code mit deiner Banking-App:`, `As you move in on ${einzugStr}, you ${ER.halb ? "only pay half a month" : "pay a prorated rent"} for ${ER.monat}: <strong>${chf2(ER.betrag)}</strong>. Please transfer this amount before you move in. The easiest way is to scan the QR code with your banking app:`))
         + zahlungErste
         + `<div style="margin:16px 0 0;">${ER.voll ? T(`Ab ${ER.folge} bezahlst du nur noch die Monatsmiete. Bitte richte dafür einen Dauerauftrag ein, jeweils fällig bis zum 25. des Vormonats:`, `From ${ER.folge} you only pay the monthly rent. Please set up a standing order for it, due by the 25th of the previous month:`) : T(`Ab ${ER.folge} gilt die volle Monatsmiete. Bitte richte dafür einen Dauerauftrag ein, jeweils fällig bis zum 25. des Vormonats:`, `From ${ER.folge} the full monthly rent applies. Please set up a standing order for it, due by the 25th of the previous month:`)}</div>` + zahlungMonat
       : T("Bitte überweise die erste Miete vor deinem Einzug und richte danach einen Dauerauftrag ein, jeweils fällig bis zum 25. des Vormonats. Am einfachsten scannst du den QR-Code mit deiner Banking-App:", "Please transfer your first rent before you move in and then set up a standing order, due by the 25th of the previous month. The easiest way is to scan the QR code with your banking app:") + zahlungMonat),

@@ -122,7 +122,7 @@ serve(async (req) => {
         type: "KbPositionCustom",
         amount: "1",
         unit_price: round2(v * factor).toFixed(2),
-        text: factor === 0.5 ? `${text} (halber Monat)` : text,
+        text: factor === 0.5 ? `${text} (halber Monat)` : (factor < 1 ? `${text} (anteilig)` : text),
         tax_id: tax,
         discount_in_percent: "0",
       }));
@@ -155,10 +155,14 @@ serve(async (req) => {
     // 3) Ein oder zwei Rechnungen je nach Einzugstag
     const obj = [p.aptAdresse, p.roomLabel].filter(Boolean).join(", ");
     const adr = obj ? ` – ${obj}` : "";
-    const halb = einzugTag(p.einzug || "") >= 15;
+    // Erster Monat: vom Frontend berechnet (Standard halb/voll, tagesgenau oder manuell), sonst Standardregel
+    const em = p.ersterMonat && typeof p.ersterMonat === "object" ? p.ersterMonat : null;
+    const faktor = em && +em.faktor > 0 ? +em.faktor : (einzugTag(p.einzug || "") >= 15 ? 0.5 : 1);
+    const halb = faktor === 0.5;
     const invoices: unknown[] = [];
-    if (halb) {
-      const inv1 = await makeInvoice(`Miete anteilig, halber erster Monat${adr}`, 0.5);
+    if (Math.abs(faktor - 1) > 0.0001) {
+      const titel1 = halb ? `Miete anteilig, halber erster Monat${adr}` : `Miete anteilig, erster Monat${adr}`;
+      const inv1 = await makeInvoice(titel1, faktor);
       const inv2 = await makeInvoice(`Miete ab Folgemonat${adr}`, 1);
       if (inv1) invoices.push(inv1);
       if (inv2) invoices.push(inv2);

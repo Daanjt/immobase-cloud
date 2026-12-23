@@ -1122,6 +1122,8 @@ function Bewerber({istAdmin,bewerber,rooms,tenants,apts,updateBewerber,deleteBew
       schluessel:false,furnished:b.moebliert==="ja",moebliert:b.moebliert==="ja",betreibung:false,
       einzug:einzugDate?new Date(einzugDate).toLocaleDateString("de-CH"):(b.einzug?new Date(b.einzug).toLocaleDateString("de-CH"):""),
       auszug:"",schluessel_nr:"",
+      teilmonat_tagesgenau: !!(vtg && vtg.teilmonat_tagesgenau),
+      miete_erster_monat: (vtg && vtg.miete_erster_monat !== "" && vtg.miete_erster_monat != null && !isNaN(+vtg.miete_erster_monat)) ? +vtg.miete_erster_monat : null,
       roomId: istNachmieter ? selZimmer : undefined,
       owner: b.owner || "",
       personen: b.personen != null && b.personen !== "" ? +b.personen : null,
@@ -2300,6 +2302,26 @@ www.dthomes.ch`;
                 );
               })()}
             </div>
+            {(() => {
+              const d = _pdZ(vertragData.einzug);
+              if (!d || d.getDate() === 1) return null;
+              const tage = new Date(d.getFullYear(), d.getMonth()+1, 0).getDate();
+              const voll = +vertragData.total || ((+vertragData.bruttomiete || 0) + ((vertragData.strom != null && vertragData.strom !== "") ? +vertragData.strom : 25) + (+vertragData.aufschlag || 0));
+              const std = d.getDate() >= 15 ? 0.5 : 1;
+              const tg = (tage - d.getDate() + 1) / tage;
+              const auto = Math.round(voll * (vertragData.teilmonat_tagesgenau ? tg : std) * 20) / 20;
+              return (
+                <div style={{margin:"0 0 10px",padding:"8px 12px",background:"#faf7f0",border:"1px solid #ece4d3",borderRadius:6,fontSize:11.5,color:"#5a5448"}}>
+                  <div style={{marginBottom:6}}>Miete Einzugsmonat: Standard {std===0.5?"halbe Miete (Einzug ab dem 15.)":"voller Monat (Einzug vor dem 15.)"}.</div>
+                  <label style={{display:"flex",alignItems:"center",gap:8,cursor:"pointer",marginBottom:6}}><input type="checkbox" checked={!!vertragData.teilmonat_tagesgenau} onChange={e=>setVertragData(p=>({...p,teilmonat_tagesgenau:e.target.checked}))} style={{width:15,height:15}}/>Tagesgenau anteilig ({tage - d.getDate() + 1}/{tage} Tage)</label>
+                  <div style={{display:"flex",alignItems:"center",gap:8}}>
+                    <span>Manuell (CHF, inkl. Strom):</span>
+                    <input className="fi" type="number" step="0.05" style={{width:120,margin:0,padding:"5px 8px"}} value={vertragData.miete_erster_monat??""} onChange={e=>setVertragData(p=>({...p,miete_erster_monat:e.target.value}))} placeholder={voll?String(auto):"leer = automatisch"}/>
+                    <span style={{color:"#8a8174"}}>{(vertragData.miete_erster_monat===""||vertragData.miete_erster_monat==null) && voll ? `automatisch: CHF ${auto.toFixed(2)} inkl. Strom` : ""}</span>
+                  </div>
+                </div>
+              );
+            })()}
             <div className="fg" style={{marginBottom:8}}>
               <label className="fl">Enddatum · optional, macht den Vertrag befristet</label>
               <input className="fi" type="date" max={vertragData.apt?.mietende?toDateInputValue(vertragData.apt.mietende):undefined} value={vertragData.mietende?vertragData.mietende.split("T")[0]:""} onChange={e=>setVertragData(p=>({...p,mietende:e.target.value}))}/>

@@ -207,20 +207,13 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
     let soll = getExpectedMiete(t);
     const room = rooms.find(r => r.tenantId === t.id) || rooms.find(r => r.id === t.roomId);
     const apt = room ? apts.find(a => a.id === room.aptId) : null;
-    // Teilmonat: halbmonatlich. Einzug ab dem 15. bzw. Auszug bis und mit dem 15. -> halbe Miete
-    const einzug = parseDate(t.einzug);
-    const auszug = parseDate(t.auszug);
-    const einzugInMonth = einzug && einzug >= monatsStart && einzug <= monatsEnde;
-    const auszugInMonth = auszug && auszug >= monatsStart && auszug <= monatsEnde;
-    const isPartialMonth = einzugInMonth || auszugInMonth;
+    // Teilmonat: Standard halbmonatlich (Einzug ab dem 15. bzw. Auszug bis und mit dem 15. -> halbe Miete),
+    // optional tagesgenau oder mit manuellem Betrag (teilmonatAnteil in 00-basis)
     let partialNote = "";
-    if (isPartialMonth) {
-      const half = (einzugInMonth && einzug.getDate() >= 15) || (auszugInMonth && auszug.getDate() <= 15);
-      if (half) soll = soll / 2;
-      const parts = [];
-      if (einzugInMonth) parts.push(`Einzug ${fmtDateDE(t.einzug)}`);
-      if (auszugInMonth) parts.push(`Auszug ${fmtDateDE(t.auszug)}`);
-      partialNote = `${parts.join(" · ")}${half ? " · halbe Miete" : " · voller Monat"}`;
+    const tm = teilmonatAnteil(t, monatsStart, monatsEnde);
+    if (tm.note) {
+      soll = tm.betrag != null ? tm.betrag : Math.round(soll * tm.faktor * 20) / 20;
+      partialNote = tm.note;
     }
     // Parkplatz gehoert zum monatlichen Soll des Mieters
     const park = parkMonat(t.id);
@@ -249,7 +242,7 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
       ist,
       diff,
       status: p?.status || "offen",
-      isPartialMonth,
+      isPartialMonth: !!tm.note,
       partialNote,
       parkEinkauf: park.einkauf,
     };

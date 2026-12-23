@@ -737,6 +737,9 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
       geburt:form.geburt,nat:form.nat,
       adresse:form.adresse,plz:form.plz,ort:form.ort,
       einzug:form.einzug,auszug:form.auszug,
+      teilmonat_tagesgenau:!!form.teilmonat_tagesgenau,
+      miete_erster_monat:(form.miete_erster_monat===""||form.miete_erster_monat==null)?null:+form.miete_erster_monat,
+      miete_letzter_monat:(form.miete_letzter_monat===""||form.miete_letzter_monat==null)?null:+form.miete_letzter_monat,
       beruf:form.beruf,arbeitgeber:form.arbeitgeber,
       einkommen:form.einkommen,type:form.type,
       kautionOpt:form.kautionOpt,kautionMonate:+form.kautionMonate||0,
@@ -950,6 +953,12 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
               const _bW = !!(apt && apt.vermietungsart === "wohnung");
               const _bNk = _bW ? nkWohnung(apt) : 100;
               const netto = Math.max(0, basis - _bNk);
+              const _bAm = { nettomiete: netto, nebenkosten: _bW ? (_bNk + 25 * Math.max(1, +tenant.personen || 1)) : 125, aufschlag: feeVon(tenant), moeblierung: moeblVon(tenant) };
+              const _bErst = (() => { const d = parseDMY(tenant.einzug); if (!d || isNaN(d)) return null;
+                const tm = teilmonatAnteil({ ...tenant, auszug: "" }, new Date(d.getFullYear(), d.getMonth(), 1), new Date(d.getFullYear(), d.getMonth()+1, 0, 23,59,59,999));
+                const summe = Object.values(_bAm).reduce((a,v)=>a+(+v||0),0);
+                const faktor = tm.betrag != null ? (summe > 0 ? tm.betrag / summe : 1) : tm.faktor;
+                return { faktor, art: tm.art }; })();
               const doBexio = async () => {
                 if(!confirm("QR-Rechnung(en) als Entwurf in Bexio erstellen?")) return;
                 toast("Bexio: erstelle Rechnung …");
@@ -960,7 +969,9 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
                   aptAdresse: apt ? apt.adresse : "",
                   roomLabel: _bW ? "Wohnung" : (room ? ("Zimmer " + (room.id||"")) : ""),
                   einzug: tenant.einzug || "",
-                  amounts: { nettomiete: netto, nebenkosten: _bW ? (_bNk + 25 * Math.max(1, +tenant.personen || 1)) : 125, aufschlag: feeVon(tenant), moeblierung: moeblVon(tenant) },
+                  amounts: _bAm,
+                  // Erster Monat: Standard (halb/voll), tagesgenau oder manueller Betrag
+                  ersterMonat: _bErst,
                 }});
                 if(error || (data && data.error)){ toast("Bexio-Fehler", "error"); console.error("bexio-invoice", error||data); return; }
                 const nrs = ((data&&data.invoices)||[]).map(x=>x.nr).filter(Boolean).join(", ");
@@ -1217,6 +1228,15 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
 
         <div style={{fontSize:9.5,color:"#8a8174",textTransform:"uppercase",letterSpacing:".25em",marginTop:18,marginBottom:10,fontWeight:500}}>Mietverhältnis</div>
         <div className="frow"><div className="fg"><label className="fl">Einzug</label><input className="fi" value={form.einzug||""} onChange={F("einzug")}/></div><div className="fg"><label className="fl">Auszug</label><input className="fi" value={form.auszug||""} onChange={F("auszug")}/></div></div>
+        <div style={{margin:"-4px 0 12px",padding:"10px 12px",background:"#faf7f0",border:"1px solid #ece4d3",borderRadius:6}}>
+          <div style={{fontSize:10,color:"#8a8174",textTransform:"uppercase",letterSpacing:".15em",fontWeight:500,marginBottom:6}}>Miete im Ein- und Auszugsmonat</div>
+          <div style={{fontSize:11,color:"#8a8174",marginBottom:8}}>Standard: Einzug ab dem 15. bzw. Auszug bis und mit dem 15. = halbe Miete, sonst voller Monat.</div>
+          <label style={{display:"flex",alignItems:"center",gap:8,fontSize:12,color:"#5a5448",marginBottom:8,cursor:"pointer"}}><input type="checkbox" checked={!!form.teilmonat_tagesgenau} onChange={e=>setForm(p=>({...p,teilmonat_tagesgenau:e.target.checked}))} style={{width:16,height:16}}/>Tagesgenau anteilig berechnen (spezifisches Datum)</label>
+          <div className="frow" style={{marginBottom:0}}>
+            <div className="fg" style={{marginBottom:0}}><label className="fl">Einzugsmonat manuell (CHF, inkl. Strom)</label><input className="fi" type="number" step="0.05" value={form.miete_erster_monat??""} onChange={F("miete_erster_monat")} placeholder="leer = automatisch"/></div>
+            <div className="fg" style={{marginBottom:0}}><label className="fl">Auszugsmonat manuell (CHF, inkl. Strom)</label><input className="fi" type="number" step="0.05" value={form.miete_letzter_monat??""} onChange={F("miete_letzter_monat")} placeholder="leer = automatisch"/></div>
+          </div>
+        </div>
         <div className="frow"><div className="fg"><label className="fl">Kaution-Variante</label><select className="fi" value={form.kautionOpt||""} onChange={e=>{
           const opt=e.target.value;
           const monate=opt==="3x"?3:opt==="2x"?2:opt==="1x"?1:0;
