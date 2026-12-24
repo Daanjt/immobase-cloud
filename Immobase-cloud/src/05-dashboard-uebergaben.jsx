@@ -12,8 +12,11 @@ function ersteMieteStatus(t, zahlungen){
   const mitFolge = ez.getDate() > 16;
   const fd = new Date(ez.getFullYear(), ez.getMonth()+1, 1);
   const m2 = mitFolge ? finde(fd.getFullYear(), fd.getMonth()+1) : null;
-  const ok = !!(m1 && m1.status === "bezahlt") && (!mitFolge || !!(m2 && m2.status === "bezahlt"));
-  const z = (x, j, m) => x ? `${x.monat}/${x.jahr}: ${x.status}` : `${m}/${j}: nicht erfasst`;
+  // Fehlt nur ein kleiner Rest (z.B. Bankgebuehren, max. CHF 50 bzw. 5 %), gilt die Miete fuer die Uebergabe als bezahlt; der Rest laeuft in den Zahlungen weiter
+  const rest = (x) => (x && x.betrag_ist != null && x.betrag_soll != null) ? Math.round((+x.betrag_soll - +x.betrag_ist) * 100) / 100 : null;
+  const gut = (x) => !!x && (x.status === "bezahlt" || (x.status !== "erlassen" && +x.betrag_ist > 0 && rest(x) != null && rest(x) <= Math.max(50, 0.05 * +x.betrag_soll)));
+  const ok = gut(m1) && (!mitFolge || gut(m2));
+  const z = (x, j, m) => x ? (`${x.monat}/${x.jahr}: ${x.status}` + (x.status !== "bezahlt" && gut(x) && rest(x) > 0 ? ` (bis auf CHF ${rest(x)} bezahlt, Rest folgt)` : "")) : `${m}/${j}: nicht erfasst`;
   const info = (m1 || m2 || mitFolge) ? z(m1, ez.getFullYear(), ez.getMonth()+1) + (mitFolge ? ` · ${z(m2, fd.getFullYear(), fd.getMonth()+1)} (Einzug nach dem 16.: Folgemonat auch vorab)` : "") : "Noch keine Zahlung für den Einzugsmonat erfasst";
   return { ok, info, mitFolge };
 }
