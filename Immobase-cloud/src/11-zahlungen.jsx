@@ -124,6 +124,9 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
     // Nur ausblenden, wenn dazu keine Zahlung erfasst ist.
     if (einzug && auszug && auszug <= einzug && !(payments||[]).some(p => p.tenantId === t.id)) return false;
 
+    // Archivierter Mieter, dem der Betrag erlassen wurde (alle erfassten Zahlungen "erlassen"): ganz aus den Finanzen nehmen
+    { const eig=(payments||[]).filter(p => p.tenantId === t.id); if (t.status === "archiviert" && eig.length && eig.every(p => p.status === "erlassen")) return false; }
+
     // Testmieter nie in den Zahlungen zeigen
     if (/^TEST/i.test(String(t.id||""))) return false;
 
