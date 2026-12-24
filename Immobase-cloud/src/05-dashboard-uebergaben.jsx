@@ -162,7 +162,7 @@ function Uebergaben({apts,rooms,tenants,bewerber,protokolle,navigateTo,updateTen
   useEffect(() => {
     const ids = einzugIds ? einzugIds.split(",") : [];
     if (!ids.length) { setZahlungen([]); return; }
-    supabase.from("payments").select("tenant_id,jahr,monat,status").in("tenant_id", ids).then(({ data }) => setZahlungen(data || []));
+    supabase.from("payments").select("tenant_id,jahr,monat,status,betrag_soll,betrag_ist").in("tenant_id", ids).then(({ data }) => setZahlungen(data || []));
   }, [einzugIds]);
   // nur rund um den Einzug zeigen: ab Vertrag bis 7 Tage nach Einzug (danach ist der Mieter laengst drin)
   const zeigeEinzugBereit = (s) => s.daysTilEinzug != null && s.daysTilEinzug >= -7;
