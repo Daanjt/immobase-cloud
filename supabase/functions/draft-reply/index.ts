@@ -11,7 +11,7 @@ Deno.serve(async (req) => {
   if (!wer || !(wer.server || wer.role === "admin" || wer.role === "akquise")) return verweigert(cors);
   try {
     // deal_id (Wohnungs-Pipeline) oder organisation (Partner-Pipeline); message_id + postfach: auf genau diese Mail antworten
-    const { deal_id, organisation, message_id, postfach } = await req.json().catch(() => ({}));
+    const { deal_id, organisation, message_id, postfach, sie } = await req.json().catch(() => ({}));
     if (!deal_id && !organisation) return json({ error: "deal_id oder organisation fehlt" }, 400);
     const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const { data: cfg } = await sb.from("app_config").select("key,value").in("key", ["graph_tenant_id", "graph_client_id", "graph_client_secret", "graph_mailbox", "anthropic_api_key", "anthropic_model"]);
@@ -55,7 +55,13 @@ Deno.serve(async (req) => {
 
     const vorname = (deal.contact_name || "").trim().split(" ")[0] || "";
     const adr = [deal.strasse, [deal.plz, deal.ort].filter(Boolean).join(" ")].filter(Boolean).join(", ");
-    const sys = "Du bist " + ichName + " von D&T Homes in Zürich. D&T Homes mietet möblierte und unmöblierte Wohnungen von Verwaltungen und Eigentümern zu marktüblichen Konditionen an und vermietet sie möbliert an Studierende und Young Professionals weiter. Nutzen für die Verwaltung: ein zuverlässiger Vertragspartner, planbare Mieteinnahmen, kein Leerstand, und D&T übernimmt Vermarktung, Mieterbetreuung und Rückgabe. Du schreibst professionell, freundlich, per Du (Schweizer Stil), knapp und konkret. Kein Em-Dash, Schweizer ss statt ß. Schreibe nur den Mailtext, ohne Betreff, ohne Signatur, ohne Anrede-Erklärungen.";
+    // Anrede: explizit vom Client, sonst wie beim Kontakt hinterlegt (kontakte.anrede)
+    let sieForm = sie === true;
+    if (sie === undefined && deal.contact_email) {
+      const { data: kk } = await sb.from("kontakte").select("anrede").ilike("email", String(deal.contact_email).trim()).limit(1);
+      sieForm = !!(kk && kk[0] && kk[0].anrede === "sie");
+    }
+    const sys = "Du bist " + ichName + " von D&T Homes in Zürich. D&T Homes mietet möblierte und unmöblierte Wohnungen von Verwaltungen und Eigentümern zu marktüblichen Konditionen an und vermietet sie möbliert an Studierende und Young Professionals weiter. Nutzen für die Verwaltung: ein zuverlässiger Vertragspartner, planbare Mieteinnahmen, kein Leerstand, und D&T übernimmt Vermarktung, Mieterbetreuung und Rückgabe. Du schreibst professionell, freundlich, " + (sieForm ? "per Sie (Sie-Form, Ihnen, Ihr; Schlussformel kommt aus der Signatur)" : "per Du") + " (Schweizer Stil), knapp und konkret. Kein Em-Dash, Schweizer ss statt ß. Schreibe nur den Mailtext, ohne Betreff, ohne Signatur, ohne Anrede-Erklärungen.";
     const kontaktName = deal.contact_name || absenderName || "";
     const kontext = deal_id ? `Anfrage zur Wohnung ${adr || "(Adresse unbekannt)"}, Verwaltung ${deal.agency_name || "unbekannt"}, Ansprechperson ${kontaktName || "unbekannt"}.` : `Partner-Akquise: wir haben ${organisation} angeschrieben, um mit ihnen generell zusammenzuarbeiten (Wohnungen für unser Modell anmieten). Ansprechperson ${kontaktName || "unbekannt"}.`;
     const usr = `Kontext: ${kontext}\n\nDie Ansprechperson hat uns geantwortet:\n"""\n${incoming.slice(0, 4000)}\n"""\n\nSchreibe einen passenden, konkreten Antwort-Entwurf auf diese Nachricht. Beginne mit "Guten Tag ${(kontaktName.split(" ")[0]) || ""},". Gehe auf die Punkte der Person ein, beantworte Fragen so gut wie möglich aus D&T-Sicht, und schlage bei Bedarf einen nächsten Schritt vor (z. B. Vertrag zusenden, kurzes Telefonat, Besichtigung). Halte es kurz.`;
