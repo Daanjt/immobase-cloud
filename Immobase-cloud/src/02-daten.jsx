@@ -743,12 +743,12 @@ function useSupabaseData() {
   const [parkplaetze, setParkplaetze] = useState([]);
   const [parkVertraege, setParkVertraege] = useState([]);
   async function loadParkVertraege() {
-    const {data, error} = await supabase.from("contracts").select("id, token, tenant_id, apt_id, contract_type, status, mieter_email, mieter_vorname, mieter_nachname, sent_at, opened_at, signed_at, countersigned_at, expires_at, created_at, signed_pdfs, signed_pdf_path, unsigned_pdfs, parkplatz_id:contract_data->>parkplatz_id").eq("contract_type","parkplatz").order("created_at", {ascending:false});
+    const {data, error} = await supabase.from("contracts").select("pp_name:contract_data->parkplatz->>bezeichnung, id, token, tenant_id, apt_id, contract_type, status, mieter_email, mieter_vorname, mieter_nachname, sent_at, opened_at, signed_at, countersigned_at, expires_at, created_at, signed_pdfs, signed_pdf_path, unsigned_pdfs, parkplatz_id:contract_data->>parkplatz_id").eq("contract_type","parkplatz").order("created_at", {ascending:false});
     if (error) { console.warn("Parkplatzverträge:", error.message); return; }
     setParkVertraege((data||[]).map(c=>({id:c.id, token:c.token, tenantId:c.tenant_id, aptId:c.apt_id, roomId:null, bewerberId:null, contractType:c.contract_type, status:c.status,
       mieterEmail:c.mieter_email, mieterVorname:c.mieter_vorname, mieterNachname:c.mieter_nachname, sentAt:c.sent_at, openedAt:c.opened_at, signedAt:c.signed_at,
       countersignedAt:c.countersigned_at, expiresAt:c.expires_at, createdAt:c.created_at, signedPdfs:c.signed_pdfs, signedPdfPath:c.signed_pdf_path, unsignedPdfs:c.unsigned_pdfs,
-      parkplatzId:c.parkplatz_id, signUrl:c.token?`https://mieter.dthomes.ch/${c.token}`:null})));
+      parkplatzId:c.parkplatz_id, parkplatzName:c.pp_name||null, signUrl:c.token?`https://mieter.dthomes.ch/${c.token}`:null})));
   }
   async function loadParkplaetze() {
     const {data, error} = await supabase.from(ppQuelle()).select("*").order("adresse").order("bezeichnung");

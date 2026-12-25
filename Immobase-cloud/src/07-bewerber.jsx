@@ -509,11 +509,23 @@ function HandoverConfirmButton({protocol, onDone}){
 // Vertragskarte: einheitliche, uebersichtliche Darstellung eines Vertrags mit Zeitstrahl
 // (Gesendet -> Geoeffnet -> Mieter unterschrieben -> Gegengezeichnet), Hinweis zum naechsten Schritt und Aktionen.
 const VERTRAG_TYP_NAMEN = { untermietvertrag_und_anfangsmietzins: "Untermietvertrag + Anfangsmietzins", untermietvertrag: "Untermietvertrag", anfangsmietzins: "Anfangsmietzinsformular", verlaengerung: "Verlängerung", nachtrag: "Nachtrag", parkplatz: "Parkplatzvertrag" };
+// Um welches Objekt geht es? z.B. "Feldeggstrasse 30 · Zimmer 4 (A2-4)" oder "Josefstrasse 200 · Wohnung (A32)"
+function vertragObjektText(c){
+  if (!c) return "";
+  if (c.contractType === "parkplatz") return c.parkplatzName ? "Parkplatz " + c.parkplatzName : "Parkplatz";
+  const d = (typeof window !== "undefined" && window.__IB_DATA) || {};
+  const r = c.roomId ? (d.rooms || []).find(x => x.id === c.roomId) : null;
+  const a = (d.apts || []).find(x => x.id === ((r && r.aptId) || c.aptId));
+  const adr = a ? (a.adresse || "") : "";
+  if (a && a.vermietungsart === "wohnung") return [adr, `Wohnung (${a.id})`].filter(Boolean).join(" · ");
+  if (c.roomId) { const nr = String(c.roomId).split("-")[1]; return [adr, nr ? `Zimmer ${nr} (${c.roomId})` : c.roomId].filter(Boolean).join(" · "); }
+  return adr || c.aptId || "";
+}
 function vtDatum(iso, mitZeit){ if(!iso) return ""; const d=new Date(iso); if(isNaN(d)) return ""; const t=d.toLocaleDateString("de-CH",{day:"2-digit",month:"2-digit",year:"numeric"}); return mitZeit ? t+", "+d.toLocaleTimeString("de-CH",{hour:"2-digit",minute:"2-digit"}) : t; }
 function VertragKarte({ c, onReload, onWithdraw, onDelete, onSigned, kompakt }){
   const [mehr, setMehr] = useState(false);
   const typName = VERTRAG_TYP_NAMEN[c.contractType] || "Vertrag";
-  const objekt = c.roomId ? objektLabel(c.roomId) : (c.aptId || "");
+  const objekt = vertragObjektText(c);
   const aus = ["zurueckgezogen","abgelaufen"].includes(c.status);
   const fertig = ["signiert","abgeschlossen"].includes(c.status);
   const mieterOk = !!c.signedAt || ["mieter_signiert","signiert","abgeschlossen"].includes(c.status);
@@ -1810,6 +1822,7 @@ www.dthomes.ch`;
                   <div style={{fontSize:13.5,fontWeight:600,minWidth:0}}>
                     {`${c.mieterVorname||""} ${c.mieterNachname||""}`.trim() || "Unbenannt"}
                     <span style={{fontSize:11,color:"#b0c8e0",fontWeight:400,marginLeft:8}}>{typLabel(c.contractType)}</span>
+                    {vertragObjektText(c) && <div style={{fontSize:12,color:"#dfe8f2",fontWeight:400,marginTop:2}}>{vertragObjektText(c)}</div>}
                   </div>
                   <CountersignButton contract={c} onDone={loadContracts} light />
                 </div>

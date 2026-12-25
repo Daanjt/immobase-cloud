@@ -811,6 +811,7 @@ function Dashboard({istAdmin=true,parkVertraege=[],loadParkVertraege,parkplaetze
                   <div style={{fontSize:13.5,fontWeight:600,minWidth:0}}>
                     {`${c.mieterVorname||""} ${c.mieterNachname||""}`.trim() || "Unbenannt"}
                     <span style={{fontSize:11,color:"#b0c8e0",fontWeight:400,marginLeft:8}}>{typLabel(c.contractType)}</span>
+                    {vertragObjektText(c) && <div style={{fontSize:12,color:"#dfe8f2",fontWeight:400,marginTop:2}}>{vertragObjektText(c)}</div>}
                   </div>
                   <CountersignButton contract={c} onDone={c.contractType==="parkplatz" ? loadParkVertraege : loadContracts} onSigned={c.contractType==="parkplatz" ? (()=>{}) : undefined} light />
                 </div>
