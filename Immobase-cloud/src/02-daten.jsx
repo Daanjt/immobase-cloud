@@ -867,7 +867,7 @@ function useSupabaseData() {
   
   async function loadContracts() {
     try {
-      const { data, error } = await supabase.from("contracts").select("id, token, bewerber_id, tenant_id, room_id, apt_id, contract_type, status, mieter_email, mieter_vorname, mieter_nachname, sent_at, opened_at, signed_at, expires_at, created_at, updated_at, bemerkung, signed_pdf_path, signed_pdfs, signed_ip, signed_user_agent").neq("contract_type", "parkplatz").order("created_at", { ascending: false });
+      const { data, error } = await supabase.from("contracts").select("id, token, bewerber_id, tenant_id, room_id, apt_id, contract_type, status, mieter_email, mieter_vorname, mieter_nachname, sent_at, opened_at, signed_at, countersigned_at, expires_at, created_at, updated_at, bemerkung, signed_pdf_path, signed_pdfs, signed_ip, signed_user_agent").neq("contract_type", "parkplatz").order("created_at", { ascending: false });
       if (error) throw error;
       setContracts((data || []).map(c => ({
         id: c.id,
@@ -884,6 +884,7 @@ function useSupabaseData() {
         sentAt: c.sent_at,
         openedAt: c.opened_at,
         signedAt: c.signed_at,
+        countersignedAt: c.countersigned_at,
         expiresAt: c.expires_at,
         createdAt: c.created_at,
         updatedAt: c.updated_at,

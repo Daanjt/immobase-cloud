@@ -506,6 +506,85 @@ function HandoverConfirmButton({protocol, onDone}){
   </>);
 }
 // Gegenzeichnen darf nur Admin (auch serverseitig geprueft); alle anderen sehen nur den Status
+// Vertragskarte: einheitliche, uebersichtliche Darstellung eines Vertrags mit Zeitstrahl
+// (Gesendet -> Geoeffnet -> Mieter unterschrieben -> Gegengezeichnet), Hinweis zum naechsten Schritt und Aktionen.
+const VERTRAG_TYP_NAMEN = { untermietvertrag_und_anfangsmietzins: "Untermietvertrag + Anfangsmietzins", untermietvertrag: "Untermietvertrag", anfangsmietzins: "Anfangsmietzinsformular", verlaengerung: "Verlängerung", nachtrag: "Nachtrag", parkplatz: "Parkplatzvertrag" };
+function vtDatum(iso, mitZeit){ if(!iso) return ""; const d=new Date(iso); if(isNaN(d)) return ""; const t=d.toLocaleDateString("de-CH",{day:"2-digit",month:"2-digit",year:"numeric"}); return mitZeit ? t+", "+d.toLocaleTimeString("de-CH",{hour:"2-digit",minute:"2-digit"}) : t; }
+function VertragKarte({ c, onReload, onWithdraw, onDelete, onSigned, kompakt }){
+  const [mehr, setMehr] = useState(false);
+  const typName = VERTRAG_TYP_NAMEN[c.contractType] || "Vertrag";
+  const objekt = c.roomId ? objektLabel(c.roomId) : (c.aptId || "");
+  const aus = ["zurueckgezogen","abgelaufen"].includes(c.status);
+  const fertig = ["signiert","abgeschlossen"].includes(c.status);
+  const mieterOk = !!c.signedAt || ["mieter_signiert","signiert","abgeschlossen"].includes(c.status);
+  const geoeffnet = !!c.openedAt || mieterOk || ["geoeffnet","geoeffnet_ungelesen"].includes(c.status);
+  const schritte = [
+    { label: "Gesendet", datum: c.sentAt || c.createdAt, ok: true },
+    { label: "Geöffnet", datum: c.openedAt, ok: geoeffnet },
+    { label: "Mieter unterschrieben", datum: c.signedAt, ok: mieterOk },
+    { label: "Gegengezeichnet", datum: c.countersignedAt || (fertig ? c.updatedAt : null), ok: fertig },
+  ];
+  const aktuell = schritte.findIndex(x => !x.ok);
+  const farbe = aus ? "#a39b8c" : "#5a7c5e";
+  const pill = aus ? (c.status === "abgelaufen" ? ["Abgelaufen","#fbeae6","#8a3a2e"] : ["Zurückgezogen","#f0ebe1","#7a5c3c"])
+    : fertig ? ["Gültig","#e8efde","#3a5230"]
+    : c.status === "mieter_signiert" ? ["Bitte gegenzeichnen","#e6eef6","#2c4a6e"]
+    : ["Wartet auf Mieter","#fdf2e0","#7a5c3c"];
+  const hinweis = aus ? (c.status === "abgelaufen" ? "Der Link ist abgelaufen, ohne dass unterschrieben wurde." : "Dieser Vertrag wurde zurückgezogen, der Link ist ungültig.")
+    : fertig ? `Beidseitig unterschrieben${c.countersignedAt ? " am " + vtDatum(c.countersignedAt) : ""}. Der Vertrag ist gültig.`
+    : c.status === "mieter_signiert" ? `${c.mieterVorname || "Der Mieter"} hat am ${vtDatum(c.signedAt)} unterschrieben. Jetzt fehlt nur noch deine Gegenzeichnung.`
+    : geoeffnet ? `${c.mieterVorname || "Der Mieter"} hat den Vertrag geöffnet, aber noch nicht unterschrieben.${c.expiresAt ? " Link gültig bis " + vtDatum(c.expiresAt) + "." : ""}`
+    : `Noch nicht geöffnet.${c.expiresAt ? " Link gültig bis " + vtDatum(c.expiresAt) + "." : ""}`;
+  const pdfs = Array.isArray(c.signedPdfs) ? c.signedPdfs.filter(x => x && x.path) : [];
+  const oeffnePdf = async (x) => { const w = window.open("", "_blank"); try { const { data } = await supabase.storage.from("contracts").createSignedUrl(x.path, 600); if (data && data.signedUrl) { if (w) w.location = data.signedUrl; else window.open(data.signedUrl, "_blank"); } else if (w) w.close(); } catch (_) { if (w) w.close(); } };
+  const aktiv = ["gesendet","geoeffnet","geoeffnet_ungelesen","mieter_signiert"].includes(c.status);
+  const knopf = { fontSize: 11, padding: "5px 11px", borderRadius: 6, border: "1px solid #d8d0c0", background: "#fff", color: "#4a4439", cursor: "pointer", textDecoration: "none", fontFamily: "inherit", whiteSpace: "nowrap" };
+  return (
+    <div style={{ background: "#fff", border: "1px solid " + (c.status === "mieter_signiert" ? "#b0c8e0" : "#e6dfd1"), borderRadius: 10, padding: kompakt ? "11px 12px" : "14px 16px", marginBottom: 10, opacity: aus ? .75 : 1 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8, flexWrap: "wrap" }}>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: 13.5, fontWeight: 700, color: "#2a2620" }}>{typName}</div>
+          <div style={{ fontSize: 11.5, color: "#8a8174", marginTop: 2 }}>{[objekt, c.createdAt ? "erstellt " + vtDatum(c.createdAt) : ""].filter(Boolean).join(" · ")}</div>
+        </div>
+        <span style={{ padding: "4px 11px", borderRadius: 20, background: pill[1], color: pill[2], fontSize: 11, fontWeight: 700, whiteSpace: "nowrap" }}>{pill[0]}</span>
+      </div>
+      <div style={{ display: "flex", margin: "14px 0 10px", position: "relative" }}>
+        {schritte.map((x, i) => {
+          const istAkt = !aus && i === aktuell;
+          return (
+            <div key={i} style={{ flex: 1, position: "relative", textAlign: "center", minWidth: 0 }}>
+              {i > 0 && <div style={{ position: "absolute", zIndex: 0, top: 7, right: "50%", width: "100%", height: 2, background: x.ok ? farbe : "#e6dfd1" }} />}
+              <div style={{ position: "relative", zIndex: 1, width: 16, height: 16, borderRadius: "50%", margin: "0 auto", background: x.ok ? farbe : "#fff", border: "2px solid " + (x.ok ? farbe : istAkt ? "#c9a35a" : "#ddd5c5"), boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center" }}>{x.ok && <svg width="9" height="9" viewBox="0 0 10 10"><path d="M2 5.2l2 2L8 3" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>}</div>
+              <div style={{ fontSize: 10.5, marginTop: 5, color: x.ok ? "#3a352d" : istAkt ? "#8a6a2e" : "#a39b8c", fontWeight: istAkt ? 700 : 600, lineHeight: 1.25, padding: "0 2px" }}>{x.label}</div>
+              <div style={{ fontSize: 10, color: "#a39b8c", marginTop: 2, minHeight: 12 }}>{x.ok && x.datum ? vtDatum(x.datum) : ""}</div>
+            </div>
+          );
+        })}
+      </div>
+      <div style={{ fontSize: 12, color: "#5a5249", background: "#faf7f1", borderRadius: 6, padding: "7px 10px", lineHeight: 1.45 }}>{hinweis}</div>
+      <div style={{ display: "flex", gap: 6, marginTop: 10, flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end" }}>
+        <CountersignButton contract={c} onDone={onReload} onSigned={onSigned} />
+        {pdfs.map((x, i) => <button key={i} type="button" onClick={() => oeffnePdf(x)} style={knopf}>📄 {x.name || (x.type === "amz" ? "Anfangsmietzins" : "Vertrag")}</button>)}
+        {aktiv && c.status !== "mieter_signiert" && c.signUrl && <button type="button" onClick={() => { navigator.clipboard.writeText(c.signUrl).then(() => alert("Link kopiert")).catch(() => alert("Kopieren fehlgeschlagen")); }} style={knopf}>🔗 Link kopieren</button>}
+        {(onWithdraw || onDelete) && <button type="button" onClick={() => setMehr(v => !v)} style={{ ...knopf, padding: "5px 9px" }} title="Weitere Aktionen">⋯</button>}
+      </div>
+      {mehr && (
+        <div style={{ display: "flex", gap: 6, marginTop: 8, justifyContent: "flex-end", flexWrap: "wrap" }}>
+          {aktiv && c.signUrl && <a href={c.signUrl} target="_blank" rel="noopener noreferrer" style={knopf}>↗ Unterschriftsseite öffnen</a>}
+          {aktiv && onWithdraw && <button type="button" onClick={async () => {
+            if (!confirm(`Vertrag zurückziehen?${c.status === "mieter_signiert" ? "\n\nACHTUNG: Der Mieter hat bereits unterschrieben. Der Vertrag wird nicht gegengezeichnet und ist damit hinfällig." : ""}\n\n${typName}\nGesendet: ${vtDatum(c.sentAt) || "-"}\n\nDer Link wird ungültig. Kann nicht rückgängig gemacht werden.`)) return;
+            try { await onWithdraw(c.id); } catch (e) {}
+          }} style={{ ...knopf, color: "#8a3a2e", borderColor: "#e8c5be", background: "#fbeae6" }}>✕ Zurückziehen</button>}
+          {onDelete && <button type="button" onClick={async () => {
+            if (!confirm(`Vertrag komplett löschen?\n\n${typName}\n\nDies löscht den Vertrag komplett aus der Datenbank. Kann nicht rückgängig gemacht werden.`)) return;
+            try { await onDelete(c.id); } catch (e) {}
+          }} style={{ ...knopf, color: "#9b4a3e", borderColor: "#e0bcb0" }}>🗑 Löschen</button>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function CountersignButton(props){
   if (window.__ibRolle !== "admin") return <span style={{fontSize:10.5,padding:"4px 10px",borderRadius:6,whiteSpace:"nowrap",background:props.light?"transparent":"#e6eef6",color:props.light?"#fefcf7":"#2c4a6e",border:"1px solid "+(props.light?"#fefcf7":"#b0c8e0")}}>Wartet auf Gegenzeichnung durch D&amp;T</span>;
   return <CountersignButtonAdmin {...props}/>;
@@ -1926,63 +2005,8 @@ www.dthomes.ch`;
               if (bContracts.length === 0) return null;
               return (
                 <div style={{background:"#fafaf7",border:"1px solid #2a2d3e",borderRadius:8,padding:"12px 14px",marginBottom:12}}>
-                  <div style={{fontSize:9.5,color:"#8a8478",textTransform:"uppercase",letterSpacing:".4px",marginBottom:10,fontWeight:700}}>📄 Verträge ({bContracts.length})</div>
-                  {bContracts.map((c, idx) => {
-                    const statusColors = {
-                      "gesendet": {bg:"#fdf2e0",color:"#7a5c3c",border:"#e8c89c",label:"⏱ Gesendet"},
-                      "geoeffnet": {bg:"#fdf2e0",color:"#7a5c3c",border:"#e8c89c",label:"👁 Geöffnet"},
-                      "geoeffnet_ungelesen": {bg:"#fdf2e0",color:"#7a5c3c",border:"#e8c89c",label:"👁 Geöffnet"},
-                      "mieter_signiert": {bg:"#e6eef6",color:"#2c4a6e",border:"#b0c8e0",label:"✍ Wartet auf Gegenzeichnung"},
-                      "signiert": {bg:"#e8efde",color:"#3a5230",border:"#c5d5b0",label:"✓ Signiert"},
-                      "abgeschlossen": {bg:"#e8efde",color:"#3a5230",border:"#c5d5b0",label:"✓ Abgeschlossen"},
-                      "zurueckgezogen": {bg:"#f0ebe1",color:"#7a5c3c",border:"#d8d0c0",label:"✕ Zurückgezogen"},
-                      "abgelaufen": {bg:"#fbeae6",color:"#8a3a2e",border:"#e8c5be",label:"⌛ Abgelaufen"},
-                    };
-                    const sc = statusColors[c.status] || {bg:"#f0ebe1",color:"#5a5249",border:"#d8d0c0",label:c.status||"?"};
-                    const isWithdrawable = ["gesendet","geoeffnet","geoeffnet_ungelesen","mieter_signiert"].includes(c.status);
-                    const contractTypeLabel = c.contractType === "untermietvertrag" ? "Untermietvertrag" 
-                      : c.contractType === "anfangsmietzins" ? "Anfangsmietzins" 
-                      : "UMV + AMZ";
-                    return (
-                      <div key={c.id} style={{marginBottom: idx < bContracts.length-1 ? 12 : 0, paddingBottom: idx < bContracts.length-1 ? 12 : 0, borderBottom: idx < bContracts.length-1 ? "1px solid #e8e3d8" : "none"}}>
-                        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8,flexWrap:"wrap",gap:6}}>
-                          <span style={{fontSize:12.5,color:"#3a352d",fontWeight:600}}>{contractTypeLabel}</span>
-                          <span style={{display:"inline-block",padding:"3px 9px",borderRadius:11,background:sc.bg,color:sc.color,border:`1px solid ${sc.border}`,fontSize:10.5,fontWeight:600,letterSpacing:".03em"}}>{sc.label}</span>
-                        </div>
-                        <div style={{fontSize:11,color:"#8a8478",marginBottom:8,display:"grid",gridTemplateColumns:"auto 1fr",gap:"3px 10px"}}>
-                          {c.sentAt && (<><span>Gesendet:</span><span>{new Date(c.sentAt).toLocaleDateString("de-CH")} {new Date(c.sentAt).toLocaleTimeString("de-CH",{hour:"2-digit",minute:"2-digit"})}</span></>)}
-                          {c.openedAt && (<><span>Geöffnet:</span><span>{new Date(c.openedAt).toLocaleDateString("de-CH")} {new Date(c.openedAt).toLocaleTimeString("de-CH",{hour:"2-digit",minute:"2-digit"})}</span></>)}
-                          {c.signedAt && (<><span>Signiert:</span><span style={{color:"#3a5230",fontWeight:600}}>{new Date(c.signedAt).toLocaleDateString("de-CH")} {new Date(c.signedAt).toLocaleTimeString("de-CH",{hour:"2-digit",minute:"2-digit"})}</span></>)}
-                          {c.expiresAt && !c.signedAt && (<><span>Läuft ab:</span><span>{new Date(c.expiresAt).toLocaleDateString("de-CH")}</span></>)}
-                        </div>
-                        {c.signUrl && (
-                          <div style={{display:"flex",gap:6,marginBottom:6,alignItems:"center",flexWrap:"wrap"}}>
-                            <div style={{fontSize:10.5,color:"#8a8478",flexShrink:0}}>Link:</div>
-                            <div style={{fontSize:11,fontFamily:"monospace",color:"#3a352d",background:"#f0ebe1",padding:"4px 8px",borderRadius:4,flex:"1 1 200px",wordBreak:"break-all",minWidth:0}}>{c.signUrl}</div>
-                            <button onClick={()=>{navigator.clipboard.writeText(c.signUrl).then(()=>alert("Link kopiert!")).catch(()=>alert("Kopieren fehlgeschlagen"));}} style={{fontSize:10.5,padding:"4px 10px",background:"#f0ebe1",color:"#4a4439",border:"1px solid #d8d0c0",borderRadius:4,cursor:"pointer",flexShrink:0}}>📋 Kopieren</button>
-                            <a href={c.signUrl} target="_blank" rel="noopener noreferrer" style={{fontSize:10.5,padding:"4px 10px",background:"#e8efde",color:"#3a5230",border:"1px solid #c5d5b0",borderRadius:4,textDecoration:"none",flexShrink:0}}>↗ Öffnen</a>
-                          </div>
-                        )}
-                        <div style={{display:"flex",gap:6,justifyContent:"flex-end",flexWrap:"wrap"}}>
-                          <CountersignButton contract={c} onDone={loadContracts} />
-                          {isWithdrawable && (
-                            <button onClick={async()=>{
-                              if (!confirm(`Vertrag zurueckziehen?${c.status==="mieter_signiert"?"\n\nACHTUNG: Der Mieter hat bereits unterschrieben. Der Vertrag wird nicht gegengezeichnet und ist damit hinfaellig.":""}\n\n${contractTypeLabel}\nGesendet: ${c.sentAt ? new Date(c.sentAt).toLocaleDateString("de-CH") : "-"}\n\nDer Link wird ungueltig. Kann nicht rueckgaengig gemacht werden.`)) return;
-                              try { await withdrawContract(c.id); } catch(e){}
-                            }} style={{fontSize:10.5,padding:"4px 10px",background:"#fbeae6",color:"#8a3a2e",border:"1px solid #e8c5be",borderRadius:4,cursor:"pointer"}}>
-                              ✕ Zurückziehen
-                            </button>
-                          )}
-                          <button onClick={async()=>{
-                            if (!confirm(`Vertrag komplett loeschen?\n\n${contractTypeLabel}\n\nDies loescht den Vertrag komplett aus der Datenbank. Kann nicht rueckgaengig gemacht werden.`)) return;
-                            try { await deleteContract(c.id); } catch(e){}
-                          }} style={{fontSize:10.5,padding:"4px 10px",background:"#fefcf7",color:"#9b4a3e",border:"1px solid #e0bcb0",borderRadius:4,cursor:"pointer"}}>
-                            🗑 Löschen
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
+                  <div style={{fontSize:9.5,color:"#8a8478",textTransform:"uppercase",letterSpacing:".4px",marginBottom:10,fontWeight:700}}>Verträge ({bContracts.length})</div>
+                  {bContracts.map(c => <VertragKarte key={c.id} c={c} onReload={loadContracts} onWithdraw={withdrawContract} onDelete={deleteContract} />)}
                 </div>
               );
             })()}
@@ -2179,51 +2203,7 @@ www.dthomes.ch`;
                       Dieser Bewerber hat bereits einen aktiven Vertrag. Um Änderungen an den Konditionen zu machen, ziehe den bisherigen Vertrag zuerst zurück.
                     </div>
                   )}
-                  {allContracts.map((c, idx) => {
-                    const statusColors = {
-                      "gesendet": {bg:"#fdf2e0",color:"#7a5c3c",border:"#e8c89c",label:"⏱ Gesendet"},
-                      "geoeffnet": {bg:"#fdf2e0",color:"#7a5c3c",border:"#e8c89c",label:"👁 Geöffnet"},
-                      "geoeffnet_ungelesen": {bg:"#fdf2e0",color:"#7a5c3c",border:"#e8c89c",label:"👁 Geöffnet"},
-                      "mieter_signiert": {bg:"#e6eef6",color:"#2c4a6e",border:"#b0c8e0",label:"✍ Wartet auf Gegenzeichnung"},
-                      "signiert": {bg:"#e8efde",color:"#3a5230",border:"#c5d5b0",label:"✓ Signiert"},
-                      "abgeschlossen": {bg:"#e8efde",color:"#3a5230",border:"#c5d5b0",label:"✓ Abgeschlossen"},
-                      "zurueckgezogen": {bg:"#f0ebe1",color:"#7a5c3c",border:"#d8d0c0",label:"✕ Zurückgezogen"},
-                      "abgelaufen": {bg:"#fbeae6",color:"#8a3a2e",border:"#e8c5be",label:"⌛ Abgelaufen"},
-                    };
-                    const sc = statusColors[c.status] || {bg:"#f0ebe1",color:"#5a5249",border:"#d8d0c0",label:c.status||"?"};
-                    const isActive = ["gesendet","geoeffnet","geoeffnet_ungelesen","mieter_signiert"].includes(c.status);
-                    const contractTypeLabel = c.contractType === "untermietvertrag" ? "UMV" : c.contractType === "anfangsmietzins" ? "AMZ" : "UMV + AMZ";
-                    return (
-                      <div key={c.id} style={{background:"#fefcf7",border:"1px solid #e1d8c5",borderRadius:6,padding:"10px 12px",marginBottom:idx<allContracts.length-1?8:0}}>
-                        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6,flexWrap:"wrap",gap:6}}>
-                          <span style={{fontSize:12,color:"#3a352d",fontWeight:600}}>{contractTypeLabel} {c.sentAt ? `· ${new Date(c.sentAt).toLocaleDateString("de-CH")}` : ""}</span>
-                          <span style={{display:"inline-block",padding:"2px 8px",borderRadius:10,background:sc.bg,color:sc.color,border:`1px solid ${sc.border}`,fontSize:10,fontWeight:600}}>{sc.label}</span>
-                        </div>
-                        {c.signUrl && (
-                          <div style={{display:"flex",gap:5,marginBottom:6,alignItems:"center",flexWrap:"wrap"}}>
-                            <div style={{fontSize:10.5,fontFamily:"monospace",color:"#3a352d",background:"#f5efe4",padding:"3px 7px",borderRadius:3,flex:"1 1 180px",wordBreak:"break-all",minWidth:0}}>{c.signUrl}</div>
-                            <button type="button" onClick={()=>{navigator.clipboard.writeText(c.signUrl).then(()=>alert("Link kopiert!")).catch(()=>alert("Kopieren fehlgeschlagen"));}} style={{fontSize:10,padding:"3px 8px",background:"#f0ebe1",color:"#4a4439",border:"1px solid #d8d0c0",borderRadius:3,cursor:"pointer",flexShrink:0}}>📋 Kopieren</button>
-                            <a href={c.signUrl} target="_blank" rel="noopener noreferrer" style={{fontSize:10,padding:"3px 8px",background:"#e8efde",color:"#3a5230",border:"1px solid #c5d5b0",borderRadius:3,textDecoration:"none",flexShrink:0}}>↗ Öffnen</a>
-                          </div>
-                        )}
-                        {isActive && (
-                          <div style={{display:"flex",justifyContent:"flex-end",gap:5}}>
-                            <button type="button" onClick={async()=>{
-                              if (!confirm(`Vertrag zurueckziehen?${c.status==="mieter_signiert"?"\n\nACHTUNG: Der Mieter hat bereits unterschrieben. Der Vertrag wird nicht gegengezeichnet und ist damit hinfaellig.":""}\n\n${contractTypeLabel}\nGesendet: ${c.sentAt ? new Date(c.sentAt).toLocaleDateString("de-CH") : "-"}\n\nDer Link wird ungueltig. Danach kannst du unten einen neuen Vertrag mit angepassten Konditionen erstellen.`)) return;
-                              try { await withdrawContract(c.id); } catch(e){}
-                            }} style={{fontSize:10.5,padding:"4px 10px",background:"#fbeae6",color:"#8a3a2e",border:"1px solid #e8c5be",borderRadius:4,cursor:"pointer"}}>
-                              ✕ Zurückziehen
-                            </button>
-                          </div>
-                        )}
-                        {c.status === "mieter_signiert" && (
-                          <div style={{display:"flex",justifyContent:"flex-end",gap:5}}>
-                            <CountersignButton contract={c} onDone={loadContracts} onSigned={(rid)=>{ if(rid) setSelZimmer(rid); if(b&&b.einzug){ var _d=_pdZ(b.einzug); if(_d){ setEinzugDate(_d.getFullYear()+"-"+String(_d.getMonth()+1).padStart(2,"0")+"-"+String(_d.getDate()).padStart(2,"0")); } } if(b) einzugAusVertrag(b.id); setZuteilModal(true); }} />
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
+                  {allContracts.map(c => <VertragKarte key={c.id} kompakt c={c} onReload={loadContracts} onWithdraw={withdrawContract} onSigned={(rid)=>{ if(rid) setSelZimmer(rid); if(b&&b.einzug){ var _d=_pdZ(b.einzug); if(_d){ setEinzugDate(_d.getFullYear()+"-"+String(_d.getMonth()+1).padStart(2,"0")+"-"+String(_d.getDate()).padStart(2,"0")); } } if(b) einzugAusVertrag(b.id); setZuteilModal(true); }} />)}
                 </div>
               );
             })()}
