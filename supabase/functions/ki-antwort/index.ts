@@ -37,13 +37,40 @@ function istFrei(r: any, a: any) {
 const PORTAL = "https://mieter.dthomes.ch";
 const MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
 const chfF = (n: any) => `CHF ${Number(n || 0).toLocaleString("de-CH", { minimumFractionDigits: 0, maximumFractionDigits: 2 }).replace(/[’\u2019]/g, "'")}`;
+// Kuendigungs- und Laufzeitregeln genau so, wie sie in SEINEM Vertrag stehen (gleiche Logik wie Ziffer 2 und 9 in 06-vertraege.jsx)
+function vertragsRegeln(cd: any): string {
+  const v = (cd && cd.vertrag) || null;
+  if (!v || !v.einzug) return "";
+  const apt = v.apt || {};
+  const W = v.vertragsart === "wohnung" || (cd && cd.vertragsart === "wohnung") || apt.vermietungsart === "wohnung";
+  const be = pd(v.einzug), en = pd(v.mietende || apt.mietende);
+  const kf = +v.kuendigungsfrist || 3, md = +v.minMietdauer || 6;
+  const obj = W ? "die Wohnung" : "das Zimmer";
+  const nachmieter = ` Vorzeitig aus dem Vertrag kommt er nur, wenn er einen geeigneten, zahlungsfähigen Nachmieter stellt, der zu gleichen Konditionen eintritt (Art. 264 OR); sonst zahlt er bis zum Vertragsende.`;
+  const mo = be && en && en > be ? (en.getTime() - be.getTime()) / (1000 * 60 * 60 * 24 * 30.44) : 0;
+  const bef = mo > 0 && (mo < 12 || W || !!apt.immer_befristet);
+  if (!bef) {
+    const fruehst = be ? new Date(be.getFullYear(), be.getMonth() + md, 0) : null;
+    return `Vertragsregeln laut seinem Mietvertrag (verbindlich, gehen allgemeinen Regeln vor): Beginn ${fd(be!)}, unbefristet mit Mindestmietdauer ${md} Monate${fruehst ? ` (frühestes Vertragsende ${fd(fruehst)})` : ""}. Kündigungsfrist ${kf} Monate auf ein Monatsende, ausser auf Ende Dezember, schriftlich oder über das Mieterportal.${nachmieter}`;
+  }
+  const kopf = `Vertragsregeln laut seinem Mietvertrag (verbindlich, gehen allgemeinen Regeln vor): Beginn ${fd(be!)}, befristet bis ${fd(en!)}. Der Vertrag endet automatisch an diesem Datum, eine Erstreckung ist ausgeschlossen.`;
+  if (mo < 12) return `${kopf} Weil die Mietdauer unter 12 Monaten liegt, ist eine ordentliche Kündigung durch ihn ausgeschlossen (Ziffer 9.1): Er mietet ${obj} für die ganze Dauer und zahlt die Miete bis zum ${fd(en!)}, auch wenn er früher auszieht. Nenne in diesem Fall keine Kündigungsfrist und keine Mindestmietdauer.${nachmieter}`;
+  // befristet 12 Monate oder mehr: letzter Kuendigungstermin 12 (Wohnung) bzw. 6 Monate (Zimmer) vor Vertragsende, nicht auf Ende Dezember
+  const vor = W ? 12 : 6;
+  let lt = new Date(en!.getFullYear(), en!.getMonth() - vor + 1, 0);
+  if (lt > new Date(en!.getFullYear(), en!.getMonth() - vor, en!.getDate())) lt = new Date(en!.getFullYear(), en!.getMonth() - vor, 0);
+  if (lt.getMonth() === 11) lt = new Date(lt.getFullYear(), 11, 0);
+  const kz = new Date(lt.getFullYear(), lt.getMonth() - kf + 1, 0);
+  if (kz < be!) return `${kopf} Eine ordentliche Kündigung durch ihn ist für diesen Vertrag ausgeschlossen (Ziffer 9.1), er zahlt bis zum ${fd(en!)}.${nachmieter}`;
+  return `${kopf} Er kann nur auf einen Termin kündigen, der mindestens ${vor} Monate vor dem Vertragsende liegt (Ziffer 9.1): letztmöglicher Kündigungstermin ${fd(lt)}, die Kündigung muss spätestens am ${fd(kz)} bei uns sein (Frist ${kf} Monate, nicht auf Ende Dezember). Danach ist keine Kündigung mehr möglich, er zahlt bis zum ${fd(en!)}.${nachmieter}`;
+}
 // Eigene Daten des Mieters (nur seine eigenen, nie die von anderen)
 async function mieterDaten(sb: any, t: any): Promise<string> {
   const [{ data: pay }, { data: kue }, { data: hp }, { data: vt }, { data: ein }] = await Promise.all([
     sb.from("payments").select("jahr, monat, betrag_soll, betrag_ist, status, mahnung_1_sent_at").eq("tenant_id", t.id).eq("status", "offen").order("jahr").order("monat").limit(12),
     sb.from("kuendigungen").select("art, datum, status, created_at").eq("tenant_id", t.id).order("created_at", { ascending: false }).limit(1),
     sb.from("handover_protocols").select("type, status, deadline, token").eq("tenant_id", t.id).in("status", ["sent", "in_progress"]).limit(3),
-    sb.from("contracts").select("contract_type, status, sent_at, signed_at, countersigned_at, created_at").or(`tenant_id.eq.${t.id}${t.email ? `,mieter_email.ilike.${String(t.email).replace(/[,()]/g, "")}` : ""}`).neq("contract_type", "parkplatz").not("status", "in", "(zurueckgezogen,storniert,abgelaufen)").order("created_at", { ascending: false }).limit(1),
+    sb.from("contracts").select("contract_type, status, sent_at, signed_at, countersigned_at, created_at, contract_data").or(`tenant_id.eq.${t.id}${t.email ? `,mieter_email.ilike.${String(t.email).replace(/[,()]/g, "")}` : ""}`).neq("contract_type", "parkplatz").not("status", "in", "(zurueckgezogen,storniert,abgelaufen)").order("created_at", { ascending: false }).limit(1),
     sb.from("handover_protocols").select("created_at, status").eq("tenant_id", t.id).eq("type", "einzug").neq("status", "cancelled").order("created_at").limit(1),
   ]);
   const h = new Date();
@@ -56,6 +83,7 @@ async function mieterDaten(sb: any, t: any): Promise<string> {
   const offen = (pay || []).filter((p: any) => new Date(p.jahr, p.monat - 1, 1) <= h);
   const z: string[] = [];
   if (vertragZeile) z.push(vertragZeile);
+  { const vr = c ? vertragsRegeln(c.contract_data) : ""; if (vr) z.push(vr); }
   // Einzugsinfos und Übernahmeprotokoll gehen erst raus, wenn die erste Zahlung eingegangen ist
   if (ein && ein[0]) z.push(`Einzug freigegeben: Die Einzugsinfos (Zugang, Schlüssel) und das Übernahmeprotokoll wurden ihm am ${dz(ein[0].created_at)} geschickt. Das machen wir erst, wenn die erste Zahlung vor dem Einzug (erste Miete, Kaution bzw. Möblierung) eingegangen ist. Fragt er, ob seine Zahlung vor dem Einzug angekommen ist oder ob er einziehen kann: ja, die Zahlung ist bei uns eingegangen und er kann einziehen. Sag nie, dass die Zahlung noch nicht bestätigt sei.`);
   z.push(`Eigene Mietdaten: Einzug ${t.einzug || "-"}${t.auszug ? `, Mietende ${t.auszug}` : ", unbefristet bzw. kein Auszug erfasst"}${t.mietzins ? `, Miete ${chfF(t.mietzins)} pro Monat` : ""}${t.strom ? ` plus Strom ${chfF(t.strom)}` : ""}.`);
@@ -122,7 +150,7 @@ Die Nachricht kommt von einem aktuellen Mieter bzw. einer aktuellen Mieterin von
 ${await mieterDaten(sb, t)}
 Schadenmeldungen dieser Wohnung (letzte 90 Tage):
 ${z.join("\n") || "- keine"}
-Regeln für Mieter: Nutze die eigenen Mietdaten oben, um Fragen zu Miete, Kaution, Zahlungen, Kündigung und Protokollen direkt zu beantworten. Das Mieterportal ist für Schadenmeldungen und Kündigungen da: Möchte der Mieter kündigen oder fragt, wie er kündigen kann, sag ihm, dass er die Kündigung über das Mieterportal macht, und schick den persönlichen Link. Die Kündigungsfrist beträgt 3 Monate auf ein Monatsende (Kündigung bis Ende Dezember gilt auf Ende März). Biete nie Ausnahmen, spätere Fristen, verkürzte Fristen oder sonstiges Entgegenkommen bei der Kündigung an und stelle keine in Aussicht. Fragt ein Mieter danach, nenne nur die reguläre Frist, sag, dass du es mit dem Team anschaust, und setze "eskalieren": true und "senden": false. Verweise nie für Zahlungen, Saldo, Kaution, Verträge oder andere Anliegen auf das Mieterportal. Kannst du eine Frage zu Zahlungen oder Saldo nicht sicher aus den Daten oben beantworten, sag, dass wir es nachschauen und uns bei ihm melden, und setze "eskalieren": true. Gib nie Daten anderer Mieter heraus. Bei Streitfragen zu Zahlungen, Kündigungen oder Kaution-Rückzahlung setze "eskalieren": true. Geht es um einen Schaden oder Defekt, der oben schon gemeldet ist (auch von einer Mitbewohnerin bzw. einem Mitbewohner), bestätige, dass die Meldung bei uns vorliegt, nenne den Status und verlange keine neue Meldung im Mieterportal. Nenne nie Namen von Mitbewohnern. Schickt der Mieter Unterlagen oder neue Infos dazu (z.B. Kostenvoranschlag, Techniker war da, Termin), bedanke dich, sag, dass wir es anschauen und uns melden, und setze "eskalieren": true. Meldet der Mieter einen Schaden oder Defekt, der oben noch nicht gemeldet ist, bitte ihn immer, ihn über seinen persönlichen Link im Mieterportal zu melden (mit Fotos oder Video), und sag, dass es von dort aus geregelt wird. Diese Antwort schickst du immer selbst ("senden": true), auch bei Dringendem; nenne keine Termine oder Zeiten. Bei Dringendem (Wasser, WC, Heizung, Strom, Schloss) setze zusätzlich "eskalieren": true, damit das Team Bescheid weiss.`;
+Regeln für Mieter: Nutze die eigenen Mietdaten oben, um Fragen zu Miete, Kaution, Zahlungen, Kündigung und Protokollen direkt zu beantworten. Das Mieterportal ist für Schadenmeldungen und Kündigungen da: Möchte der Mieter kündigen oder fragt, wie er kündigen kann, sag ihm, dass er die Kündigung über das Mieterportal macht, und schick den persönlichen Link. Für Kündigung, Mindestmietdauer, Vertragsende und vorzeitigen Auszug gilt immer, was oben unter «Vertragsregeln laut seinem Mietvertrag» steht; das geht allen allgemeinen Regeln und dem Wissen vor (z.B. ist bei kurz befristeten Verträgen gar keine Kündigung möglich). Nur wenn dort nichts steht: Die Kündigungsfrist beträgt 3 Monate auf ein Monatsende (Kündigung bis Ende Dezember gilt auf Ende März). Biete nie Ausnahmen, spätere Fristen, verkürzte Fristen oder sonstiges Entgegenkommen bei der Kündigung an und stelle keine in Aussicht. Fragt ein Mieter danach, nenne nur die reguläre Frist, sag, dass du es mit dem Team anschaust, und setze "eskalieren": true und "senden": false. Verweise nie für Zahlungen, Saldo, Kaution, Verträge oder andere Anliegen auf das Mieterportal. Kannst du eine Frage zu Zahlungen oder Saldo nicht sicher aus den Daten oben beantworten, sag, dass wir es nachschauen und uns bei ihm melden, und setze "eskalieren": true. Gib nie Daten anderer Mieter heraus. Bei Streitfragen zu Zahlungen, Kündigungen oder Kaution-Rückzahlung setze "eskalieren": true. Geht es um einen Schaden oder Defekt, der oben schon gemeldet ist (auch von einer Mitbewohnerin bzw. einem Mitbewohner), bestätige, dass die Meldung bei uns vorliegt, nenne den Status und verlange keine neue Meldung im Mieterportal. Nenne nie Namen von Mitbewohnern. Schickt der Mieter Unterlagen oder neue Infos dazu (z.B. Kostenvoranschlag, Techniker war da, Termin), bedanke dich, sag, dass wir es anschauen und uns melden, und setze "eskalieren": true. Meldet der Mieter einen Schaden oder Defekt, der oben noch nicht gemeldet ist, bitte ihn immer, ihn über seinen persönlichen Link im Mieterportal zu melden (mit Fotos oder Video), und sag, dass es von dort aus geregelt wird. Diese Antwort schickst du immer selbst ("senden": true), auch bei Dringendem; nenne keine Termine oder Zeiten. Bei Dringendem (Wasser, WC, Heizung, Strom, Schloss) setze zusätzlich "eskalieren": true, damit das Team Bescheid weiss.`;
 }
 
 async function angebot(sb: any): Promise<string> {
