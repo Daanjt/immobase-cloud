@@ -597,6 +597,41 @@ function VertragKarte({ c, onReload, onWithdraw, onDelete, onSigned, kompakt }){
   );
 }
 
+// Banner "Wartet auf Gegenzeichnung": pro Vertrag eine klare Zeile mit Name, Objekt, Vertragsart, Datum der Unterschrift
+// und Warnung, wenn fuer dasselbe Zimmer mehrere Vertraege auf Gegenzeichnung warten.
+function GegenzeichnungBanner({ wartend, onDone }){
+  if (!wartend || !wartend.length) return null;
+  const typ = (ct) => ct === "parkplatz" ? "Parkplatz" : (VERTRAG_TYP_NAMEN[ct] || "Vertrag");
+  const proZimmer = {};
+  wartend.forEach(c => { if (c.roomId) (proZimmer[c.roomId] = proZimmer[c.roomId] || []).push(c); });
+  const sorted = [...wartend].sort((a, b) => new Date(a.signedAt || a.createdAt || 0) - new Date(b.signedAt || b.createdAt || 0));
+  return (
+    <div style={{ background: "#eef3f9", border: "1px solid #b0c8e0", borderRadius: 12, padding: "14px 16px", margin: "14px 0 20px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+        <span style={{ background: "#2c4a6e", color: "#fff", borderRadius: 99, minWidth: 24, height: 24, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 12.5, fontWeight: 700, padding: "0 7px" }}>{wartend.length}</span>
+        <span style={{ fontSize: 14.5, fontWeight: 700, color: "#2c4a6e" }}>{wartend.length === 1 ? "Vertrag wartet auf deine Gegenzeichnung" : "Verträge warten auf deine Gegenzeichnung"}</span>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        {sorted.map(c => {
+          const doppelt = c.roomId && (proZimmer[c.roomId] || []).length > 1 ? proZimmer[c.roomId].filter(x => x.id !== c.id) : [];
+          const name = `${c.mieterVorname || ""} ${c.mieterNachname || ""}`.trim() || "Unbenannt";
+          return (
+            <div key={c.id} style={{ background: "#fff", border: "1px solid " + (doppelt.length ? "#e8c5be" : "#d6e2ef"), borderRadius: 9, padding: "10px 12px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+              <div style={{ minWidth: 0, flex: "1 1 220px" }}>
+                <div style={{ fontSize: 14, fontWeight: 700, color: "#2a2620" }}>{name}</div>
+                <div style={{ fontSize: 12.5, color: "#3a352d", marginTop: 2 }}>{vertragObjektText(c) || "–"}</div>
+                <div style={{ fontSize: 11.5, color: "#8a8174", marginTop: 2 }}>{typ(c.contractType)}{c.signedAt ? ` · unterschrieben am ${vtDatum(c.signedAt, true)}` : ""}</div>
+                {doppelt.length > 0 && <div style={{ fontSize: 11.5, color: "#8a3a2e", fontWeight: 700, marginTop: 5 }}>⚠ Gleiches Zimmer wie {doppelt.map(x => `${x.mieterVorname || ""} ${x.mieterNachname || ""}`.trim()).join(", ")}: nur einen gegenzeichnen</div>}
+              </div>
+              <CountersignButton contract={c} onDone={onDone ? () => onDone(c) : undefined} />
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function CountersignButton(props){
   if (window.__ibRolle !== "admin") return <span style={{fontSize:10.5,padding:"4px 10px",borderRadius:6,whiteSpace:"nowrap",background:props.light?"transparent":"#e6eef6",color:props.light?"#fefcf7":"#2c4a6e",border:"1px solid "+(props.light?"#fefcf7":"#b0c8e0")}}>Wartet auf Gegenzeichnung durch D&amp;T</span>;
   return <CountersignButtonAdmin {...props}/>;
@@ -1806,31 +1841,7 @@ www.dthomes.ch`;
       })()}
       
       {/* GEGENZEICHNUNG-BANNER: Vertraege, die auf die Gegenzeichnung durch D&T warten */}
-      {(() => {
-        const wartend = contracts.filter(c => c.status === "mieter_signiert");
-        if (wartend.length === 0) return null;
-        const typLabel = (ct) => ct === "untermietvertrag" ? "Untermietvertrag"
-          : ct === "anfangsmietzins" ? "Anfangsmietzins"
-          : (ct === "verlaengerung" || ct === "nachtrag") ? "Verlängerung"
-          : "Untermietvertrag + Anfangsmietzins";
-        return (
-          <div style={{background:"#2c4a6e",color:"#fefcf7",borderRadius:8,padding:"14px 18px",marginBottom:16}}>
-            <div style={{fontSize:10,letterSpacing:".25em",textTransform:"uppercase",color:"#b0c8e0",marginBottom:10,fontWeight:600}}>✍ Wartet auf Gegenzeichnung ({wartend.length})</div>
-            <div style={{display:"flex",flexDirection:"column",gap:9}}>
-              {wartend.map(c => (
-                <div key={c.id} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
-                  <div style={{fontSize:13.5,fontWeight:600,minWidth:0}}>
-                    {`${c.mieterVorname||""} ${c.mieterNachname||""}`.trim() || "Unbenannt"}
-                    <span style={{fontSize:11,color:"#b0c8e0",fontWeight:400,marginLeft:8}}>{typLabel(c.contractType)}</span>
-                    {vertragObjektText(c) && <div style={{fontSize:12,color:"#dfe8f2",fontWeight:400,marginTop:2}}>{vertragObjektText(c)}</div>}
-                  </div>
-                  <CountersignButton contract={c} onDone={loadContracts} light />
-                </div>
-              ))}
-            </div>
-          </div>
-        );
-      })()}
+      <GegenzeichnungBanner wartend={contracts.filter(c => c.status === "mieter_signiert")} onDone={() => loadContracts()} />
       
       <div className="linkleiste" title="Dort sehen Interessenten die freien Zimmer bzw. Wohnungen mit Bildern und bewerben sich direkt. Bewerbungen erscheinen automatisch hier.">
         <span className="lt">Bewerbungs-Links</span>

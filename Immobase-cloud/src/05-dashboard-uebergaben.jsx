@@ -795,31 +795,7 @@ function Dashboard({istAdmin=true,parkVertraege=[],loadParkVertraege,parkplaetze
       <div className="ps">D&T Homes · {new Date().toLocaleDateString("de-CH")}</div>
 
       {/* GEGENZEICHNUNG-BANNER: gleich wie im Bewerber-Tab */}
-      {istAdmin && (() => {
-        const wartend = [...(contracts||[]), ...(parkVertraege||[])].filter(c => c.status === "mieter_signiert");
-        if (wartend.length === 0) return null;
-        const typLabel = (ct) => ct === "parkplatz" ? "Parkplatz" : ct === "untermietvertrag" ? "Untermietvertrag"
-          : ct === "anfangsmietzins" ? "Anfangsmietzins"
-          : (ct === "verlaengerung" || ct === "nachtrag") ? "Verlängerung"
-          : "Untermietvertrag + Anfangsmietzins";
-        return (
-          <div style={{background:"#2c4a6e",color:"#fefcf7",borderRadius:8,padding:"14px 18px",margin:"16px 0 22px"}}>
-            <div style={{fontSize:10,letterSpacing:".25em",textTransform:"uppercase",color:"#b0c8e0",marginBottom:10,fontWeight:600}}>✍ Wartet auf Gegenzeichnung ({wartend.length})</div>
-            <div style={{display:"flex",flexDirection:"column",gap:9}}>
-              {wartend.map(c => (
-                <div key={c.id} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
-                  <div style={{fontSize:13.5,fontWeight:600,minWidth:0}}>
-                    {`${c.mieterVorname||""} ${c.mieterNachname||""}`.trim() || "Unbenannt"}
-                    <span style={{fontSize:11,color:"#b0c8e0",fontWeight:400,marginLeft:8}}>{typLabel(c.contractType)}</span>
-                    {vertragObjektText(c) && <div style={{fontSize:12,color:"#dfe8f2",fontWeight:400,marginTop:2}}>{vertragObjektText(c)}</div>}
-                  </div>
-                  <CountersignButton contract={c} onDone={c.contractType==="parkplatz" ? loadParkVertraege : loadContracts} onSigned={c.contractType==="parkplatz" ? (()=>{}) : undefined} light />
-                </div>
-              ))}
-            </div>
-          </div>
-        );
-      })()}
+      {istAdmin && <GegenzeichnungBanner wartend={[...(contracts||[]), ...(parkVertraege||[])].filter(c => c.status === "mieter_signiert")} onDone={(c) => (c && c.contractType === "parkplatz" ? loadParkVertraege() : loadContracts())} />}
 
       {(() => {
         const pPendList = (handoverProtocols||[]).filter(h=>h.status==="submitted");
