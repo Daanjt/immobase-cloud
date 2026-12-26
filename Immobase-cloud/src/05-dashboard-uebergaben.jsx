@@ -27,9 +27,8 @@ function EinzugBereit({t, zahlungen, updateTenant, navigateTo}){
   const kautionOk = keineKaution || !!t.kautionEingegangenAm;
   const gesendet = t.einzugsinfoGesendetAt ? new Date(t.einzugsinfoGesendetAt) : null;
   const chip = (ok, txt, titel, onClick) => (
-    <span title={titel} onClick={onClick} style={{display:"inline-flex",alignItems:"center",gap:4,padding:"2px 8px",borderRadius:20,fontSize:10.5,fontWeight:600,
-      background: ok ? "#e8efde" : "rgba(255,255,255,.55)", color: ok ? "#3a5230" : "#7a5c3c", border: `1px solid ${ok ? "#c5d5b0" : "#e0d0b8"}`, cursor: onClick ? "pointer" : "default"}}>
-      {ok ? "✓" : "○"} {txt}
+    <span title={titel} onClick={onClick} style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:12,fontWeight:500,color: ok ? "#4f6b45" : "#8a8174", cursor: onClick ? "pointer" : "default"}}>
+      <span style={{width:8,height:8,borderRadius:"50%",background: ok ? "#7a9a6c" : "#fff",border: ok ? "none" : "1.5px solid #d8cfbf",boxSizing:"border-box",display:"inline-block"}}/>{txt}
     </span>
   );
   const kautionKlick = (!keineKaution && !t.kautionEingegangenAm) ? (e) => { e.stopPropagation(); if (window.confirm("Kaution als eingegangen markieren?")) updateTenant(t.id, { kautionEingegangenAm: new Date().toISOString().slice(0,10) }); } : undefined;
@@ -41,14 +40,14 @@ function EinzugBereit({t, zahlungen, updateTenant, navigateTo}){
   };
   return (
     <div style={{marginBottom:8}}>
-      <div style={{display:"flex",gap:5,flexWrap:"wrap",marginBottom:6}}>
+      <div style={{display:"flex",gap:14,flexWrap:"wrap",marginBottom:8}}>
         {chip(kautionOk, keineKaution ? "Keine Kaution" : "Kaution", t.kautionEingegangenAm ? `Eingegangen am ${new Date(t.kautionEingegangenAm).toLocaleDateString("de-CH")}` : (keineKaution ? "" : "Wird über die Evorest-Mail automatisch erkannt. Klick = von Hand als eingegangen markieren."), kautionKlick)}
         {chip(mieteOk, "1. Miete", _ems.info)}
         {chip(!!gesendet, gesendet ? `Infos gesendet ${gesendet.toLocaleDateString("de-CH",{day:"2-digit",month:"2-digit"})}` : "Einzugsinfo", gesendet ? "Einzugsinfo mit Schlüsselbox wurde verschickt" : "")}
       </div>
       {!gesendet && (
-        <button onClick={senden} style={{width:"100%",background: (kautionOk && mieteOk) ? "#3a5230" : "transparent", color: (kautionOk && mieteOk) ? "#fefcf7" : "var(--muted)", border: (kautionOk && mieteOk) ? "none" : "1px solid var(--line)", borderRadius:6,padding:"7px 10px",fontSize:11,fontWeight:600,cursor:"pointer"}}>
-          🔑 Einzugsinfo senden{(kautionOk && mieteOk) ? "" : " (noch nicht alles bezahlt)"}
+        <button onClick={senden} style={{width:"100%",background: (kautionOk && mieteOk) ? "#2a2620" : "transparent", color: (kautionOk && mieteOk) ? "#fefcf7" : "var(--muted)", border: (kautionOk && mieteOk) ? "none" : "1px solid #e6dfd1", borderRadius:8,height:32,fontSize:12,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>
+          Einzugsinfo senden{(kautionOk && mieteOk) ? "" : " (noch nicht alles bezahlt)"}
         </button>
       )}
     </div>
@@ -343,8 +342,9 @@ function Uebergaben({apts,rooms,tenants,bewerber,protokolle,navigateTo,updateTen
         const zurPruefung = aktuell.filter(e => e.kategorie === "review").length;
         const fertig = einzuegeMitStatus.filter(e => !aktuell.includes(e));
         const Punkt = ({ok, titel, onClick, txt}) => (
-          <span title={titel} onClick={onClick} style={{display:"inline-flex",alignItems:"center",justifyContent:"center",minWidth:24,height:24,padding:txt?"0 9px":0,borderRadius:12,fontSize:11.5,fontWeight:600,
-            background: ok ? "#e3ecd8" : "#f3eee4", color: ok ? "#3a5230" : "#a39a8a", cursor: onClick ? "pointer" : "default", whiteSpace:"nowrap"}}>{txt || (ok ? "✓" : "–")}</span>
+          <span title={titel} onClick={onClick} style={{display:"inline-flex",alignItems:"center",justifyContent:"center",gap:6,height:22,fontSize:12,fontWeight:500,color: ok ? "#4f6b45" : "#a39b8c", cursor: onClick ? "pointer" : "default", whiteSpace:"nowrap"}}>
+            <span style={{width:8,height:8,borderRadius:"50%",background: ok ? "#7a9a6c" : "#fff",border: ok ? "none" : "1.5px solid #d8cfbf",boxSizing:"border-box",display:"inline-block"}}/>{txt || null}
+          </span>
         );
         const th = {textAlign:"left",fontSize:10,fontWeight:600,color:"#8a8478",textTransform:"uppercase",letterSpacing:".12em",padding:"0 10px 8px",whiteSpace:"nowrap"};
         const td = {padding:"11px 10px",borderTop:"1px solid #ece5d8",verticalAlign:"middle",fontSize:12.5};
@@ -356,13 +356,13 @@ function Uebergaben({apts,rooms,tenants,bewerber,protokolle,navigateTo,updateTen
                   : s.kategorie === "done" ? {txt:"✓ erledigt", ok:true, farbe:"#3a5230"} : s.unversendet ? {txt:"Mail noch nicht verschickt", ok:false, farbe:"#9b4a3e"} : {txt:"nicht gestartet", ok:false, farbe:"#a39a8a"};
                 const einzugsinfo = (e) => { e.stopPropagation(); if (!(x.kaution && x.miete) && !window.confirm("Kaution oder erste Miete (bei Einzug nach dem 16. inkl. Folgemonat) sind noch nicht als eingegangen erfasst. Einzugsinfo trotzdem vorbereiten?")) return; window.__kommVorlage = { tenantId: t.id, name: "Einzug: Schlüsselbox" }; navigateTo && navigateTo("mieter", t.id); };
                 let aktion;
-                if (s.kategorie === "review") aktion = {txt:"📥 Prüfen & abschicken", fn:(e)=>{e.stopPropagation(); navigateTo&&navigateTo("mieter",t.id);}, primaer:true};
-                else if (s.kategorie === "todo") aktion = {txt:"🔑 Infos & Protokoll senden", fn:(e)=>{e.stopPropagation(); oeffneStart({...s, zahlung:x}, true);}, primaer:(x.kaution && x.miete) || !!s.unversendet || (s.daysTilEinzug != null && s.daysTilEinzug <= 0)};
-                else if (s.kategorie === "waiting" && !x.infos && x.kaution && x.miete && !(s.daysTilEinzug != null && s.daysTilEinzug < -7)) aktion = {txt:"🔑 Einzugsinfo senden", fn:einzugsinfo, primaer:true};
+                if (s.kategorie === "review") aktion = {txt:"Prüfen & abschicken", fn:(e)=>{e.stopPropagation(); navigateTo&&navigateTo("mieter",t.id);}, primaer:true};
+                else if (s.kategorie === "todo") aktion = {txt:"Infos & Protokoll senden", fn:(e)=>{e.stopPropagation(); oeffneStart({...s, zahlung:x}, true);}, primaer:(x.kaution && x.miete) || !!s.unversendet || (s.daysTilEinzug != null && s.daysTilEinzug <= 0)};
+                else if (s.kategorie === "waiting" && !x.infos && x.kaution && x.miete && !(s.daysTilEinzug != null && s.daysTilEinzug < -7)) aktion = {txt:"Einzugsinfo senden", fn:einzugsinfo, primaer:true};
                 else aktion = {txt:"Öffnen", fn:(e)=>{e.stopPropagation(); navigateTo&&navigateTo("mieter",t.id);}, primaer:false};
                 const ueberfaellig = s.daysTilEinzug != null && s.daysTilEinzug < 0 && s.kategorie === "todo";
                 if (mobil) return (
-                  <div key={t.id} style={{background: s.kategorie === "review" ? "#eef4fa" : "#fefcf7", border:"1px solid " + (s.kategorie === "review" ? "#a8c0d5" : "#e6dfd1"), borderRadius:12, padding:"12px 14px", marginBottom:10, boxShadow: s.kategorie === "review" ? "inset 3px 0 0 #3a5570" : "none"}}>
+                  <div key={t.id} style={{background:"#fff", border:"1px solid " + (s.kategorie === "review" ? "#c9d6e3" : "#efe9de"), borderRadius:14, padding:"14px 16px", marginBottom:10, boxShadow:"0 1px 2px rgba(42,38,32,.04), 0 6px 24px rgba(42,38,32,.05)"}}>
                     <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:10}}>
                       <div style={{fontWeight:600,fontSize:14.5,minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}><MieterLink id={t.id}>{t.vorname} {t.nachname}</MieterLink></div>
                       <div style={{textAlign:"right",flexShrink:0,fontSize:12}}><b>{t.einzug || "–"}</b><div style={{fontSize:11,color: ueberfaellig ? "#9b4a3e" : "#8a8478"}}>{wann(s.daysTilEinzug)}</div></div>
@@ -375,13 +375,13 @@ function Uebergaben({apts,rooms,tenants,bewerber,protokolle,navigateTo,updateTen
                     </div>
                     <div style={{fontSize:12,color:prot.farbe,marginBottom:10}}>Protokoll: {prot.txt}</div>
                     <div style={{display:"flex",alignItems:"center",gap:10}}>
-                      <button onClick={aktion.fn} style={{flex:1,background: s.kategorie === "review" ? "#2f4a63" : aktion.primaer ? "#1a1814" : "transparent", color: (s.kategorie === "review" || aktion.primaer) ? "#fefcf7" : "#4a4439", border: (s.kategorie === "review" || aktion.primaer) ? "none" : "1px solid #ddd3c2", borderRadius:999, padding:"10px 14px", fontSize:13, fontWeight:600, cursor:"pointer"}}>{aktion.txt}</button>
+                      <button onClick={aktion.fn} style={{flex:1,background: s.kategorie === "review" ? "#2c4a6e" : aktion.primaer ? "#2a2620" : "transparent", color: (s.kategorie === "review" || aktion.primaer) ? "#fefcf7" : "#4a4439", border: (s.kategorie === "review" || aktion.primaer) ? "none" : "1px solid #e6dfd1", borderRadius:8, padding:"10px 14px", fontSize:13, fontWeight:600, fontFamily:"inherit", cursor:"pointer"}}>{aktion.txt}</button>
                       {s.kategorie !== "done" && <button onClick={(e)=>{e.stopPropagation(); if(window.confirm("Übergabe ohne digitales Protokoll als erledigt markieren?")) updateTenant(t.id,{uebergabeStatus:"erledigt", uebergabeNotiz:"Manuell als erledigt markiert"});}} style={{background:"transparent",border:"none",color:"#a39a8a",fontSize:12,cursor:"pointer",padding:"8px 4px"}}>✓ erledigt</button>}
                     </div>
                   </div>
                 );
                 return (
-                  <tr key={t.id} style={s.kategorie === "review" ? {background:"#eef4fa", boxShadow:"inset 3px 0 0 #3a5570"} : undefined}>
+                  <tr key={t.id} style={s.kategorie === "review" ? {background:"#f6f9fc", boxShadow:"inset 2px 0 0 #2c4a6e"} : undefined}>
                     <td style={{...td,whiteSpace:"nowrap"}}><div style={{fontWeight:600}}>{t.einzug || "–"}</div><div style={{fontSize:11,color: ueberfaellig ? "#9b4a3e" : "#8a8478"}}>{wann(s.daysTilEinzug)}</div></td>
                     <td style={td}><div style={{fontWeight:600}}><MieterLink id={t.id}>{t.vorname} {t.nachname}</MieterLink></div><div style={{fontSize:11,color:"#8a8478"}}><WohnungLink id={s.apt?.id}>{s.apt?.adresse||"–"}</WohnungLink>{s.room?.id ? ` · ${s.room.id}` : ""}</div></td>
                     <td style={{...td,textAlign:"center"}}><Punkt ok={x.kaution} txt={x.keineKaution ? "keine" : (x.garantie && !t.kautionEingegangenAm) ? "Garantie" : ""} titel={x.garantie && !t.kautionEingegangenAm ? "Kautionsbestätigung bzw. Garantie (z.B. AOZ) ist in den Dokumenten hinterlegt. Klick = Kaution effektiv eingegangen." : t.kautionEingegangenAm ? `Eingegangen am ${new Date(t.kautionEingegangenAm).toLocaleDateString("de-CH")}` : x.keineKaution ? "Keine Kaution vereinbart" : "Noch nicht eingegangen (wird über die Evorest-Mail erkannt). Klick = von Hand als eingegangen markieren."}
@@ -390,7 +390,7 @@ function Uebergaben({apts,rooms,tenants,bewerber,protokolle,navigateTo,updateTen
                     <td style={{...td,textAlign:"center"}}>{(!x.infos && s.daysTilEinzug != null && s.daysTilEinzug < -7) ? <span title="Schon eingezogen" style={{color:"#c9c0b0",fontSize:11}}>eingezogen</span> : <Punkt ok={x.infos} titel={x.infos ? `Gesendet am ${new Date(t.einzugsinfoGesendetAt).toLocaleDateString("de-CH")}` : "Noch nicht gesendet"} onClick={!x.infos ? einzugsinfo : undefined}/>}</td>
                     <td style={{...td,whiteSpace:"nowrap",color:prot.farbe,fontSize:12}}>{prot.txt}</td>
                     <td style={{...td,textAlign:"right",whiteSpace:"nowrap"}}>
-                      <button onClick={aktion.fn} style={{background: s.kategorie === "review" ? "#2f4a63" : aktion.primaer ? "#1a1814" : "transparent", color: aktion.primaer ? "#fefcf7" : "#4a4439", border: aktion.primaer ? "none" : "1px solid #ddd3c2", borderRadius:999, padding:"6px 14px", fontSize:11.5, fontWeight:600, cursor:"pointer"}}>{aktion.txt}</button>
+                      <button onClick={aktion.fn} style={{background: s.kategorie === "review" ? "#2c4a6e" : aktion.primaer ? "#2a2620" : "transparent", color: (s.kategorie === "review" || aktion.primaer) ? "#fefcf7" : "#4a4439", border: (s.kategorie === "review" || aktion.primaer) ? "none" : "1px solid #e6dfd1", borderRadius:8, padding:"0 14px", height:30, fontSize:12, fontWeight:600, fontFamily:"inherit", cursor:"pointer"}}>{aktion.txt}</button>
                       {s.kategorie !== "done" && <button title="Übergabe ohne digitales Protokoll als erledigt markieren" onClick={(e)=>{e.stopPropagation(); if(window.confirm("Übergabe ohne digitales Protokoll als erledigt markieren?")) updateTenant(t.id,{uebergabeStatus:"erledigt", uebergabeNotiz:"Manuell als erledigt markiert"});}} style={{marginLeft:6,background:"transparent",border:"none",color:"#a39a8a",fontSize:11,cursor:"pointer"}}>✓ erledigt</button>}
                     </td>
                   </tr>
@@ -399,16 +399,16 @@ function Uebergaben({apts,rooms,tenants,bewerber,protokolle,navigateTo,updateTen
         return (
         <div>
           {zurPruefung > 0 && (
-            <div style={{display:"flex",alignItems:"center",gap:10,background:"#e6eef6",border:"1px solid #a8c0d5",borderRadius:10,padding:"11px 14px",marginBottom:12,fontSize:13,color:"#2f4a63"}}>
-              <span style={{fontSize:18}}>📥</span>
+            <div style={{display:"flex",alignItems:"center",gap:10,background:"#fff",border:"1px solid #efe9de",borderRadius:14,padding:"12px 16px",marginBottom:12,fontSize:13,color:"#3a352d",boxShadow:"0 1px 2px rgba(42,38,32,.04), 0 6px 24px rgba(42,38,32,.05)"}}>
+              <span style={{width:8,height:8,borderRadius:"50%",background:"#2c4a6e",flexShrink:0}}/>
               <span><b>{zurPruefung === 1 ? "1 Übernahmeprotokoll wartet" : `${zurPruefung} Übernahmeprotokolle warten`} auf deine Prüfung.</b> Erst nach dem Bestätigen bekommt der Mieter die PDF-Kopie und das Protokoll ist abgeschlossen.</span>
             </div>
           )}
           {aktuell.length === 0 ? (
-            <div style={{padding:"32px 20px",textAlign:"center",background:"#fefcf7",border:"1px solid #e1d8c5",borderRadius:10,color:"#8a8174",fontSize:13}}>Keine anstehenden Einzüge.</div>
+            <div style={{padding:"32px 20px",textAlign:"center",background:"#fff",border:"1px solid #efe9de",borderRadius:14,color:"#8a8174",fontSize:13}}>Keine anstehenden Einzüge.</div>
           ) : (
           mobil ? <div>{aktuell.map(einzugEintrag)}</div> :
-          <div style={{background:"#fefcf7",border:"1px solid #e6dfd1",borderRadius:12,padding:"14px 8px 4px",overflowX:"auto"}}>
+          <div style={{background:"#fff",border:"1px solid #efe9de",borderRadius:14,padding:"14px 8px 4px",overflowX:"auto",boxShadow:"0 1px 2px rgba(42,38,32,.04), 0 6px 24px rgba(42,38,32,.05)"}}>
             <table style={{width:"100%",borderCollapse:"collapse",minWidth:780}}>
               <thead><tr>
                 <th style={th}>Einzug</th><th style={th}>Mieter</th>
@@ -426,7 +426,7 @@ function Uebergaben({apts,rooms,tenants,bewerber,protokolle,navigateTo,updateTen
           {fertig.length > 0 && (
             <details>
               <summary style={{fontSize:11,color:"#8a8478",textTransform:"uppercase",letterSpacing:".2em",fontWeight:700,cursor:"pointer",padding:"6px 0"}}>Frühere Einzüge ({fertig.length})</summary>
-              <div style={{background:"#fefcf7",border:"1px solid #e6dfd1",borderRadius:12,padding:"4px 14px",marginTop:8}}>
+              <div style={{background:"#fff",border:"1px solid #efe9de",borderRadius:14,padding:"4px 16px",marginTop:8,boxShadow:"0 1px 2px rgba(42,38,32,.04), 0 6px 24px rgba(42,38,32,.05)"}}>
                 {fertig.sort((a,b)=>(b.einzugDate?b.einzugDate.getTime():0)-(a.einzugDate?a.einzugDate.getTime():0)).map(s => (
                   <div key={s.tenant.id} style={{display:"flex",gap:12,alignItems:"center",padding:"9px 0",borderTop:"1px solid #f0eadd",fontSize:12.5,flexWrap:"wrap"}}>
                     <span style={{width:84,color:"#8a8478"}}>{s.tenant.einzug||"–"}</span>
@@ -470,7 +470,7 @@ function Uebergaben({apts,rooms,tenants,bewerber,protokolle,navigateTo,updateTen
               {reminders.map(r => {
                 const cat = reminderCat(r.daysLeft, r.aptEndsToo);
                 return (
-                  <div key={r.tenant.id} onClick={()=>setKautionTenant(r.tenant)} style={{background:"#fefcf7",border:"1px solid #e6dfd1",borderRadius:12,padding:"14px 16px",cursor:"pointer",display:"flex",flexDirection:"column",boxShadow: r.kautionOffen ? "inset 3px 0 0 #9b4a3e" : r.daysLeft <= 7 ? "inset 3px 0 0 #b8843e" : "none"}}>
+                  <div key={r.tenant.id} onClick={()=>setKautionTenant(r.tenant)} style={{background:"#fff",border:"1px solid #efe9de",borderRadius:14,padding:"16px 18px",cursor:"pointer",display:"flex",flexDirection:"column",boxShadow: "0 1px 2px rgba(42,38,32,.04), 0 6px 24px rgba(42,38,32,.05)" + (r.kautionOffen ? ", inset 3px 0 0 #9b4a3e" : r.daysLeft <= 7 ? ", inset 3px 0 0 #b8843e" : "")}}>
                     <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:10}}>
                       <div style={{fontWeight:600,fontSize:14.5,minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}><MieterLink id={r.tenant.id}>{r.tenant.vorname} {r.tenant.nachname}</MieterLink></div>
                       <div style={{textAlign:"right",flexShrink:0,fontSize:12}}><b>{r.tenant.auszug || "–"}</b><div style={{fontSize:11,color: (r.kautionOffen || r.daysLeft < 0) ? "#9b4a3e" : "#8a8478"}}>{r.kautionOffen ? "ausgezogen" : (r.daysLeft < 0 ? `${Math.abs(r.daysLeft)} T. überfällig` : `in ${r.daysLeft} T.`)}</div></div>

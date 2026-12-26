@@ -518,7 +518,7 @@ function vertragObjektText(c){
   const a = (d.apts || []).find(x => x.id === ((r && r.aptId) || c.aptId));
   const adr = a ? (a.adresse || "") : "";
   if (a && a.vermietungsart === "wohnung") return [adr, `Wohnung (${a.id})`].filter(Boolean).join(" · ");
-  if (c.roomId) { const nr = String(c.roomId).split("-")[1]; return [adr, nr ? `Zimmer ${nr} (${c.roomId})` : c.roomId].filter(Boolean).join(" · "); }
+  if (c.roomId) { const nr = String(c.roomId).split("-")[1]; const rid = String(c.roomId).replace(/-/g, "\u2011"); return [adr, nr ? `Zimmer ${nr} (${rid})` : rid].filter(Boolean).join(" · "); }
   return adr || c.aptId || "";
 }
 function vtDatum(iso, mitZeit){ if(!iso) return ""; const d=new Date(iso); if(isNaN(d)) return ""; const t=d.toLocaleDateString("de-CH",{day:"2-digit",month:"2-digit",year:"numeric"}); return mitZeit ? t+", "+d.toLocaleTimeString("de-CH",{hour:"2-digit",minute:"2-digit"}) : t; }
@@ -551,8 +551,8 @@ function VertragKarte({ c, onReload, onWithdraw, onDelete, onSigned, kompakt }){
   const schritte = [
     { label: "Gesendet", datum: c.sentAt || c.createdAt, ok: true },
     { label: "Geöffnet", datum: c.openedAt, ok: geoeffnet },
-    { label: "Unterschrieben", datum: c.signedAt, ok: mieterOk },
-    { label: "Gegengezeichnet", datum: c.countersignedAt || (fertig ? c.updatedAt : null), ok: fertig },
+    { label: "Unter\u00adschrieben", datum: c.signedAt, ok: mieterOk },
+    { label: "Gegen\u00adgezeichnet", datum: c.countersignedAt || (fertig ? c.updatedAt : null), ok: fertig },
   ];
   const aktuell = schritte.findIndex(x => !x.ok);
   const ink = aus ? "#bdb5a6" : "#2a2620";
@@ -587,7 +587,7 @@ function VertragKarte({ c, onReload, onWithdraw, onDelete, onSigned, kompakt }){
             <div key={i} style={{ flex: 1, position: "relative", textAlign: "center", minWidth: 0 }}>
               {i > 0 && <div style={{ position: "absolute", zIndex: 0, top: 4, right: "50%", width: "100%", height: 1, background: x.ok ? ink : "#e6dfd1" }} />}
               <div style={{ position: "relative", zIndex: 1, width: 9, height: 9, borderRadius: "50%", margin: "0 auto", background: x.ok ? ink : "#fff", border: "1.5px solid " + (x.ok ? ink : istAkt ? "#a3803f" : "#ddd5c5"), boxSizing: "border-box" }} />
-              <div style={{ fontSize: 11, marginTop: 7, color: x.ok ? "#3a352d" : istAkt ? "#a3803f" : "#b5ad9e", fontWeight: x.ok || istAkt ? 500 : 400, lineHeight: 1.25, padding: "0 2px" }}>{x.label}</div>
+              <div style={{ fontSize: 11, marginTop: 7, color: x.ok ? "#3a352d" : istAkt ? "#a3803f" : "#b5ad9e", fontWeight: x.ok || istAkt ? 500 : 400, lineHeight: 1.25, padding: "0 2px", overflowWrap: "anywhere", hyphens: "manual" }}>{x.label}</div>
               <div style={{ fontSize: 10.5, color: "#a39b8c", marginTop: 1, minHeight: 13 }}>{x.ok && x.datum ? vtDatum(x.datum) : ""}</div>
             </div>
           );
@@ -597,7 +597,7 @@ function VertragKarte({ c, onReload, onWithdraw, onDelete, onSigned, kompakt }){
       <div style={{ display: "flex", gap: 14, marginTop: 8, flexWrap: "wrap", alignItems: "center" }}>
         {pdfs.map((x, i) => <button key={i} type="button" onClick={() => oeffnePdf(x)} style={link}>{x.name || (x.type === "amz" ? "Anfangsmietzins" : "Vertrag")} (PDF)</button>)}
         {aktiv && c.status !== "mieter_signiert" && c.signUrl && <button type="button" onClick={() => { navigator.clipboard.writeText(c.signUrl).then(() => alert("Link kopiert")).catch(() => alert("Kopieren fehlgeschlagen")); }} style={link}>Link kopieren</button>}
-        <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8 }}>
+        <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", justifyContent: "flex-end", maxWidth: "100%" }}>
           {(onWithdraw || onDelete) && <button type="button" onClick={() => setMehr(v => !v)} style={{ ...link, textDecoration: "none", fontSize: 16, color: "#a39b8c", padding: "0 6px" }} title="Weitere Aktionen">⋯</button>}
           <CountersignButton contract={c} onDone={onReload} onSigned={onSigned} />
         </div>
@@ -640,15 +640,15 @@ function GegenzeichnungBanner({ wartend, onDone }){
         const name = `${c.mieterVorname || ""} ${c.mieterNachname || ""}`.trim() || "Unbenannt";
         const objekt = vertragObjektText(c);
         return (
-          <div key={c.id} style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", padding: "14px 0", borderTop: idx ? "1px solid #f3efe7" : "none" }}>
+          <div key={c.id} style={{ display: "flex", alignItems: "center", gap: "10px 14px", flexWrap: "wrap", padding: "14px 0", borderTop: idx ? "1px solid #f3efe7" : "none" }}>
             <div style={{ width: 36, height: 36, borderRadius: "50%", background: doppelt.length ? "#f8e9e5" : "#f3efe7", color: doppelt.length ? "#9b4a3e" : "#7a7062", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12.5, fontWeight: 600, flexShrink: 0 }}>{init(c)}</div>
-            <div style={{ minWidth: 0, flex: "1 1 220px" }}>
+            <div style={{ minWidth: 0, flex: "1 1 180px" }}>
               <div style={{ fontSize: 14, fontWeight: 600, color: "#2a2620" }}>{name}</div>
               <div style={{ fontSize: 12.5, color: "#7a7062", marginTop: 2 }}>{objekt || "–"}</div>
               <div style={{ fontSize: 11.5, color: "#a39b8c", marginTop: 2 }}>{[kurz[c.contractType] || "Vertrag", c.signedAt ? "unterschrieben am " + kd(c.signedAt) : ""].filter(Boolean).join(" · ")}</div>
               {doppelt.length > 0 && <div style={{ display: "inline-block", marginTop: 6, fontSize: 11.5, color: "#9b4a3e", background: "#fbf1ee", borderRadius: 6, padding: "3px 8px" }}>Gleiches Zimmer wie {doppelt.map(x => `${x.mieterVorname || ""} ${x.mieterNachname || ""}`.trim()).join(", ")}, nur einen gegenzeichnen</div>}
             </div>
-            <div style={{ display: "flex", alignItems: "center", marginLeft: "auto" }}><CountersignButton contract={c} onDone={onDone ? () => onDone(c) : undefined} /></div>
+            <div style={{ display: "flex", alignItems: "center", marginLeft: "auto", flexWrap: "wrap", justifyContent: "flex-end", gap: 6, maxWidth: "100%" }}><CountersignButton contract={c} onDone={onDone ? () => onDone(c) : undefined} /></div>
           </div>
         );
       })}
@@ -743,7 +743,7 @@ function CountersignButtonAdmin({contract, onDone, onSigned, light}){
 
   return (<>
     {dok && dok.length > 0 && (
-      <span title={dok.map(([n,ok])=>n+": "+(ok?"vorhanden":"fehlt noch")).join("\n")} style={{display:"inline-flex",gap:10,marginRight:6,flexShrink:0,alignItems:"center"}}>
+      <span title={dok.map(([n,ok])=>n+": "+(ok?"vorhanden":"fehlt noch")).join("\n")} style={{display:"inline-flex",gap:10,marginRight:6,flexWrap:"wrap",flexShrink:0,alignItems:"center"}}>
         {dok.map(([n,ok])=>(
           <span key={n} style={{fontSize:11.5,fontWeight:500,height:30,display:"inline-flex",alignItems:"center",gap:5,padding:"0 4px",whiteSpace:"nowrap",color:ok?"#5a5249":"#9b4a3e"}}><span style={{width:6,height:6,borderRadius:"50%",background:ok?"#7a9a6c":"#c0604f",display:"inline-block"}}/>{n==="Pass / Ausweis"?"ID":"Betreibung"}</span>
         ))}
