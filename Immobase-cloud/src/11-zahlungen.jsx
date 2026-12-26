@@ -532,8 +532,8 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
       </div>
       
       {unterzahler.length > 0 && (
-        <div style={{background:"#fdf0ec",border:"1px solid #e8c4b8",borderRadius:8,padding:"9px 14px",marginTop:12,fontSize:12,color:"#8a3a2e",display:"flex",alignItems:"flex-start",gap:8,flexWrap:"wrap",lineHeight:1.5}}>
-          <span style={{fontWeight:600,whiteSpace:"nowrap"}}>⚠ Zu wenig bezahlt:</span>
+        <div style={{...MD_KARTE,boxShadow:MD_KARTE.boxShadow+", inset 3px 0 0 #c0604f",padding:"11px 16px",marginTop:12,fontSize:12,color:"#4a443a",display:"flex",alignItems:"flex-start",gap:8,flexWrap:"wrap",lineHeight:1.5}}>
+          <span style={{fontWeight:600,whiteSpace:"nowrap",color:"#9b4a3e"}}>Zu wenig bezahlt</span>
           <span>{unterzahler.map((r,i) => <React.Fragment key={r.tenant.id}>{i>0?" · ":""}<MieterLink id={r.tenant.id}>{r.tenant.vorname} {r.tenant.nachname}</MieterLink>{` (CHF ${Math.abs(r.diff).toLocaleString("de-CH",{minimumFractionDigits:2,maximumFractionDigits:2})} fehlt)`}</React.Fragment>)}</span>
         </div>
       )}
@@ -566,23 +566,23 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
       
       {/* STAT-CARDS: Finanz-Übersicht */}
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit, minmax(min(220px, 100%), 1fr))",gap:12,marginBottom:18}}>
-        <div className="card" style={{margin:0,background:"#f5f8f1",borderColor:"#d4ddc8"}}>
-          <div style={{fontSize:9.5,color:"#5a6e4a",textTransform:"uppercase",letterSpacing:".25em",marginBottom:6,fontWeight:500}}>💰 Eingenommen</div>
+        <div className="card" style={{margin:0}}>
+          <div style={{fontSize:9.5,color:"#5a6e4a",textTransform:"uppercase",letterSpacing:".25em",marginBottom:6,fontWeight:500}}>Eingenommen</div>
           <div style={{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:24,color:"#3a5230"}}>CHF {totalBezahlt.toLocaleString("de-CH", {minimumFractionDigits:2, maximumFractionDigits:2})}</div>
           <div style={{fontSize:11,color:"#5a6e4a",marginTop:4}}>tatsächlich auf Konto · {totalSoll>0?Math.min(100,Math.round((totalBezahlt/totalSoll)*100)):0}% vom Soll</div>
         </div>
         <div className="card" style={{margin:0}}>
-          <div style={{fontSize:9.5,color:"#8a8174",textTransform:"uppercase",letterSpacing:".25em",marginBottom:6,fontWeight:500}}>📤 Ausgaben</div>
+          <div style={{fontSize:9.5,color:"#8a8174",textTransform:"uppercase",letterSpacing:".25em",marginBottom:6,fontWeight:500}}>Ausgaben</div>
           <div style={{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:24,color:"#1a1814"}}>CHF {totalAusgaben.toLocaleString("de-CH", {minimumFractionDigits:2, maximumFractionDigits:2})}</div>
           <div style={{fontSize:11,color:"#8a8174",marginTop:4}}>Hauptmieten {aptIdsInUse.length} Wohnung{aptIdsInUse.length!==1?"en":""}</div>
         </div>
-        <div className="card" style={{margin:0,background:margeIst>=0?"#f5f8f1":"#fbeae6",borderColor:margeIst>=0?"#d4ddc8":"#e8c5be"}}>
-          <div style={{fontSize:9.5,color:margeIst>=0?"#5a6e4a":"#9b4a3e",textTransform:"uppercase",letterSpacing:".25em",marginBottom:6,fontWeight:500}}>📈 Marge (Ist)</div>
+        <div className="card" style={{margin:0}}>
+          <div style={{fontSize:9.5,color:margeIst>=0?"#5a6e4a":"#9b4a3e",textTransform:"uppercase",letterSpacing:".25em",marginBottom:6,fontWeight:500}}>Marge (Ist)</div>
           <div style={{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:24,color:margeIst>=0?"#3a5230":"#7a3a2e"}}>{margeIst>=0?"+":""}CHF {margeIst.toLocaleString("de-CH", {minimumFractionDigits:2, maximumFractionDigits:2})}</div>
           <div style={{fontSize:11,color:margeIst>=0?"#5a6e4a":"#9b4a3e",marginTop:4}}>Eingenommen − Ausgaben</div>
         </div>
         <div className="card" style={{margin:0}}>
-          <div style={{fontSize:9.5,color:"#8a8174",textTransform:"uppercase",letterSpacing:".25em",marginBottom:6,fontWeight:500}}>🎯 Marge (Soll)</div>
+          <div style={{fontSize:9.5,color:"#8a8174",textTransform:"uppercase",letterSpacing:".25em",marginBottom:6,fontWeight:500}}>Marge (Soll)</div>
           <div style={{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:24,color:margeSoll>=0?"#1a1814":"#9b4a3e"}}>{margeSoll>=0?"+":""}CHF {margeSoll.toLocaleString("de-CH", {minimumFractionDigits:2, maximumFractionDigits:2})}</div>
           <div style={{fontSize:11,color:"#8a8174",marginTop:4}}>wenn alle bezahlen</div>
         </div>
@@ -599,8 +599,8 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
         }).filter(x => x.offen.length && !x.offen.some(o => o.p.jahr===jahr && o.p.monat===monat));
         if (!liste.length) return null;
         return (
-          <div style={{background:"#fbeae6",border:"1px solid #e8c5be",borderRadius:8,padding:"12px 16px",marginBottom:14,fontSize:12.5,color:"#8a3a2e"}}>
-            <div style={{fontWeight:600,marginBottom:6}}>Ausgezogene Mieter mit offenen Beträgen</div>
+          <div style={{...MD_KARTE,boxShadow:MD_KARTE.boxShadow+", inset 3px 0 0 #c0604f",marginBottom:14,fontSize:12.5,color:"#4a443a"}}>
+            <div style={{fontWeight:600,marginBottom:6,color:"#9b4a3e"}}>Ausgezogene Mieter mit offenen Beträgen</div>
             {liste.map(({t, offen, total}) => { const letzt = offen[offen.length-1].p; return (
               <div key={t.id} style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",padding:"3px 0"}}>
                 <span><MieterLink id={t.id}>{t.vorname} {t.nachname}</MieterLink>: {chfK(total)} ({offen.map(o=>MONATS_NAMEN[o.p.monat-1]+(o.p.jahr!==jahr?" "+o.p.jahr:"")).join(", ")})</span>
@@ -623,9 +623,9 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
       {/* TABELLE */}
       <div className="card" style={{margin:0,padding:0,overflow:"hidden"}}>
         <div style={{overflowX:"auto"}}>
-          <table className="finance-table" style={{width:"100%",borderCollapse:"collapse"}}>
+          <table className="finance-table zahlungen-tabelle" style={{width:"100%",borderCollapse:"collapse"}}>
             <thead>
-              <tr style={{borderBottom:"1px solid #e8e3d8",background:"#fefcf7"}}>
+              <tr style={{borderBottom:"1px solid #f3efe7"}}>
                 <th style={{textAlign:"left",padding:"12px 14px",fontSize:10,letterSpacing:".15em",textTransform:"uppercase",color:"#8a8174",fontWeight:600}}>Mieter</th>
                 <th style={{textAlign:"left",padding:"12px 10px",fontSize:10,letterSpacing:".15em",textTransform:"uppercase",color:"#8a8174",fontWeight:600}}>Zimmer</th>
                 <th style={{textAlign:"right",padding:"12px 10px",fontSize:10,letterSpacing:".15em",textTransform:"uppercase",color:"#8a8174",fontWeight:600}}>Soll</th>
@@ -641,17 +641,17 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
                 const isErlassen = row.status === "erlassen";
                 const hatDiff = (row.diff != null && row.diff !== 0) || row.status === "teilweise";
                 return (
-                  <tr key={row.tenant.id} style={{borderBottom:"1px solid #f0ebe1",background:hatDiff?"#fdf1e3":isPaid?"#f5f8f1":isErlassen?"#fefcf7":"transparent"}}>
+                  <tr key={row.tenant.id} style={{borderBottom:"1px solid #f3efe7",background:"transparent",boxShadow:hatDiff?"inset 3px 0 0 #b8843e":"none"}}>
                     <td style={{padding:"12px 14px"}}>
                       <div style={{display:"flex",alignItems:"center",gap:10}}>
                         <Av name={row.tenant.vorname} size={32}/>
                         <div>
                           <div style={{fontSize:13,fontWeight:600,color:"#1a1814",display:"flex",alignItems:"center",gap:6,flexWrap:"wrap"}}>
                             <span><MieterLink id={row.tenant.id}>{row.tenant.vorname} {row.tenant.nachname}</MieterLink></span>
-                            {row.tenant.status==="archiviert" && <span style={{fontSize:9,fontWeight:600,padding:"1.5px 6px",borderRadius:3,background:"#e8e3d8",color:"#5a5249",letterSpacing:".05em"}}>📦 ARCHIV</span>}
+                            {row.tenant.status==="archiviert" && <span style={{fontSize:9,fontWeight:600,padding:"1.5px 6px",borderRadius:3,background:"#e8e3d8",color:"#5a5249",letterSpacing:".05em"}}>ARCHIV</span>}
                             {row.isPartialMonth && <span style={{fontSize:9,fontWeight:600,padding:"1.5px 6px",borderRadius:3,background:"#fdf2e0",color:"#7a5c3c",letterSpacing:".05em"}}>TEILMONAT</span>}
                           </div>
-                          <div style={{fontSize:10.5,color:"#8a8174"}}>{row.tenant.id}{row.tenant.owner && ` · 👤 ${row.tenant.owner}`}{row.partialNote && ` · ${row.partialNote}`}</div>
+                          <div style={{fontSize:10.5,color:"#8a8174"}}>{row.tenant.id}{row.tenant.owner && ` · ${row.tenant.owner}`}{row.partialNote && ` · ${row.partialNote}`}</div>
                         </div>
                       </div>
                     </td>
@@ -661,7 +661,7 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
                       {(()=>{ const z = zusammensetzung(row.tenant.id, jahr, monat, row.baseSoll, row.uebertrag, row.gebuehr); const zeigen = row.uebertrag!==0 || row.gebuehr>0 || z.andere.length>0; if (!zeigen) return null; return (
                         <div style={{marginTop:3,fontSize:10,lineHeight:1.45,textAlign:"right"}}>
                           {(row.uebertrag!==0 || row.gebuehr>0) && z.posten.map((x,i)=>(<div key={i} style={{color:x.aktuell?"#8a8174":x.guthaben?"#3a5230":"#8a3a2e",fontWeight:x.aktuell?400:500,whiteSpace:"nowrap"}}>{postenText(x)}: {chfK(x.betrag)}</div>))}
-                          {z.andere.length>0 && <div style={{color:"#8a3a2e",fontWeight:600,marginTop:2,whiteSpace:"nowrap"}}>⚠ zusätzlich offen: {z.andere.map(x=>`${postenText(x)} ${chfK(x.betrag)}`).join(", ")}</div>}
+                          {z.andere.length>0 && <div style={{color:"#8a3a2e",fontWeight:600,marginTop:2,whiteSpace:"nowrap"}}>zusätzlich offen: {z.andere.map(x=>`${postenText(x)} ${chfK(x.betrag)}`).join(", ")}</div>}
                         </div>
                       ); })()}
                       {(+row.tenant.kautionAufschlag||0)>0 && (
@@ -672,50 +672,50 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
                       )}
                     </td>
                     <td style={{padding:"12px 10px",textAlign:"center"}}>
-                      {row.status === "bezahlt" && <span style={{display:"inline-block",padding:"3px 9px",borderRadius:11,background:"#e8efde",color:"#3a5230",fontSize:10.5,fontWeight:600,letterSpacing:".03em"}}>✓ Bezahlt</span>}
-                      {row.status === "offen" && <span style={{display:"inline-block",padding:"3px 9px",borderRadius:11,background:"#fbeae6",color:"#8a3a2e",fontSize:10.5,fontWeight:600,letterSpacing:".03em"}}>Offen</span>}
-                      {row.status === "teilweise" && <span style={{display:"inline-block",padding:"3px 9px",borderRadius:11,background:"#fdf2e0",color:"#7a5c3c",fontSize:10.5,fontWeight:600,letterSpacing:".03em"}}>Teilweise</span>}
-                      {row.status === "erlassen" && <span style={{display:"inline-block",padding:"3px 9px",borderRadius:11,background:"#e8e3d8",color:"#5a5249",fontSize:10.5,fontWeight:600,letterSpacing:".03em"}}>Erlassen</span>}
+                      {row.status === "bezahlt" && <MdPunkt ok>Bezahlt</MdPunkt>}
+                      {row.status === "offen" && <MdPunkt rot>Offen</MdPunkt>}
+                      {row.status === "teilweise" && <MdPunkt>Teilweise</MdPunkt>}
+                      {row.status === "erlassen" && <MdPunkt>Erlassen</MdPunkt>}
                       {row.ist!=null && row.diff!=null && row.diff!==0 && (
-                        <div style={{fontSize:10,fontWeight:600,marginTop:4,color:row.diff<0?"#c0392b":"#2f6b3a"}}>
+                        <div style={{fontSize:10,fontWeight:600,marginTop:4,color:row.diff<0?"#9b4a3e":"#4f6b45"}}>
                           CHF {row.ist.toLocaleString("de-CH",{minimumFractionDigits:2,maximumFractionDigits:2})} bezahlt · {row.diff<0?`${Math.abs(row.diff).toLocaleString("de-CH",{minimumFractionDigits:2,maximumFractionDigits:2})} zu wenig`:`${row.diff.toLocaleString("de-CH",{minimumFractionDigits:2,maximumFractionDigits:2})} zu viel`}
                         </div>
                       )}
                       {row.payment?.mahnung1SentAt && row.status !== "bezahlt" && (
                         <div style={{fontSize:9.5,color:"#9b4a3e",marginTop:4,letterSpacing:".02em"}}>
-                          ⏰ Erinnerung {new Date(row.payment.mahnung1SentAt).toLocaleDateString("de-CH",{day:"2-digit",month:"2-digit"})}
+                          Erinnerung {new Date(row.payment.mahnung1SentAt).toLocaleDateString("de-CH",{day:"2-digit",month:"2-digit"})}
                         </div>
                       )}
                       {row.payment?.mahnung2SentAt && row.status !== "bezahlt" && (
                         <div style={{fontSize:9.5,color:"#7a3a2e",fontWeight:600,marginTop:2,letterSpacing:".02em"}}>
-                          ⚠ 1. Mahnung {new Date(row.payment.mahnung2SentAt).toLocaleDateString("de-CH",{day:"2-digit",month:"2-digit"})}
+                          1. Mahnung {new Date(row.payment.mahnung2SentAt).toLocaleDateString("de-CH",{day:"2-digit",month:"2-digit"})}
                         </div>
                       )}
                       {row.payment?.mahnung3SentAt && row.status !== "bezahlt" && (
                         <div style={{fontSize:9.5,color:"#7a1f14",fontWeight:700,marginTop:2,letterSpacing:".02em"}}>
-                          🚨 2. Mahnung {new Date(row.payment.mahnung3SentAt).toLocaleDateString("de-CH",{day:"2-digit",month:"2-digit"})}{(()=>{ const f=new Date(row.payment.mahnung3SentAt); f.setDate(f.getDate()+10); return f<new Date()?" · Frist abgelaufen, Betreibung":""; })()}
+                          2. Mahnung {new Date(row.payment.mahnung3SentAt).toLocaleDateString("de-CH",{day:"2-digit",month:"2-digit"})}{(()=>{ const f=new Date(row.payment.mahnung3SentAt); f.setDate(f.getDate()+10); return f<new Date()?" · Frist abgelaufen, Betreibung":""; })()}
                         </div>
                       )}
                     </td>
                     <td style={{padding:"12px 14px",textAlign:"right"}}>
                       <div style={{display:"inline-flex",gap:6,flexWrap:"wrap",justifyContent:"flex-end"}}>
                         <button onClick={()=>toggleBezahlt(row)} className={`btn btn-sm ${isPaid?"btn-g":"btn-p"}`} style={{fontSize:11,padding:"5px 10px"}}>
-                          {isPaid ? "↺ Zurücksetzen" : "✓ Bezahlt"}
+                          {isPaid ? "Zurücksetzen" : "Bezahlt"}
                         </button>
                         {!isErlassen && (((row.soll||0) - (+(row.payment&&row.payment.betragIst)||0)) > 0.01) && (() => {
                           const both = row.payment?.mahnung1SentAt && row.payment?.mahnung2SentAt && row.payment?.mahnung3SentAt;
                           const nextStufe = row.payment?.mahnung2SentAt ? 3 : row.payment?.mahnung1SentAt ? 2 : 1;
-                          const label = both ? "✓ Alle gesendet" : (nextStufe === 1 ? "⏰ Erinnerung" : nextStufe === 2 ? "⚠ 1. Mahnung" : "🚨 2. Mahnung");
-                          const bg = both ? "#e8e3d8" : (nextStufe === 1 ? "#fdf2e0" : nextStufe === 2 ? "#fbeae6" : "#f6d9d2");
-                          const color = both ? "#5a5249" : (nextStufe === 1 ? "#7a5c3c" : "#8a3a2e");
-                          const border = both ? "1px solid #d8d0c0" : (nextStufe === 1 ? "1px solid #e8c89c" : "1px solid #e8c5be");
+                          const label = both ? "Alle gesendet" : (nextStufe === 1 ? "Erinnerung" : nextStufe === 2 ? "1. Mahnung" : "2. Mahnung");
+                          const bg = "#fff";
+                          const color = both ? "#a39b8c" : (nextStufe === 1 ? "#8a6a2e" : "#9b4a3e");
+                          const border = both ? "1px solid #efe9de" : (nextStufe === 1 ? "1px solid #e8d6b8" : "1px solid #ecc9c0");
                           return (
                             <button onClick={()=>sendNextMahnung(row)} disabled={both} title={both ? "Erinnerung und beide Mahnungen wurden gesendet, nächster Schritt: Betreibung" : (nextStufe === 1 ? "Zahlungserinnerung per Email senden" : `${nextStufe-1}. Mahnung per Email senden`)} style={{fontSize:11,padding:"5px 10px",background:bg,color:color,border:border,borderRadius:6,cursor:both?"not-allowed":"pointer",opacity:both?0.6:1,fontWeight:500}}>
                               {label}
                             </button>
                           );
                         })()}
-                        <button onClick={()=>openDetails(row)} className="btn btn-g btn-sm" style={{fontSize:11,padding:"5px 10px"}} title="Zahlung bearbeiten (Betrag anpassen, Status, Bemerkung)">✏ Bearbeiten</button>
+                        <button onClick={()=>openDetails(row)} className="btn btn-g btn-sm" style={{fontSize:11,padding:"5px 10px"}} title="Zahlung bearbeiten (Betrag anpassen, Status, Bemerkung)">Bearbeiten</button>
                       </div>
                     </td>
                   </tr>
@@ -727,9 +727,8 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
       </div>
       
       {/* HINWEIS UNTEN */}
-      <div style={{marginTop:18,padding:"12px 16px",background:"#fefcf7",border:"1px solid #e1d8c5",borderRadius:8,fontSize:11.5,color:"#6a6358",lineHeight:1.55}}>
-        💡 <strong>Hinweis:</strong> Manuelles Tracking - Klicke "✓ Bezahlt" sobald eine Zahlung auf dem Konto eingeht. Für Details (anderes Datum, andere Zahlungsart, Bemerkung) auf "⋯" klicken. 
-        Spätere Optimierung möglich: Bank-CSV-Import oder Auto-Reminder per WhatsApp/Email für überfällige Zahlungen.
+      <div style={{marginTop:14,padding:"0 4px",fontSize:11.5,color:"#a39b8c",lineHeight:1.55}}>
+        Klicke "Bezahlt", sobald eine Zahlung auf dem Konto eingeht. Für Details (anderes Datum, Teilbetrag, Bemerkung) auf "Bearbeiten".
       </div>
       
       {/* MAHNUNG-CONFIRM-MODAL */}
@@ -737,7 +736,7 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
         <div className="ov" onClick={e=>e.target===e.currentTarget&&setMahnungConfirm(null)}>
           <div className="modal" style={{width:560,maxHeight:"90vh",overflowY:"auto"}}>
             <div className="mt" style={{display:"flex",alignItems:"center",gap:10,marginBottom:14}}>
-              <span style={{fontSize:24}}>{mahnungConfirm.stufe === 1 ? "⏰" : mahnungConfirm.stufe === 2 ? "⚠" : "🚨"}</span>
+              
               <span>{mahnungConfirm.stufe === 1 ? "Zahlungserinnerung versenden" : `${mahnungConfirm.stufe-1}. Mahnung versenden`}</span>
             </div>
             
@@ -811,7 +810,7 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
                 Abbrechen
               </button>
               <button onClick={executeMahnung} style={{padding:"10px 22px",fontSize:13,background:mahnungConfirm.stufe===1?"#7a5c3c":"#8a3a2e",color:"#fff",border:"none",borderRadius:6,fontWeight:600,cursor:"pointer"}}>
-                ✉ {mahnungConfirm.stufe === 1 ? "Erinnerung" : `${mahnungConfirm.stufe-1}. Mahnung`} jetzt senden
+                {mahnungConfirm.stufe === 1 ? "Erinnerung" : `${mahnungConfirm.stufe-1}. Mahnung`} jetzt senden
               </button>
             </div>
           </div>
@@ -822,7 +821,7 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
       {editingPayment && (
         <div className="ov" onClick={e=>e.target===e.currentTarget&&setEditingPayment(null)}>
           <div className="modal" style={{width:520,maxHeight:"90vh",overflowY:"auto"}}>
-            <div className="mt">💰 Zahlung bearbeiten</div>
+            <div className="mt">Zahlung bearbeiten</div>
             <div style={{fontSize:13,color:"#4a4439",marginBottom:14}}>
               <strong><MieterLink id={editingPayment.tenant.id}>{editingPayment.tenant.vorname} {editingPayment.tenant.nachname}</MieterLink></strong> ({editingPayment.tenant.id}) · {MONATS_NAMEN[editingPayment.monat-1]} {editingPayment.jahr}
             </div>

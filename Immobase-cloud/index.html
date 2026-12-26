@@ -810,6 +810,20 @@ html,body{background:var(--bg)}
      "Aktueller Monat"-Button faellt sauber in eine zweite Zeile statt ueberzulaufen */
   .zahlungen-monatsnav { width: 100%; justify-content: center; }
 
+  /* Zahlungen: Tabelle wird auf dem Handy zu Karten (kein seitliches Scrollen) */
+  .zahlungen-tabelle thead { display: none; }
+  .zahlungen-tabelle, .zahlungen-tabelle tbody { display: block; width: 100%; }
+  .zahlungen-tabelle tr { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 12px 14px; }
+  .zahlungen-tabelle td { display: block; padding: 0 !important; text-align: left !important; min-width: 0; }
+  .zahlungen-tabelle td:nth-child(1) { grid-column: 1 / -1; }
+  .zahlungen-tabelle td:nth-child(2) { grid-column: 1; padding-left: 42px !important; }
+  .zahlungen-tabelle td:nth-child(3) { grid-column: 2; grid-row: 2; text-align: right !important; }
+  .zahlungen-tabelle td:nth-child(3) div { text-align: right !important; }
+  .zahlungen-tabelle td:nth-child(4) { grid-column: 1 / -1; padding-left: 42px !important; margin-top: 4px; }
+  .zahlungen-tabelle td:nth-child(5) { grid-column: 1 / -1; margin-top: 6px; }
+  .zahlungen-tabelle td:nth-child(5) > div { display: flex !important; justify-content: flex-start !important; }
+  .zahlungen-tabelle td[colspan] { grid-column: 1 / -1; text-align: center !important; padding: 20px !important; }
+
   /* Globale Sicherheitsregel gegen Rand-Ueberlauf: alle Flex-Reihen duerfen auf
      Mobile umbrechen statt ueber den Rand hinauszulaufen. Das aendert nichts,
      solange Inhalte in eine Zeile passen (dann bleibt es optisch identisch),

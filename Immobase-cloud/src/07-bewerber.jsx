@@ -847,7 +847,7 @@ function BewerberUebersicht({bewerber, apts, rooms, tenants, contracts, onWohnun
           {b.nachfolge_token && <span title={`Nachfolge von ${nachfolgeVon(b)}`} style={{fontSize:9,fontWeight:600,padding:"1px 5px",borderRadius:3,background:"#efebe3",color:"#5a5448",whiteSpace:"nowrap"}}>↻ Nachfolge</span>}
           {b.sprache==="en" && <span title="Bewirbt sich auf Englisch" style={{fontSize:9,fontWeight:600,padding:"1px 5px",borderRadius:3,background:"#e6eef6",color:"#2c4a6e"}}>EN</span>}
           {b.owner && <span style={{fontSize:9,fontWeight:600,padding:"1px 6px",borderRadius:3,background:b.owner==="Daan"?"#e0e8f0":"#f0e6dc",color:b.owner==="Daan"?"#3a4d66":"#7a5c3c",letterSpacing:".05em",whiteSpace:"nowrap"}}>👤 {b.owner}</span>}
-          {cs.length===0 ? badge("#f0ece3","#8a8478","kein Vertrag") : (signed ? badge("#e8efde","#3a5230","✓ signiert") : badge("#fdf2e0","#7a5c3c","📄 Vertrag ausgestellt"))}
+          {cs.length===0 ? badge("#f0ece3","#8a8478","kein Vertrag") : (signed ? badge("#e8efde","#3a5230","signiert") : badge("#fdf2e0","#7a5c3c","Vertrag ausgestellt"))}
         </span>
       </div>
     );
@@ -956,7 +956,7 @@ function SuchaboListe(){
   const kachel=(zahl,label)=>(<div style={{flex:"1 1 120px",background:"var(--bg2,#f6f1e8)",borderRadius:10,padding:"12px 14px"}}><div style={{fontSize:22,fontWeight:600}}>{zahl}</div><div style={{fontSize:12,color:"#8a8478"}}>{label}</div></div>);
   return (
     <div className="card">
-      <div className="ct">📬 Suchabo</div>
+      <div className="ct">Suchabo</div>
       <div style={{fontSize:12.5,color:"#8a8478",marginBottom:12}}>Wer sich auf dthomes.ch/zimmer oder /wohnungen einträgt, bekommt automatisch eine Mail, sobald etwas Passendes neu frei wird (höchstens eine pro Tag).</div>
       <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:14}}>
         {kachel(aktiv.length,"aktiv")}
@@ -965,7 +965,7 @@ function SuchaboListe(){
         {kachel(rows.reduce((a,r)=>a+(r.anzahl_mails||0),0),"Mails verschickt")}
       </div>
       <div style={{display:"flex",gap:8,marginBottom:10,flexWrap:"wrap",alignItems:"center"}}>
-        <input className="fi" placeholder="🔎 E-Mail suchen…" value={q} onChange={e=>setQ(e.target.value)} style={{flex:"1 1 200px"}}/>
+        <input className="fi" placeholder="E-Mail suchen…" value={q} onChange={e=>setQ(e.target.value)} style={{flex:"1 1 200px"}}/>
         <label style={{fontSize:12.5,display:"flex",gap:6,alignItems:"center",cursor:"pointer"}}><input type="checkbox" checked={nurAktiv} onChange={e=>setNurAktiv(e.target.checked)}/>nur aktive</label>
       </div>
       {sicht.length===0 ? <div style={{fontSize:13,color:"#8a8478",padding:"10px 0"}}>Noch niemand eingetragen.</div> : (
@@ -1855,11 +1855,11 @@ www.dthomes.ch`;
         return (
           <div style={{background:"#1a1814",color:"#fefcf7",borderRadius:8,padding:"14px 18px",marginBottom:16,display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:10}}>
             <div>
-              <div style={{fontSize:10,letterSpacing:".25em",textTransform:"uppercase",color:"#b8af9f",marginBottom:4,fontWeight:600}}>🏠 Nachmieter-Suche</div>
+              <div style={{fontSize:10,letterSpacing:".25em",textTransform:"uppercase",color:"#b8af9f",marginBottom:4,fontWeight:600}}>Nachmieter-Suche</div>
               <div style={{fontSize:14,fontWeight:600,marginBottom:2}}>Zeige passende Bewerber für {nachmieterFor}</div>
               <div style={{fontSize:11,color:"#b8af9f"}}>{targetApt?.adresse||"-"} {targetRoom?.miete?`· CHF ${targetRoom.miete}/Mt.`:""} · {shown.length} passende{shown.length===1?"r":""} Bewerber</div>
             </div>
-            <button onClick={()=>setNachmieterFor(null)} style={{background:"transparent",color:"#fefcf7",border:"1px solid #b8af9f",borderRadius:6,padding:"7px 14px",fontSize:11,fontWeight:600,cursor:"pointer",letterSpacing:".02em"}}>✕ Filter aufheben</button>
+            <button onClick={()=>setNachmieterFor(null)} style={{background:"transparent",color:"#fefcf7",border:"1px solid #b8af9f",borderRadius:6,padding:"7px 14px",fontSize:11,fontWeight:600,cursor:"pointer",letterSpacing:".02em"}}>Filter aufheben</button>
           </div>
         );
       })()}
@@ -1870,7 +1870,7 @@ www.dthomes.ch`;
       <div className="linkleiste" title="Dort sehen Interessenten die freien Zimmer bzw. Wohnungen mit Bildern und bewerben sich direkt. Bewerbungen erscheinen automatisch hier.">
         <span className="lt">Bewerbungs-Links</span>
         {formLinks.map(([label, link]) => (
-          <button key={link} className={copied===link?"ok":""} onClick={()=>copyLink(link)}>{copied===link?"✓ Kopiert":"🔗 "+label}</button>
+          <button key={link} className={copied===link?"ok":""} onClick={()=>copyLink(link)}>{copied===link?"Kopiert":label}</button>
         ))}
       </div>
       {/* Umschalter Liste / Übersicht, per Wischen umschaltbar */}
@@ -1889,7 +1889,7 @@ www.dthomes.ch`;
             <input
               type="text"
               className="fi bewerber-search"
-              placeholder="🔎 Bewerber nach Name suchen..."
+              placeholder="Bewerber nach Name suchen..."
               value={bewSearch}
               onChange={e=>setBewSearch(e.target.value)}
               style={{width:"100%"}}
@@ -1917,7 +1917,7 @@ www.dthomes.ch`;
             const targetRoom = zugeteiltRoom || wunschRoom;
             const targetApt = targetRoom ? apts.find(a=>a.id===targetRoom.aptId) : null;
             const bwContracts = (contracts||[]).filter(c => c.bewerberId === bw.id);
-            const contractMark = bwContracts.length===0 ? null : (bwContracts.some(c=>c.status==="signiert") ? {bg:"#e8efde",color:"#3a5230",label:"✓ Vertrag"} : {bg:"#fdf2e0",color:"#7a5c3c",label:"📄 Vertrag"});
+            const contractMark = bwContracts.length===0 ? null : (bwContracts.some(c=>c.status==="signiert") ? {bg:"#e8efde",color:"#3a5230",label:"Vertrag"} : {bg:"#fdf2e0",color:"#7a5c3c",label:"Vertrag"});
             const mKey = bw.einzug ? new Date(bw.einzug).toLocaleDateString("de-CH",{month:"long",year:"numeric"}) : "Ohne Wunschdatum";
             const prevB = idx>0 ? shown[idx-1] : null;
             const prevKey = prevB ? (prevB.einzug ? new Date(prevB.einzug).toLocaleDateString("de-CH",{month:"long",year:"numeric"}) : "Ohne Wunschdatum") : null;
@@ -1937,7 +1937,7 @@ www.dthomes.ch`;
               <div style={{fontSize:10.5,color:"#8a8478",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>
                 {targetRoom ? (
                   <>
-                    {zugeteiltRoom ? "🏠 " : "💭 "}
+                    {zugeteiltRoom ? "Zugeteilt " : "Wunsch "}
                     <strong style={{color:"#5a5249"}}>{targetRoom.id}</strong>
                     {targetApt && targetApt.zimmer && <> · {targetApt.zimmer} Zi.</>}
                     {targetApt && targetApt.stockwerk && <> · {targetApt.stockwerk}</>}
@@ -1960,24 +1960,24 @@ www.dthomes.ch`;
                     <span>Eingereicht: {fmtDatum(b.eingereichtAm)}</span>
                     <span>·</span>
                     <StatusBdg status={b.status}/>
-                    {b.owner&&<span style={{fontSize:10,fontWeight:600,padding:"2px 7px",borderRadius:3,background:b.owner==="Daan"?"#e0e8f0":"#f0e6dc",color:b.owner==="Daan"?"#3a4d66":"#7a5c3c",letterSpacing:".05em"}}>👤 {b.owner}</span>}
+                    {b.owner&&<span style={{fontSize:10,fontWeight:600,padding:"2px 7px",borderRadius:3,background:b.owner==="Daan"?"#e0e8f0":"#f0e6dc",color:b.owner==="Daan"?"#3a4d66":"#7a5c3c",letterSpacing:".05em"}}>{b.owner}</span>}
                   </div>
                 </div>
               </div>
               <div className="detail-actions" style={{display:"flex",gap:6,flexWrap:"wrap",justifyContent:"flex-end"}}>
-                <button className="btn btn-sm" onClick={(e)=>waShortcutB(b,e)} title="Erste WhatsApp von der D&T-Nummer senden (offizielle Vorlage)" style={{background:"#4e7d55",color:"#fff",borderColor:"#4e7d55"}}>💬 WhatsApp{b.whatsapp_followup_sent_at?" ✓":""}</button>
+                <button className="btn btn-sm" onClick={(e)=>waShortcutB(b,e)} title="Erste WhatsApp von der D&T-Nummer senden (offizielle Vorlage)" style={{background:"#4e7d55",color:"#fff",borderColor:"#4e7d55"}}>WhatsApp{b.whatsapp_followup_sent_at?" · gesendet":""}</button>
                 <button className="btn btn-g btn-sm" onClick={(e)=>waPrivatB(b,e)} title="Im eigenen WhatsApp öffnen (privat, nicht von der D&T-Nummer)">WhatsApp privat</button>
-                <button className="btn btn-g btn-sm" onClick={openEdit}>✏ Bearbeiten</button>
+                <button className="btn btn-g btn-sm" onClick={openEdit}>Bearbeiten</button>
                 {vormieterVon(b) && !b.nachfolge_angenommen_at && b.status!=="Abgelehnt" && <button className="btn btn-sm" onClick={uebernahmeStarten} style={{background:"#f0ebe1",color:"#3a352d",borderColor:"#d8d0c0"}}>↻ Als Nachmieter übernehmen</button>}
-                <button className="btn btn-p btn-sm" onClick={openVertragModal}>📄 Vertrag</button>
-                {b.status!=="Zugeteilt"&&b.status!=="Abgelehnt"&&(<button className="btn btn-gr btn-sm" onClick={()=>setZuteilModal(true)}>🏠 Zimmer zuteilen</button>)}
-                {b.status!=="Abgelehnt"&&b.status!=="Zugeteilt"&&<button className="btn btn-r btn-sm" onClick={()=>setStatus(b.id,"Abgelehnt")}>✗ Ablehnen</button>}
+                <button className="btn btn-p btn-sm" onClick={openVertragModal}>Vertrag</button>
+                {b.status!=="Zugeteilt"&&b.status!=="Abgelehnt"&&(<button className="btn btn-gr btn-sm" onClick={()=>setZuteilModal(true)}>Zimmer zuteilen</button>)}
+                {b.status!=="Abgelehnt"&&b.status!=="Zugeteilt"&&<button className="btn btn-r btn-sm" onClick={()=>setStatus(b.id,"Abgelehnt")}>Ablehnen</button>}
                 {window.__ibRolle==="admin" && <button className="btn btn-sm" onClick={()=>{
                   if(confirm(`Bewerbung von ${b.vorname} ${b.nachname} wirklich endgültig löschen?\n\nDie Bewerbung wird komplett aus der Datenbank entfernt - dieser Vorgang kann nicht rückgängig gemacht werden.`)){
                     deleteBewerber(b.id);
                     setSel(null);
                   }
-                }} style={{background:"#fefcf7",color:"#9b4a3e",border:"1px solid #e0bcb0"}}>🗑 Löschen</button>}
+                }} style={{background:"#fefcf7",color:"#9b4a3e",border:"1px solid #e0bcb0"}}>Löschen</button>}
               </div>
             </div>
             
@@ -1990,16 +1990,16 @@ www.dthomes.ch`;
               const wApt=wRoom?apts.find(a=>a.id===wRoom.aptId):null;
               const stillFree=wRoom&&!wRoom.occupied;
               return(
-                <div style={{background:stillFree?"#f5efe4":"#f6ecd8",border:`1px solid ${stillFree?"rgba(160,136,100,.4)":"rgba(200,150,83,.4)"}`,borderRadius:8,padding:"12px 14px",marginBottom:12}}>
-                  <div style={{fontSize:9.5,color:"#8a8478",textTransform:"uppercase",letterSpacing:".4px",marginBottom:8,fontWeight:700}}>💭 Wunschzimmer</div>
-                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+                <div style={{...MD_KARTE,marginBottom:14}}>
+                  <div style={{...MD_TITEL,marginBottom:8}}>Wunschzimmer</div>
+                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
                     <div>
-                      <div style={{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:16,color:stillFree?"#a08864":"#c89653"}}>{objektLabel(b.zimmerWunsch)}</div>
-                      <div style={{fontSize:11.5,color:"#8a8478",marginTop:2}}>{wApt?.adresse||"-"}{wRoom?.balkon?" · 🌿":""}</div>
+                      <div style={{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:16,color:"#2a2620"}}>{objektLabel(b.zimmerWunsch)}</div>
+                      <div style={{fontSize:11.5,color:"#8a8478",marginTop:2}}>{wApt?.adresse||"-"}{wRoom?.balkon?" · Balkon":""}</div>
                     </div>
                     <div style={{textAlign:"right"}}>
-                      <div style={{fontFamily:"'Syne',sans-serif",fontWeight:700,color:"#5a7c5e",fontSize:14}}>{wRoom?chf(wRoom.miete):"-"}/Mt.</div>
-                      <div style={{fontSize:10.5,marginTop:3}}>{stillFree?<Bdg label="○ noch frei" color="g"/>:<Bdg label="● belegt" color="y"/>}</div>
+                      <div style={{fontWeight:600,color:"#2a2620",fontSize:14}}>{wRoom?chf(wRoom.miete):"-"}/Mt.</div>
+                      <div style={{fontSize:10.5,marginTop:3}}>{stillFree?<MdPunkt ok>noch frei</MdPunkt>:<MdPunkt rot>belegt</MdPunkt>}</div>
                     </div>
                   </div>
                 </div>
@@ -2010,11 +2010,11 @@ www.dthomes.ch`;
               {[
                 ["E-Mail",b.email?<a href={`mailto:${b.email}`}>{b.email}</a>:"-"],
                 ["Empfohlen von", b.empfohlen_von ? <strong style={{color:"#8a6a2e"}}>{b.empfohlen_von}</strong> : "-"],
-                ...(b.nachfolge_angenommen_at ? [["Nachfolge", <strong style={{color:"#3a5230"}}>✓ übernommen am {new Date(b.nachfolge_angenommen_at).toLocaleDateString("de-CH")}</strong>]] : []),
+                ...(b.nachfolge_angenommen_at ? [["Nachfolge", <strong style={{color:"#3a5230"}}>übernommen am {new Date(b.nachfolge_angenommen_at).toLocaleDateString("de-CH")}</strong>]] : []),
                 ...(b.nachfolge_token ? [["Nachfolge von", (()=>{ const t=(tenants||[]).find(x=>x.nachfolge_token===b.nachfolge_token); return t ? <strong style={{color:"#5a5448"}}>{t.vorname} {t.nachname}{t.auszug?` (Auszug ${t.auszug})`:""}</strong> : "unbekannter Link"; })()]] : []),
-                ["Parkplatz", b.parkplatz_wunsch ? <strong style={{color:"#2c4a6e"}}>🅿️ gewünscht</strong> : "-"],
-                ["Reinigung", b.reinigung_wunsch ? <strong style={{color:"#2c4a6e"}}>🧽 Offerte gewünscht</strong> : "-"],
-                ["Umzug", b.umzug_wunsch ? <strong style={{color:"#2c4a6e"}}>📦 Offerte gewünscht</strong> : "-"],
+                ["Parkplatz", b.parkplatz_wunsch ? <strong style={{color:"#2c4a6e"}}>gewünscht</strong> : "-"],
+                ["Reinigung", b.reinigung_wunsch ? <strong style={{color:"#2c4a6e"}}>Offerte gewünscht</strong> : "-"],
+                ["Umzug", b.umzug_wunsch ? <strong style={{color:"#2c4a6e"}}>Offerte gewünscht</strong> : "-"],
                 ["Telefon",b.phone?<span><a href={`tel:${b.phone}`}>{b.phone}</a> {waNorm(b.phone) && <a href={`?seite=whatsapp&chat=${waNorm(b.phone).replace("+","")}`} title="Chat in der WhatsApp-Inbox öffnen" style={{marginLeft:8,color:"#1a8f4c",fontWeight:600,textDecoration:"none"}}>Chat</a>} <a href="#" onClick={(e)=>{e.preventDefault();waPrivatB(b,e);}} title="Im eigenen WhatsApp öffnen" style={{marginLeft:8,color:"#8a8174",fontWeight:500,textDecoration:"none"}}>privat</a></span>:"-"],
                 ["Geburtsdatum", fmtDateDE(b.geburt) || "-"],
                 ["Geschlecht",b.gender||"-"],
@@ -2028,22 +2028,22 @@ www.dthomes.ch`;
                 ["Gewünschter Einzug",b.einzug?new Date(b.einzug).toLocaleDateString("de-CH"):"-"],
                 ...(b.mitmieter && b.mitmieter.vorname ? [["Mitmieter*in", mitmieterZeile(b.mitmieter)]] : []),
                 ...(Array.isArray(b.weitere_personen) && b.weitere_personen.length ? [["Weitere Personen", weiterePersonenZeile(b.weitere_personen)]] : []),
-                ["Keine offenen Betreibungen",b.noDebt?<span style={{color:"#5a6e4a",fontWeight:600}}>✓ Bestätigt</span>:<span style={{color:"#8a8174"}}>- Nicht bestätigt</span>],
+                ["Keine offenen Betreibungen",b.noDebt?<MdPunkt ok>Bestätigt</MdPunkt>:<MdPunkt>Nicht bestätigt</MdPunkt>],
               ].map(([l,v])=>(<div key={l} className="ig"><label>{l}</label><span>{v}</span></div>))}
             </div>
 
-            <div style={{background:"#fafaf7",border:"1px solid #2a2d3e",borderRadius:8,padding:"12px 14px",marginBottom:12}}>
-              <div style={{fontSize:9.5,color:"#8a8478",textTransform:"uppercase",letterSpacing:".4px",marginBottom:9,fontWeight:700}}>💰 Gewählte Konditionen</div>
+            <div style={{...MD_KARTE,marginBottom:14}}>
+              <div style={{...MD_TITEL,marginBottom:10}}>Gewählte Konditionen</div>
               <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
                 <div>
                   <div style={{fontSize:10,color:"#8a8478",marginBottom:3,textTransform:"uppercase"}}>Kaution</div>
                   <div style={{fontSize:12.5,color:"#3a352d",fontWeight:500}}>{b.kautionType || ({"3x":"3× Miete (volle Kaution)","2x":"2× Miete","1x":"1× Miete","0x":"Keine Kaution"}[b.kautionOpt]) || "-"}</div>
-                  {(() => { const auf = (b.kautionAufschlag!=null && b.kautionAufschlag!=="") ? +b.kautionAufschlag : ({"3x":0,"2x":50,"1x":100,"0x":150}[b.kautionOpt]); return auf>0 ? <div style={{fontSize:11,color:"#c89653",marginTop:2}}>+ CHF {auf}.- / Monat</div> : auf===0 ? <div style={{fontSize:11,color:"#5a7c5e",marginTop:2}}>Kein Servicegebühr</div> : null; })()}
+                  {(() => { const auf = (b.kautionAufschlag!=null && b.kautionAufschlag!=="") ? +b.kautionAufschlag : ({"3x":0,"2x":50,"1x":100,"0x":150}[b.kautionOpt]); return auf>0 ? <div style={{fontSize:11,color:"#7a7062",marginTop:2}}>+ CHF {auf}.- / Monat</div> : auf===0 ? <div style={{fontSize:11,color:"#5a7c5e",marginTop:2}}>Kein Servicegebühr</div> : null; })()}
                 </div>
                 <div>
                   <div style={{fontSize:10,color:"#8a8478",marginBottom:3,textTransform:"uppercase"}}>Möblierung</div>
-                  <div style={{fontSize:12.5,color:"#3a352d",fontWeight:500}}>{b.moebliert==="ja"?"🛋 Möbliert":b.moebliert==="nein"?"📦 Unmöbliert":"-"}</div>
-                  {b.moeblierungPauschale>0&&<div style={{fontSize:11,color:"#a78bfa",marginTop:2}}>CHF {b.moeblierungPauschale}.- {b.moeblierungModus==="monatlich"?"/ Monat":"einmalig"}</div>}
+                  <div style={{fontSize:12.5,color:"#3a352d",fontWeight:500}}>{b.moebliert==="ja"?"Möbliert":b.moebliert==="nein"?"Unmöbliert":"-"}</div>
+                  {b.moeblierungPauschale>0&&<div style={{fontSize:11,color:"#7a7062",marginTop:2}}>CHF {b.moeblierungPauschale}.- {b.moeblierungModus==="monatlich"?"/ Monat":"einmalig"}</div>}
                 </div>
               </div>
             </div>
@@ -2052,16 +2052,16 @@ www.dthomes.ch`;
               const bContracts = (contracts || []).filter(c => c.bewerberId === b.id);
               if (bContracts.length === 0) return null;
               return (
-                <div style={{background:"#fafaf7",border:"1px solid #2a2d3e",borderRadius:8,padding:"12px 14px",marginBottom:12}}>
-                  <div style={{fontSize:9.5,color:"#8a8478",textTransform:"uppercase",letterSpacing:".4px",marginBottom:10,fontWeight:700}}>Verträge ({bContracts.length})</div>
+                <div style={{marginBottom:14}}>
+                  <div style={{...MD_TITEL,margin:"4px 2px 10px"}}>Verträge <span style={{fontWeight:400,color:"#a39b8c"}}>{bContracts.length}</span></div>
                   {bContracts.map(c => <VertragKarte key={c.id} c={c} onReload={loadContracts} onWithdraw={withdrawContract} onDelete={deleteContract} />)}
                 </div>
               );
             })()}
             
-            {b.bemerkung&&(<div style={{background:"#fafaf7",border:"1px solid #2a2d3e",borderRadius:7,padding:"10px 13px",marginBottom:12}}><div style={{fontSize:9.5,color:"#8a8478",textTransform:"uppercase",marginBottom:5}}>Bemerkung</div><div style={{fontSize:12.5,lineHeight:1.6}}>{b.bemerkung}</div></div>)}
+            {b.bemerkung&&(<div style={{...MD_KARTE,marginBottom:14}}><div style={{...MD_TITEL,marginBottom:6}}>Bemerkung</div><div style={{fontSize:12.5,lineHeight:1.6}}>{b.bemerkung}</div></div>)}
 
-            {b.zugeteiltes_zimmer&&(<div style={{background:"#eaeee2",border:"1px solid rgba(90,124,94,.3)",borderRadius:7,padding:"10px 13px",marginTop:12}}><div style={{fontSize:12,color:"#5a7c5e"}}>✓ Zugeteilt zu Zimmer <strong><ZimmerLink id={b.zugeteiltes_zimmer}/></strong></div></div>)}
+            {b.zugeteiltes_zimmer&&(<div style={{...MD_KARTE,boxShadow:MD_KARTE.boxShadow+", inset 3px 0 0 #7a9a6c",marginTop:12}}><div style={{fontSize:12.5,color:"#2a2620"}}>Zugeteilt zu Zimmer <strong><ZimmerLink id={b.zugeteiltes_zimmer}/></strong></div></div>)}
             
             <DocumentChecklist entityType="applicant" entityId={String(b.id)} documents={documents} onJumpToDocs={()=>setTab("docs")}/>
             </>}
@@ -2099,8 +2099,8 @@ www.dthomes.ch`;
       {zuteilModal&&b&&(
         <div className="ov" onClick={e=>e.target===e.currentTarget&&setZuteilModal(false)}>
           <div className="modal">
-            <div className="mt">🏠 Zimmer zuteilen</div>
-            <div style={{background:"#f5efe4",border:"1px solid #2a2d3e",borderRadius:8,padding:"10px 13px",marginBottom:16,fontSize:12.5}}>
+            <div className="mt">Zimmer zuteilen</div>
+            <div style={{background:"#f5efe4",border:"1px solid #efe9de",borderRadius:8,padding:"10px 13px",marginBottom:16,fontSize:12.5}}>
               <strong style={{color:"#1f1d18"}}>{b.vorname} {b.nachname}</strong>
             </div>
             <div style={{fontSize:10,color:"#8a8478",textTransform:"uppercase",marginBottom:10}}>Freie Zimmer ({freeRooms.length})</div>
@@ -2110,12 +2110,12 @@ www.dthomes.ch`;
               return(
                 <div key={r.id} className={`zimmer-option${selZimmer===r.id?" sel":""}`} onClick={()=>setSelZimmer(r.id)} style={isWunsch?{borderColor:"#a08864",background:selZimmer===r.id?"#eaeee2":"#f5efe4"}:undefined}>
                   <div>
-                    <div style={{fontWeight:600,fontSize:13,color:selZimmer===r.id?"#5a7c5e":isWunsch?"#a08864":"#1f1d18",display:"flex",alignItems:"center",gap:7}}>{r.id}{isWunsch&&<Bdg label="💭 Wunsch" color="b"/>}</div>
+                    <div style={{fontWeight:600,fontSize:13,color:selZimmer===r.id?"#5a7c5e":isWunsch?"#a08864":"#1f1d18",display:"flex",alignItems:"center",gap:7}}>{r.id}{isWunsch&&<Bdg label="Wunsch" color="b"/>}</div>
                     <div style={{fontSize:11,color:"#8a8478",marginTop:2}}>{apt?.adresse}</div>
                   </div>
                   <div style={{textAlign:"right"}}>
                     <div style={{fontWeight:600,color:"#5a7c5e",fontSize:13}}>{chf(r.miete)}/Mt.</div>
-                    <div style={{fontSize:10.5,color:"#8a8478"}}>{r.balkon?"🌿 Balkon":""}</div>
+                    <div style={{fontSize:10.5,color:"#8a8478"}}>{r.balkon?"Balkon":""}</div>
                   </div>
                 </div>
               );
@@ -2143,11 +2143,11 @@ www.dthomes.ch`;
             <div className="fg" style={{marginTop:14}}><label className="fl">Einzugsdatum</label><input className="fi" type="date" value={einzugDate} onChange={e=>setEinzugDate(e.target.value)}/></div>
             {selZimmer && <label style={{display:"flex",alignItems:"center",gap:8,cursor:"pointer",fontSize:13,marginTop:4}}>
               <input type="checkbox" checked={zuteilMoebliert} onChange={e=>setZuteilMoebliert(e.target.checked)}/>
-              <span>🛋 Zimmer ist möbliert</span>
+              <span>Zimmer ist möbliert</span>
             </label>}
             <div className="ma">
               <button className="btn btn-g" onClick={()=>setZuteilModal(false)}>Abbrechen</button>
-              <button className="btn btn-gr" onClick={confirmZuteilung} disabled={!selZimmer||zuteilBusy}>{zuteilBusy?"⏳ Wird angelegt…":"✓ Zuteilung bestätigen"}</button>
+              <button className="btn btn-gr" onClick={confirmZuteilung} disabled={!selZimmer||zuteilBusy}>{zuteilBusy?"Wird angelegt…":"Zuteilung bestätigen"}</button>
             </div>
           </div>
         </div>
@@ -2156,10 +2156,10 @@ www.dthomes.ch`;
       {editModal&&b&&(
         <div className="ov" onClick={e=>e.target===e.currentTarget&&setEditModal(false)}>
           <div className="modal" style={{width:620}}>
-            <div className="mt">✏ Bewerber bearbeiten</div>
+            <div className="mt">Bewerber bearbeiten</div>
 
             <div style={{fontSize:9.5,color:"#8a8174",textTransform:"uppercase",letterSpacing:".25em",marginBottom:10,fontWeight:500}}>Status & Zuständigkeit</div>
-            <div className="frow"><div className="fg"><label className="fl">Status</label><select className="fi" value={editForm.status||"Neu"} onChange={EF("status")}><option value="Neu">Neu</option><option value="Zugeteilt">Zugeteilt</option><option value="Abgelehnt">Abgelehnt</option></select></div><div className="fg"><label className="fl">👤 Vermittelt von</label><select className="fi" value={editForm.owner||""} onChange={EF("owner")}><option value="">-</option>{(mitarbeiterNamen.length?mitarbeiterNamen:["Daan","Tijn"]).map(n=><option key={n} value={n}>{n}</option>)}{editForm.owner&&!mitarbeiterNamen.includes(editForm.owner)&&!["Daan","Tijn"].includes(editForm.owner)&&<option value={editForm.owner}>{editForm.owner}</option>}</select></div></div>
+            <div className="frow"><div className="fg"><label className="fl">Status</label><select className="fi" value={editForm.status||"Neu"} onChange={EF("status")}><option value="Neu">Neu</option><option value="Zugeteilt">Zugeteilt</option><option value="Abgelehnt">Abgelehnt</option></select></div><div className="fg"><label className="fl">Vermittelt von</label><select className="fi" value={editForm.owner||""} onChange={EF("owner")}><option value="">-</option>{(mitarbeiterNamen.length?mitarbeiterNamen:["Daan","Tijn"]).map(n=><option key={n} value={n}>{n}</option>)}{editForm.owner&&!mitarbeiterNamen.includes(editForm.owner)&&!["Daan","Tijn"].includes(editForm.owner)&&<option value={editForm.owner}>{editForm.owner}</option>}</select></div></div>
 
             <div style={{fontSize:9.5,color:"#8a8174",textTransform:"uppercase",letterSpacing:".25em",marginTop:18,marginBottom:10,fontWeight:500}}>Persönliche Angaben</div>
             <div className="frow"><div className="fg"><label className="fl">Vorname</label><input className="fi" value={editForm.vorname||""} onChange={EF("vorname")}/></div><div className="fg"><label className="fl">Nachname</label><input className="fi" value={editForm.nachname||""} onChange={EF("nachname")}/></div></div>
@@ -2193,7 +2193,7 @@ www.dthomes.ch`;
 
             <div className="ma">
               <button className="btn btn-g" onClick={()=>setEditModal(false)}>Abbrechen</button>
-              <button className="btn btn-p" onClick={saveEdit}>✓ Speichern</button>
+              <button className="btn btn-p" onClick={saveEdit}>Speichern</button>
             </div>
           </div>
         </div>
@@ -2228,8 +2228,8 @@ www.dthomes.ch`;
         <div className="ov" onClick={e=>e.target===e.currentTarget&&setVertragModal(false)}>
           <div className="modal" style={{width:600}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,marginBottom:4}}>
-              <div className="mt" style={{marginBottom:0}}>📄 Untermietvertrag erstellen</div>
-              <button className="btn btn-g btn-sm" onClick={()=>{ setVertragModal(false); setSendResult(null); }} disabled={sending} title="Schliessen" style={{flexShrink:0}}>✕ Abbrechen</button>
+              <div className="mt" style={{marginBottom:0}}>Untermietvertrag erstellen</div>
+              <button className="btn btn-g btn-sm" onClick={()=>{ setVertragModal(false); setSendResult(null); }} disabled={sending} title="Schliessen" style={{flexShrink:0}}>Abbrechen</button>
             </div>
             <div style={{height:14}}/>
             <div style={{background:"#f5efe4",border:"1px solid #ddd0b8",borderRadius:8,padding:"12px 16px",marginBottom:18,fontSize:12.5}}>
@@ -2244,7 +2244,7 @@ www.dthomes.ch`;
               return (
                 <div style={{marginBottom:20,padding:"14px 16px",background:activeContracts.length>0?"#fdf2e0":"#fafaf7",border:`1px solid ${activeContracts.length>0?"#e8c89c":"#e1d8c5"}`,borderRadius:8}}>
                   <div style={{fontSize:9.5,color:"#7a5c3c",textTransform:"uppercase",letterSpacing:".25em",marginBottom:10,fontWeight:600}}>
-                    {activeContracts.length > 0 ? "⚠ Bereits ausgestellte Verträge" : "Frühere Verträge"}
+                    {activeContracts.length > 0 ? "Bereits ausgestellte Verträge" : "Frühere Verträge"}
                   </div>
                   {activeContracts.length > 0 && (
                     <div style={{fontSize:12,color:"#4a4439",marginBottom:12,lineHeight:1.5}}>
@@ -2339,7 +2339,7 @@ www.dthomes.ch`;
               const auto = Math.round(voll * (sp ? n / tage : 0.5) * 20) / 20;
               return (
                 <div style={{margin:"0 0 10px",padding:"8px 12px",background:sp?"#fdf2e0":"#faf7f0",border:"1px solid "+(sp?"#e8c98f":"#ece4d3"),borderRadius:6,fontSize:11.5,color:"#5a5448"}}>
-                  {sp ? <div style={{marginBottom:6,color:"#7a5c3c",fontWeight:600}}>⚠ Einzug am {d.getDate()}. ist kein Standarddatum (1. oder 16.). Die Miete im Einzugsmonat wird anteilig pro Tag berechnet ({n}/{tage} Tage), oder du gibst den Betrag manuell ein.</div>
+                  {sp ? <div style={{marginBottom:6,color:"#7a5c3c",fontWeight:600}}>Einzug am {d.getDate()}. ist kein Standarddatum (1. oder 16.). Die Miete im Einzugsmonat wird anteilig pro Tag berechnet ({n}/{tage} Tage), oder du gibst den Betrag manuell ein.</div>
                       : <div style={{marginBottom:6}}>Einzug am 16.: halbe Miete im Einzugsmonat.</div>}
                   {(()=>{ const manV=(vertragData.miete_erster_monat===""||vertragData.miete_erster_monat==null)?null:+vertragData.miete_erster_monat; const erst=manV!=null?manV:auto; const mf=d.getDate()>16; const tot=Math.round((erst+(mf?voll:0))*20)/20;
                     return voll ? <div style={{marginBottom:6,fontWeight:600,color:"#1a1814"}}>Vor der Schlüsselübergabe zu bezahlen: CHF {tot.toFixed(2)}{mf?` (Einzugsmonat CHF ${erst.toFixed(2)} + volle Miete Folgemonat CHF ${voll.toFixed(2)}, da Einzug nach dem 16.)`:""}</div> : null; })()}
@@ -2373,9 +2373,9 @@ www.dthomes.ch`;
                 const ende = userEnde || aptEnde;
                 if (!einzug) return "ℹ Bitte Einzugsdatum setzen";
                 if (!ende) return "→ Vertrag ist UNBEFRISTET (kein Enddatum gesetzt)";
-                if (userEnde && aptEnde && userEnde > aptEnde) return `⚠ Enddatum darf nicht nach dem Mietende der Wohnung (${aptEnde.toLocaleDateString("de-CH")}) liegen`;
+                if (userEnde && aptEnde && userEnde > aptEnde) return `Enddatum darf nicht nach dem Mietende der Wohnung (${aptEnde.toLocaleDateString("de-CH")}) liegen`;
                 const m = (ende - einzug) / (1000*60*60*24*30.44);
-                if (ende <= einzug) return "⚠ Enddatum liegt vor dem Einzug";
+                if (ende <= einzug) return "Enddatum liegt vor dem Einzug";
                 const istManuell = !!userEnde;
                 const _immer = !!(vertragData.apt && (vertragData.apt.immer_befristet || vertragData.apt.vermietungsart === "wohnung"));
                 if (m > 0 && (m < 12 || _immer)) return `→ Vertrag ist BEFRISTET bis ${ende.toLocaleDateString("de-CH")} (${Math.round(m)} Monate${istManuell?", manuell gesetzt":", aus Wohnung"}${_immer && m >= 12 ? ", Wohnung immer befristet" : ""})`;
@@ -2547,11 +2547,11 @@ www.dthomes.ch`;
             <div style={{fontSize:11,color:"#6e6a62",marginBottom:8,letterSpacing:".05em",textTransform:"uppercase",fontWeight:600}}>⬇ Einzeln herunterladen (ohne Versand)</div>
             <div className="ma" style={{flexWrap:"wrap"}}>
               <button className="btn btn-g" onClick={()=>{ setVertragModal(false); setSendResult(null); }} disabled={sending}>Abbrechen</button>
-              <button className="btn btn-s" onClick={generateContract} disabled={sending||dlBusy==="umv"}>{dlBusy==="umv"?"⏳ …":"📄 UMV herunterladen"}</button>
-              <button className="btn btn-s" onClick={generateAnfangsmietzins} disabled={sending||dlBusy==="amz"}>{dlBusy==="amz"?"⏳ …":"📄 AMZ herunterladen"}</button>
+              <button className="btn btn-s" onClick={generateContract} disabled={sending||dlBusy==="umv"}>{dlBusy==="umv"?"…":"UMV herunterladen"}</button>
+              <button className="btn btn-s" onClick={generateAnfangsmietzins} disabled={sending||dlBusy==="amz"}>{dlBusy==="amz"?"…":"AMZ herunterladen"}</button>
             </div>
             <div style={{height:1,background:"#e8e3d8",margin:"12px 0"}}/>
-            <div style={{fontSize:11,color:"#6e6a62",marginBottom:10,letterSpacing:".05em",textTransform:"uppercase",fontWeight:600}}>📤 Digital senden zum Online-Unterzeichnen</div>
+            <div style={{fontSize:11,color:"#6e6a62",marginBottom:10,letterSpacing:".05em",textTransform:"uppercase",fontWeight:600}}>Digital senden zum Online-Unterzeichnen</div>
             <button className="btn btn-p" style={{width:"100%",justifyContent:"center",padding:"12px 18px",fontSize:13.5}} onClick={async()=>{
                 if (!b || !vertragData) return;
                 if (!b.email) { alert("Bewerber hat keine Email-Adresse."); return; }
@@ -2563,7 +2563,7 @@ www.dthomes.ch`;
                   setVorschauB(pre);
                 } catch(err) { setSendResult({success:false, error: "Vorschau fehlgeschlagen: " + err.message}); }
                 finally { setSending(false); }
-              }} disabled={sending}>{sending ? `⏳ ${sendProgress.message}` : "👁 Vorschau und digital senden"}</button>
+              }} disabled={sending}>{sending ? `${sendProgress.message}` : "Vorschau und digital senden"}</button>
             <VertragVorschauModal vorschau={vorschauB} email={b.email} busy={sending} progress={sendProgress && sendProgress.message} onClose={()=>setVorschauB(null)} onConfirm={async()=>{
                 setSending(true); setSendResult(null); setSendProgress({message:"Starte...",pct:0});
                 try {
@@ -2588,7 +2588,7 @@ www.dthomes.ch`;
             
             {sendResult && !sendResult.success && (
               <div style={{marginTop:14,padding:"14px 16px",background:"#fdecec",border:"1px solid #f0a5a5",borderRadius:8}}>
-                <div style={{fontWeight:600,fontSize:13,color:"#8a1a1a",marginBottom:6}}>✗ Fehler beim Senden</div>
+                <div style={{fontWeight:600,fontSize:13,color:"#8a1a1a",marginBottom:6}}>Fehler beim Senden</div>
                 <div style={{fontSize:11.5,color:"#5a1a1a",lineHeight:1.55}}>{sendResult.error}</div>
               </div>
             )}
