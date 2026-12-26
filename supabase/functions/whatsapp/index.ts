@@ -86,6 +86,13 @@ Deno.serve(async (req) => {
       }
       return json({ ergebnis: erg });
     }
+    if (b.aktion === "webhook_info") {
+      // Webhook-Endpunkte bei YCloud anzeigen (ohne Secrets)
+      const key = waKey(); if (!key) return json({ error: "YCLOUD_API_KEY fehlt" }, 400);
+      const r = await fetch("https://api.ycloud.com/v2/webhookEndpoints?limit=50", { headers: { "X-API-Key": key } });
+      const j = await r.json().catch(() => ({}));
+      return json({ endpunkte: (j.items || []).map((x: any) => ({ id: x.id, url: x.url, status: x.status, events: x.enabledEvents, erstellt: x.createTime, aktualisiert: x.updateTime })) });
+    }
     if (b.aktion === "webhook_status_events") {
       // Bestehenden Webhook um Zustell-Status ("whatsapp.message.updated") erweitern
       const key = waKey(); if (!key) return json({ error: "YCLOUD_API_KEY fehlt" }, 400);
