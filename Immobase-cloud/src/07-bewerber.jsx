@@ -601,27 +601,32 @@ function VertragKarte({ c, onReload, onWithdraw, onDelete, onSigned, kompakt }){
 // und Warnung, wenn fuer dasselbe Zimmer mehrere Vertraege auf Gegenzeichnung warten.
 function GegenzeichnungBanner({ wartend, onDone }){
   if (!wartend || !wartend.length) return null;
-  const kurz = { untermietvertrag_und_anfangsmietzins: "Vertrag + Anfangsmietzins", untermietvertrag: "Vertrag", anfangsmietzins: "Anfangsmietzins", verlaengerung: "Verlängerung", nachtrag: "Nachtrag", parkplatz: "Parkplatz" };
+  const kurz = { untermietvertrag_und_anfangsmietzins: "Untermietvertrag + Anfangsmietzins", untermietvertrag: "Untermietvertrag", anfangsmietzins: "Anfangsmietzins", verlaengerung: "Verlängerung", nachtrag: "Nachtrag", parkplatz: "Parkplatz" };
   const proZimmer = {};
   wartend.forEach(c => { if (c.roomId) (proZimmer[c.roomId] = proZimmer[c.roomId] || []).push(c); });
   const sorted = [...wartend].sort((a, b) => new Date(a.signedAt || a.createdAt || 0) - new Date(b.signedAt || b.createdAt || 0));
-  const kd = (iso) => { if (!iso) return ""; const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("de-CH", { day: "2-digit", month: "2-digit" }); };
+  const kd = (iso) => { if (!iso) return ""; const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("de-CH", { day: "numeric", month: "long" }); };
+  const init = (c) => ((c.mieterVorname || "?")[0] + (c.mieterNachname || "")[0] || "").toUpperCase();
   return (
-    <div style={{ background: "#fff", border: "1px solid #e6dfd1", borderLeft: "3px solid #2c4a6e", borderRadius: 10, padding: "10px 14px 4px", margin: "10px 0 16px" }}>
-      <div style={{ fontSize: 11, fontWeight: 600, color: "#2c4a6e", letterSpacing: ".04em", textTransform: "uppercase", marginBottom: 2 }}>Zur Gegenzeichnung · {wartend.length}</div>
+    <div style={{ background: "#fff", borderRadius: 14, boxShadow: "0 1px 2px rgba(42,38,32,.04), 0 6px 24px rgba(42,38,32,.06)", border: "1px solid #efe9de", padding: "18px 20px 8px", margin: "12px 0 20px" }}>
+      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10, marginBottom: 6 }}>
+        <div style={{ fontSize: 15, fontWeight: 600, color: "#2a2620", letterSpacing: "-.01em" }}>Zur Gegenzeichnung</div>
+        <div style={{ fontSize: 12, color: "#a39b8c" }}>{wartend.length} {wartend.length === 1 ? "Vertrag" : "Verträge"}</div>
+      </div>
       {sorted.map((c, idx) => {
         const doppelt = c.roomId && (proZimmer[c.roomId] || []).length > 1 ? proZimmer[c.roomId].filter(x => x.id !== c.id) : [];
         const name = `${c.mieterVorname || ""} ${c.mieterNachname || ""}`.trim() || "Unbenannt";
         const objekt = vertragObjektText(c);
         return (
-          <div key={c.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", padding: "8px 0", borderTop: idx ? "1px solid #f0ebe1" : "none" }}>
+          <div key={c.id} style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", padding: "14px 0", borderTop: idx ? "1px solid #f3efe7" : "none" }}>
+            <div style={{ width: 36, height: 36, borderRadius: "50%", background: doppelt.length ? "#f8e9e5" : "#f3efe7", color: doppelt.length ? "#9b4a3e" : "#7a7062", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12.5, fontWeight: 600, flexShrink: 0 }}>{init(c)}</div>
             <div style={{ minWidth: 0, flex: "1 1 220px" }}>
-              <div style={{ fontSize: 13, color: "#2a2620", lineHeight: 1.35 }}><span style={{ fontWeight: 600 }}>{name}</span>{objekt ? <span style={{ color: "#6e675c" }}> · {objekt}</span> : null}</div>
-              <div style={{ fontSize: 11.5, color: doppelt.length ? "#9b4a3e" : "#a39b8c", marginTop: 1 }}>
-                {doppelt.length ? `Gleiches Zimmer wie ${doppelt.map(x => `${x.mieterVorname || ""} ${x.mieterNachname || ""}`.trim()).join(", ")}, nur einen gegenzeichnen` : [kurz[c.contractType] || "Vertrag", c.signedAt ? "unterschrieben " + kd(c.signedAt) : ""].filter(Boolean).join(" · ")}
-              </div>
+              <div style={{ fontSize: 14, fontWeight: 600, color: "#2a2620" }}>{name}</div>
+              <div style={{ fontSize: 12.5, color: "#7a7062", marginTop: 2 }}>{objekt || "–"}</div>
+              <div style={{ fontSize: 11.5, color: "#a39b8c", marginTop: 2 }}>{[kurz[c.contractType] || "Vertrag", c.signedAt ? "unterschrieben am " + kd(c.signedAt) : ""].filter(Boolean).join(" · ")}</div>
+              {doppelt.length > 0 && <div style={{ display: "inline-block", marginTop: 6, fontSize: 11.5, color: "#9b4a3e", background: "#fbf1ee", borderRadius: 6, padding: "3px 8px" }}>Gleiches Zimmer wie {doppelt.map(x => `${x.mieterVorname || ""} ${x.mieterNachname || ""}`.trim()).join(", ")}, nur einen gegenzeichnen</div>}
             </div>
-            <CountersignButton contract={c} onDone={onDone ? () => onDone(c) : undefined} />
+            <div style={{ display: "flex", alignItems: "center", marginLeft: "auto" }}><CountersignButton contract={c} onDone={onDone ? () => onDone(c) : undefined} /></div>
           </div>
         );
       })}
@@ -716,14 +721,14 @@ function CountersignButtonAdmin({contract, onDone, onSigned, light}){
 
   return (<>
     {dok && dok.length > 0 && (
-      <span title={dok.map(([n,ok])=>n+": "+(ok?"vorhanden":"fehlt noch")).join("\n")} style={{display:"inline-flex",gap:4,flexShrink:0,alignItems:"center"}}>
+      <span title={dok.map(([n,ok])=>n+": "+(ok?"vorhanden":"fehlt noch")).join("\n")} style={{display:"inline-flex",gap:10,marginRight:6,flexShrink:0,alignItems:"center"}}>
         {dok.map(([n,ok])=>(
-          <span key={n} style={{fontSize:10.5,fontWeight:600,height:24,boxSizing:"border-box",display:"inline-flex",alignItems:"center",padding:"0 9px",borderRadius:5,whiteSpace:"nowrap",background:"#faf7f1",color:ok?"#4f6b45":"#9b4a3e",border:"1px solid #e6dfd1"}}>{ok?"✓":"✗"} {n==="Pass / Ausweis"?"ID":"Betreibung"}</span>
+          <span key={n} style={{fontSize:11.5,fontWeight:500,height:30,display:"inline-flex",alignItems:"center",gap:5,padding:"0 4px",whiteSpace:"nowrap",color:ok?"#5a5249":"#9b4a3e"}}><span style={{width:6,height:6,borderRadius:"50%",background:ok?"#7a9a6c":"#c0604f",display:"inline-block"}}/>{n==="Pass / Ausweis"?"ID":"Betreibung"}</span>
         ))}
       </span>
     )}
-    <button onClick={openPreview} disabled={busy} style={{fontSize:10.5,height:24,boxSizing:"border-box",display:"inline-flex",alignItems:"center",padding:"0 10px",background:light?"#fefcf7":"#2c4a6e",color:light?"#2c4a6e":"#fefcf7",border:light?"1px solid #fefcf7":"1px solid #24405f",borderRadius:5,cursor:busy?"wait":"pointer",fontWeight:600,flexShrink:0}}>
-      {busy && !preview ? "lädt…" : "✍ Gegenzeichnen"}
+    <button onClick={openPreview} disabled={busy} style={{fontSize:12,height:30,boxSizing:"border-box",display:"inline-flex",alignItems:"center",padding:"0 14px",background:light?"#fefcf7":"#2a2620",color:light?"#2c4a6e":"#fefcf7",border:light?"1px solid #fefcf7":"1px solid #2a2620",borderRadius:8,cursor:busy?"wait":"pointer",fontWeight:600,letterSpacing:".01em",flexShrink:0,fontFamily:"inherit"}}>
+      {busy && !preview ? "lädt…" : "Gegenzeichnen"}
     </button>
     {preview && (
       <div className="ov-x" onClick={()=>{ if(!busy) closePreview(); }} style={{position:"fixed",inset:0,background:"rgba(26,24,20,.45)",display:"flex",alignItems:"center",justifyContent:"center",padding:16,zIndex:2000}}>
