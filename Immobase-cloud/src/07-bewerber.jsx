@@ -140,7 +140,7 @@ function PdfSeiten({ url }) {
           <div style={{fontSize:10.5,color:"#8a8174",textAlign:"center",marginTop:3}}>Seite {i+1}</div>
         </div>
       ))}
-      {!fertig && <div style={{padding:20,textAlign:"center",fontSize:12.5,color:"#8a8174"}}>⏳ Seiten werden geladen…</div>}
+      {!fertig && <div style={{padding:20,textAlign:"center",fontSize:12.5,color:"#8a8174"}}>Seiten werden geladen…</div>}
     </div>
   );
 }
@@ -206,7 +206,7 @@ function VertragVorschauModal({ vorschau, email, busy, progress, onClose, onConf
             ? <div key={cur.url} style={{flex:1,minHeight:0,overflowY:"auto",WebkitOverflowScrolling:"touch",paddingBottom:12}}><PdfSeiten url={cur.url}/></div>
             : <iframe key={cur.url} src={cur.url} title={cur.name} style={{flex:1,width:"100%",minHeight:300,border:"1px solid #d8d0c0",borderRadius:6,background:"#fff"}}/>)}
         </div>
-        {busy && progress && <div style={{padding:"6px 16px",fontSize:11.5,color:"#6e6a62",flexShrink:0}}>⏳ {progress}</div>}
+        {busy && progress && <div style={{padding:"6px 16px",fontSize:11.5,color:"#6e6a62",flexShrink:0}}>{progress}</div>}
         {whatsappTelefon !== undefined && <div style={{padding:handy?"8px 14px 0":"10px 20px 0",borderTop:"1px solid #e8e3d8",flexShrink:0,background:"#fefcf7",fontSize:12.5,color:"#4a4439"}}>
           {whatsappTelefon
             ? <label style={{display:"flex",alignItems:"center",gap:8,cursor:"pointer"}}><input type="checkbox" checked={mitWa} disabled={busy} onChange={e=>setMitWa(e.target.checked)}/>Zusätzlich per WhatsApp senden (an {whatsappTelefon}, von der D&T-Nummer)</label>
@@ -214,7 +214,7 @@ function VertragVorschauModal({ vorschau, email, busy, progress, onClose, onConf
         </div>}
         <div style={{padding:handy?"10px 12px calc(10px + env(safe-area-inset-bottom))":"12px 20px",borderTop:whatsappTelefon !== undefined?"none":"1px solid #e8e3d8",display:"flex",flexDirection:handy?"column-reverse":"row",justifyContent:"flex-end",gap:8,flexShrink:0,background:"#fefcf7"}}>
           <button onClick={()=>!busy&&onClose()} disabled={busy} style={{fontSize:handy?14:12.5,padding:handy?"12px 16px":"9px 16px",background:"#f0ebe1",color:"#4a4439",border:"1px solid #d8d0c0",borderRadius:6,cursor:busy?"wait":"pointer"}}>Zurück zum Bearbeiten</button>
-          <button onClick={()=>onConfirm(whatsappTelefon !== undefined ? { whatsapp: !!whatsappTelefon && mitWa } : undefined)} disabled={busy} style={{fontSize:handy?14.5:12.5,padding:handy?"14px 18px":"9px 18px",background:"#3a5230",color:"#fefcf7",border:"1px solid #2f4527",borderRadius:6,cursor:busy?"wait":"pointer",fontWeight:600}}>{busy?"Wird gesendet…":(handy?"✓ Bestätigen und senden":(bestaetigenText||"✓ Bestätigen und Vertrag digital senden"))}</button>
+          <button onClick={()=>onConfirm(whatsappTelefon !== undefined ? { whatsapp: !!whatsappTelefon && mitWa } : undefined)} disabled={busy} style={{fontSize:handy?14.5:12.5,padding:handy?"14px 18px":"9px 18px",background:"#3a5230",color:"#fefcf7",border:"1px solid #2f4527",borderRadius:6,cursor:busy?"wait":"pointer",fontWeight:600}}>{busy?"Wird gesendet…":(handy?"Bestätigen und senden":(bestaetigenText||"Bestätigen und Vertrag digital senden"))}</button>
         </div>
       </div>
     </div>
@@ -483,7 +483,7 @@ function HandoverConfirmButton({protocol, onDone}){
     finally { setBusy(false); }
   }
   return (<>
-    <button onClick={openPreview} disabled={busy} style={{fontSize:10.5,padding:"4px 10px",background:"#e8efde",color:"#3a5230",border:"1px solid #c5d5b0",borderRadius:4,cursor:busy?"wait":"pointer",fontWeight:600}}>{busy&&!previewUrl?"lädt…":"👁 Vorschau & bestätigen"}</button>
+    <button onClick={openPreview} disabled={busy} style={{fontSize:10.5,padding:"4px 10px",background:"#e8efde",color:"#3a5230",border:"1px solid #c5d5b0",borderRadius:4,cursor:busy?"wait":"pointer",fontWeight:600}}>{busy&&!previewUrl?"lädt…":"Vorschau & bestätigen"}</button>
     {previewUrl && (
       <div className="ov-x" onClick={()=>{ if(!busy) closePreview(); }} style={{position:"fixed",inset:0,background:"rgba(26,24,20,.45)",display:"flex",alignItems:"center",justifyContent:"center",padding:16,zIndex:2000}}>
         <div className="modal-x" onClick={e=>e.stopPropagation()} style={{background:"var(--bg)",borderRadius:10,maxWidth:820,width:"100%",maxHeight:"92vh",display:"flex",flexDirection:"column",boxShadow:"0 10px 40px rgba(0,0,0,.3)",overflow:"hidden"}}>
@@ -493,12 +493,12 @@ function HandoverConfirmButton({protocol, onDone}){
           </div>
           <div style={{flex:1,overflow:"auto",padding:16,background:"#efe9dd",minHeight:0}}>
             {(typeof window!=="undefined" && window.innerWidth < 640)
-              ? <button onClick={()=>window.open(previewUrl,"_blank")} style={{width:"100%",padding:"22px 16px",background:"#fff",border:"1px solid #d8d0c0",borderRadius:6,cursor:"pointer",fontSize:13,color:"#3a5230",fontWeight:600}}>📄 PDF öffnen</button>
+              ? <button onClick={()=>window.open(previewUrl,"_blank")} style={{width:"100%",padding:"22px 16px",background:"#fff",border:"1px solid #d8d0c0",borderRadius:6,cursor:"pointer",fontSize:13,color:"#3a5230",fontWeight:600}}>PDF öffnen</button>
               : <iframe src={previewUrl} title="Vorschau" style={{width:"100%",height:"60vh",border:"1px solid #d8d0c0",borderRadius:6,background:"#fff"}}/>}
           </div>
           <div style={{padding:"12px 20px",borderTop:"1px solid #e8e3d8",display:"flex",gap:8,justifyContent:"flex-end"}}>
             <button onClick={closePreview} disabled={busy} style={{fontSize:12,padding:"8px 16px",background:"#f0ebe1",color:"#4a4439",border:"1px solid #d8d0c0",borderRadius:6,cursor:"pointer"}}>Abbrechen</button>
-            <button onClick={confirmSend} disabled={busy} style={{fontSize:12,padding:"8px 16px",background:"#3a5230",color:"#fff",border:"1px solid #2e4426",borderRadius:6,cursor:busy?"wait":"pointer",fontWeight:600}}>{busy?"sende…":"✓ Bestätigen & senden"}</button>
+            <button onClick={confirmSend} disabled={busy} style={{fontSize:12,padding:"8px 16px",background:"#3a5230",color:"#fff",border:"1px solid #2e4426",borderRadius:6,cursor:busy?"wait":"pointer",fontWeight:600}}>{busy?"sende…":"Bestätigen & senden"}</button>
           </div>
         </div>
       </div>
@@ -770,7 +770,7 @@ function CountersignButtonAdmin({contract, onDone, onSigned, light}){
             {(typeof window!=="undefined" && window.innerWidth < 640) ? (
               <div style={{flex:1,overflow:"auto",padding:16,display:"flex",flexDirection:"column",gap:14}}>
                 {preview.urls.map((u,i)=>(
-                  <button key={i} onClick={()=>window.open(u.url,"_blank")} style={{width:"100%",padding:"22px 16px",background:"#fff",border:"1px solid #d8d0c0",borderRadius:6,cursor:"pointer",fontSize:13,color:"#2c4a6e",fontWeight:600,display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>📄 {u.name} als PDF öffnen</button>
+                  <button key={i} onClick={()=>window.open(u.url,"_blank")} style={{width:"100%",padding:"22px 16px",background:"#fff",border:"1px solid #d8d0c0",borderRadius:6,cursor:"pointer",fontSize:13,color:"#2c4a6e",fontWeight:600,display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>{u.name} als PDF öffnen</button>
                 ))}
               </div>
             ) : (
@@ -846,7 +846,7 @@ function BewerberUebersicht({bewerber, apts, rooms, tenants, contracts, onWohnun
           <button onClick={(e)=>waShortcut(b,e)} title={b.whatsapp_followup_sent_at?"WhatsApp schon gesendet":"Erste WhatsApp von der D&T-Nummer senden"} style={{border:"none",background:"none",cursor:"pointer",fontSize:13,padding:"0 2px",lineHeight:1}}>💬</button>
           {b.nachfolge_token && <span title={`Nachfolge von ${nachfolgeVon(b)}`} style={{fontSize:9,fontWeight:600,padding:"1px 5px",borderRadius:3,background:"#efebe3",color:"#5a5448",whiteSpace:"nowrap"}}>↻ Nachfolge</span>}
           {b.sprache==="en" && <span title="Bewirbt sich auf Englisch" style={{fontSize:9,fontWeight:600,padding:"1px 5px",borderRadius:3,background:"#e6eef6",color:"#2c4a6e"}}>EN</span>}
-          {b.owner && <span style={{fontSize:9,fontWeight:600,padding:"1px 6px",borderRadius:3,background:b.owner==="Daan"?"#e0e8f0":"#f0e6dc",color:b.owner==="Daan"?"#3a4d66":"#7a5c3c",letterSpacing:".05em",whiteSpace:"nowrap"}}>👤 {b.owner}</span>}
+          {b.owner && <span style={{fontSize:9,fontWeight:600,padding:"1px 6px",borderRadius:3,background:b.owner==="Daan"?"#e0e8f0":"#f0e6dc",color:b.owner==="Daan"?"#3a4d66":"#7a5c3c",letterSpacing:".05em",whiteSpace:"nowrap"}}>{b.owner}</span>}
           {cs.length===0 ? badge("#f0ece3","#8a8478","kein Vertrag") : (signed ? badge("#e8efde","#3a5230","signiert") : badge("#fdf2e0","#7a5c3c","Vertrag ausgestellt"))}
         </span>
       </div>

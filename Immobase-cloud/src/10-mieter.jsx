@@ -238,10 +238,10 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
       });
       if (error) throw new Error(error.message || String(error));
       if (data?.error) throw new Error(data.error);
-      alert(`✓ QR-Einzahlungsschein generiert und per Email versendet!\n\nReferenz: ${data.qr_reference}\nBetrag: CHF ${Number(data.amount).toLocaleString("de-CH",{minimumFractionDigits:2,maximumFractionDigits:2})}`);
+      alert(`QR-Einzahlungsschein generiert und per Email versendet!\n\nReferenz: ${data.qr_reference}\nBetrag: CHF ${Number(data.amount).toLocaleString("de-CH",{minimumFractionDigits:2,maximumFractionDigits:2})}`);
     } catch (e) {
       console.error("generateQrBill failed:", e);
-      alert("⚠️ QR-Bill konnte nicht erstellt werden:\n\n" + (e.message || e));
+      alert("QR-Bill konnte nicht erstellt werden:\n\n" + (e.message || e));
     }
     setQrBillSending(null);
   }
@@ -701,7 +701,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
     if (newRoom.occupied && newRoom.tenantId && newRoom.tenantId !== t.id) {
       const occupant = tenants.find(x => x.id === newRoom.tenantId);
       const occupantName = occupant ? `${occupant.vorname} ${occupant.nachname} (${occupant.id})` : `Mieter ${newRoom.tenantId}`;
-      const confirmMsg = `⚠ Das Zimmer ${newRoom.id} ist bereits belegt von ${occupantName}.\n\nMöchtest du die Zimmer TAUSCHEN? ${occupantName} würde dann in ${oldRoom?.id || "das aktuelle"} Zimmer ziehen.`;
+      const confirmMsg = `Das Zimmer ${newRoom.id} ist bereits belegt von ${occupantName}.\n\nMöchtest du die Zimmer TAUSCHEN? ${occupantName} würde dann in ${oldRoom?.id || "das aktuelle"} Zimmer ziehen.`;
       if (!confirm(confirmMsg)) return;
       // TAUSCH: occupant in altes Zimmer
       if (oldRoom) {
@@ -724,7 +724,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
     
     setChangingRoom(null);
     setNewRoomId("");
-    alert(`✓ ${t.vorname} ${t.nachname} ist jetzt in Zimmer ${newRoom.id} (${apts.find(a=>a.id===newRoom.aptId)?.adresse||""}).`);
+    alert(`${t.vorname} ${t.nachname} ist jetzt in Zimmer ${newRoom.id} (${apts.find(a=>a.id===newRoom.aptId)?.adresse||""}).`);
   }
   
   async function save(){
@@ -808,7 +808,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
       )}
       <div className="list-detail" style={{display:(typeof viewMode!=="undefined"&&viewMode==="papierkorb")?"none":"grid",gridTemplateColumns:"240px 1fr",gap:16}}>
         <div>
-          <input className="inp" style={{width:"100%",marginBottom:8}} placeholder="🔍 Suchen…" value={search} onChange={e=>setSearch(e.target.value)}/>
+          <input className="inp" style={{width:"100%",marginBottom:8}} placeholder="Suchen…" value={search} onChange={e=>setSearch(e.target.value)}/>
           <div className="seg voll" style={{marginBottom:10}}>{[["alle","Alle"],["WG","WG"],["Wohnung","Wohnung"]].map(([k,l])=>(<button key={k} className={mArt===k?"on":""} onClick={()=>setMArt(k)}>{l}</button>))}</div>
           <div style={{maxHeight:"calc(100vh - 230px)",overflowY:"auto"}}>
             {filtered.filter(t=>{ if(mArt==="alle") return true; const _r=rooms.find(r=>r.tenantId===t.id)||(t.roomId?rooms.find(r=>r.id===t.roomId):null); const _a=_r?apts.find(a=>a.id===_r.aptId):(t.aptId?apts.find(a=>a.id===t.aptId):null); return aptKat(_a)===mArt; }).map(t=>{
@@ -1171,8 +1171,8 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
                     {(() => {
                       const nr = (tenant.schluesselNr||"").trim() || (tenant.schluesselAnzahl||"").toString().trim();
                       const extra = (tenant.extraSchluessel||"").trim();
-                      if (!nr && !extra) return <span style={{fontSize:11,color:"var(--muted)"}}>🔑 keine Schlüsselnummer erfasst</span>;
-                      return <span style={{fontSize:11,color:"var(--ink)"}}>🔑 {[nr && ("Schlüssel " + nr), extra && ("Zusatz: " + extra)].filter(Boolean).join(" · ")}</span>;
+                      if (!nr && !extra) return <span style={{fontSize:11,color:"var(--muted)"}}>keine Schlüsselnummer erfasst</span>;
+                      return <span style={{fontSize:11,color:"var(--ink)"}}>{[nr && ("Schlüssel " + nr), extra && ("Zusatz: " + extra)].filter(Boolean).join(" · ")}</span>;
                     })()}
                     {!hatDigital && !hatAltesDok && (
                       <button className="btn btn-sm" style={{marginLeft:"auto"}}
@@ -1207,7 +1207,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
             </div>
           </div>
           <div className="fg">
-            <label className="fl">👤 Vermittelt von{istAdmin?" (zählt für den Lohn)":""}</label>
+            <label className="fl">Vermittelt von{istAdmin?" (zählt für den Lohn)":""}</label>
             <select className="fi" value={form.owner||""} onChange={F("owner")} disabled={!istAdmin}>
               <option value="">-</option>
               {(vermittlerListe||[]).map(e=><option key={e.email} value={e.vorname}>{e.vorname}</option>)}
@@ -1232,7 +1232,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
         <div className="frow"><div className="fg"><label className="fl">Einzug</label><input className="fi" value={form.einzug||""} onChange={F("einzug")}/></div><div className="fg"><label className="fl">Auszug</label><input className="fi" value={form.auszug||""} onChange={F("auszug")}/></div></div>
         {(()=>{ const d=parseDMY(form.einzug); if(!d||isNaN(d)) return null; const sp=einzugSpezial(d); const tage=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(); const n=tage-d.getDate()+1;
           return (<div style={{margin:"-4px 0 12px",padding:"10px 12px",background:sp?"#fdf2e0":"#faf7f0",border:"1px solid "+(sp?"#e8c98f":"#ece4d3"),borderRadius:6,fontSize:12,color:"#5a5448"}}>
-            {sp ? <div style={{marginBottom:8,color:"#7a5c3c",fontWeight:600}}>⚠ Einzug am {d.getDate()}. ist kein Standarddatum (1. oder 16.). Die Miete im Einzugsmonat wird anteilig pro Tag berechnet ({n}/{tage} Tage), oder du gibst den Betrag manuell ein.</div>
+            {sp ? <div style={{marginBottom:8,color:"#7a5c3c",fontWeight:600}}>Einzug am {d.getDate()}. ist kein Standarddatum (1. oder 16.). Die Miete im Einzugsmonat wird anteilig pro Tag berechnet ({n}/{tage} Tage), oder du gibst den Betrag manuell ein.</div>
                 : <div style={{marginBottom:8,color:"#8a8174"}}>Einzug am {d.getDate()===1?"1.: voller Monat":"16.: halbe Miete"}. Auszug ist immer per Ende Monat.</div>}
             <div className="fg" style={{marginBottom:0,maxWidth:280}}><label className="fl">Miete Einzugsmonat manuell (CHF, inkl. Strom)</label><input className="fi" type="number" step="0.05" value={form.miete_erster_monat??""} onChange={F("miete_erster_monat")} placeholder="leer = automatisch"/></div>
           </div>); })()}
@@ -1304,7 +1304,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
                 <div style={{maxHeight:380,overflowY:"auto"}}>
                   {freie.length > 0 && (
                     <>
-                      <div style={{fontSize:10.5,color:"#5a6e4a",fontWeight:600,padding:"8px 4px 6px",letterSpacing:".05em"}}>✓ FREIE ZIMMER ({freie.length})</div>
+                      <div style={{fontSize:10.5,color:"#5a6e4a",fontWeight:600,padding:"8px 4px 6px",letterSpacing:".05em"}}>FREIE ZIMMER ({freie.length})</div>
                       {freie.map(r => {
                         const apt = apts.find(a => a.id === r.aptId);
                         const sel = newRoomId === r.id;
@@ -1323,7 +1323,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
                   )}
                   {belegte.length > 0 && (
                     <>
-                      <div style={{fontSize:10.5,color:"#9b4a3e",fontWeight:600,padding:"14px 4px 6px",letterSpacing:".05em"}}>⚠ BELEGTE ZIMMER ({belegte.length})</div>
+                      <div style={{fontSize:10.5,color:"#9b4a3e",fontWeight:600,padding:"14px 4px 6px",letterSpacing:".05em"}}>BELEGTE ZIMMER ({belegte.length})</div>
                       <div style={{fontSize:11,color:"#8a8174",fontStyle:"italic",marginBottom:8,padding:"0 4px"}}>Bei Auswahl: Tausch-Option (anderer Mieter zieht ins aktuelle Zimmer)</div>
                       {belegte.map(r => {
                         const apt = apts.find(a => a.id === r.aptId);
@@ -1347,7 +1347,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
               
               <div className="ma">
                 <button className="btn btn-g" onClick={()=>{setChangingRoom(null);setNewRoomId("");}}>Abbrechen</button>
-                <button className="btn btn-p" onClick={executeRoomChange} disabled={!newRoomId}>✓ Verschieben</button>
+                <button className="btn btn-p" onClick={executeRoomChange} disabled={!newRoomId}>Verschieben</button>
               </div>
             </div>
           </div>
@@ -1395,7 +1395,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
 
         <div className="ma">
           <button className="btn btn-g" onClick={()=>{setAdding(false);setNewForm({});}}>Abbrechen</button>
-          <button className="btn btn-p" onClick={saveNew}>✓ Mieter anlegen</button>
+          <button className="btn btn-p" onClick={saveNew}>Mieter anlegen</button>
         </div>
       </div></div>}
       {nachModal && nd && (() => {
@@ -1408,7 +1408,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
             {nachResult ? (
               <div style={{padding:"16px 18px",borderRadius:8,background:nachResult.ok?"var(--green-soft)":"#f7e4e0",fontSize:13,lineHeight:1.6}}>
                 {nachResult.ok ? (<>
-                  <div style={{fontWeight:700,color:"#3d4f2f",marginBottom:6}}>✓ Verlängerung verschickt</div>
+                  <div style={{fontWeight:700,color:"#3d4f2f",marginBottom:6}}>Verlängerung verschickt</div>
                   <div>Der Mieter hat eine E-Mail zum Unterschreiben erhalten{nachResult.emailSent?"":" (E-Mail-Status unklar, bitte prüfen)"}.</div>
                   {nachResult.waStatus && nachResult.waStatus!=="nicht_gewuenscht" && <div>WhatsApp: {({gesendet:"zusätzlich per WhatsApp gesendet", accepted:"zusätzlich per WhatsApp gesendet", keine_nummer:"nicht gesendet, keine gültige Nummer", testmodus:"nicht gesendet (Testmodus)", aus:"nicht eingerichtet", schon_gesendet:"wurde schon gesendet", fehler:"Fehler beim Senden"})[nachResult.waStatus]||nachResult.waStatus}</div>}
                   {nachResult.signUrl && <div style={{display:"flex",gap:16,marginTop:8}}><button type="button" onClick={()=>navigator.clipboard.writeText(nachResult.signUrl).then(()=>alert("Link kopiert")).catch(()=>alert("Kopieren fehlgeschlagen"))} style={{fontSize:12,color:"#5a5249",background:"none",border:"none",padding:0,cursor:"pointer",fontFamily:"inherit",textDecoration:"underline",textDecorationColor:"#d8d0c0",textUnderlineOffset:3}}>Link kopieren</button><a href={nachResult.signUrl} target="_blank" rel="noopener noreferrer" style={{fontSize:12,color:"#5a5249",textDecoration:"underline",textDecorationColor:"#d8d0c0",textUnderlineOffset:3}}>Unterschriftsseite öffnen</a></div>}
@@ -1449,10 +1449,10 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
                   ? `Hi ${vn}, this is ${(t.owner||"Daan").split(" ")[0]} from D&T Homes.\n\nYour tenancy at ${objektTxt} can be extended until ${bisDE||"…"}. Are you interested in an extension?\n\nJust reply here in the chat and we will send you the addendum to sign digitally.\n\nKind regards`
                   : `Hallo ${vn}, hier ist ${(t.owner||"Daan").split(" ")[0]} von D&T Homes.\n\nDein Mietverhältnis an der ${objektTxt} kann bis ${bisDE||"…"} verlängert werden. Hast du Interesse an einer Verlängerung?\n\nAntworte einfach hier im Chat, dann schicken wir dir den Nachtrag zur digitalen Unterschrift.\n\nLiebe Grüsse`;
                 const st = verlAnfrage && verlAnfrage.status;
-                const stTxt = st ? ({gesendet:"✓ WhatsApp gesendet. Die Antwort kommt in den WhatsApp-Tab.", accepted:"✓ WhatsApp gesendet. Die Antwort kommt in den WhatsApp-Tab.", schon_gesendet:"Für dieses Datum wurde schon angefragt.", keine_nummer:"Keine gültige Telefonnummer beim Mieter.", testmodus:"Testmodus aktiv: nicht gesendet.", aus:"WhatsApp ist nicht eingerichtet.", fehler:"Fehler beim Senden"+(verlAnfrage.fehler?": "+verlAnfrage.fehler:"")})[st] || st : "";
+                const stTxt = st ? ({gesendet:"WhatsApp gesendet. Die Antwort kommt in den WhatsApp-Tab.", accepted:"WhatsApp gesendet. Die Antwort kommt in den WhatsApp-Tab.", schon_gesendet:"Für dieses Datum wurde schon angefragt.", keine_nummer:"Keine gültige Telefonnummer beim Mieter.", testmodus:"Testmodus aktiv: nicht gesendet.", aus:"WhatsApp ist nicht eingerichtet.", fehler:"Fehler beim Senden"+(verlAnfrage.fehler?": "+verlAnfrage.fehler:"")})[st] || st : "";
                 return (
                   <div style={{marginBottom:14,padding:"12px 14px",border:"1px solid #c5d5b0",background:"#f4f7ee",borderRadius:8,fontSize:12.5,lineHeight:1.55}}>
-                    <div style={{fontWeight:600,color:"#3a5230",marginBottom:4}}>💬 Zuerst fragen, ob {vn||"der Mieter"} verlängern möchte</div>
+                    <div style={{fontWeight:600,color:"#3a5230",marginBottom:4}}>Zuerst fragen, ob {vn||"der Mieter"} verlängern möchte</div>
                     {tel ? <>
                       <div style={{color:"#4a4439",whiteSpace:"pre-wrap",background:"#fff",border:"1px solid #e1e8d6",borderRadius:6,padding:"8px 10px",margin:"6px 0 8px"}}>{vorschau}</div>
                       <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}>
@@ -1476,23 +1476,23 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
               })()}
               {nachProgress && <div style={{fontSize:12.5,color:"var(--muted)",marginBottom:10}}>{nachProgress.msg}</div>}
               <div className="ma" style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}>
-                <button className="btn btn-g btn-sm" disabled={nachBusy} onClick={downloadNachtrag}>{nachBusy?"⏳ …":"📄 Herunterladen"}</button>
+                <button className="btn btn-g btn-sm" disabled={nachBusy} onClick={downloadNachtrag}>{nachBusy?"…":"Herunterladen"}</button>
                 <div style={{flex:1}}/>
                 <button className="btn btn-g" disabled={nachBusy} onClick={()=>setNachModal(false)}>Abbrechen</button>
-                <button className="btn btn-p" disabled={nachBusy} onClick={vorschauNachtrag}>{nachBusy?"⏳ …":"👁 Vorschau und senden"}</button>
+                <button className="btn btn-p" disabled={nachBusy} onClick={vorschauNachtrag}>{nachBusy?"…":"Vorschau und senden"}</button>
               </div>
             </>)}
           </div>
         </div>
         );
       })()}
-      {vorschauN && nd && <VertragVorschauModal vorschau={vorschauN} email={nd._tenant.email} busy={nachBusy} progress={nachProgress && nachProgress.msg} bestaetigenText="✓ Bestätigen und Verlängerung senden" whatsappTelefon={nd._tenant.phone||""} onClose={()=>setVorschauN(null)} onConfirm={(w)=>sendNachtrag(vorschauN, w)}/>}
+      {vorschauN && nd && <VertragVorschauModal vorschau={vorschauN} email={nd._tenant.email} busy={nachBusy} progress={nachProgress && nachProgress.msg} bestaetigenText="Bestätigen und Verlängerung senden" whatsappTelefon={nd._tenant.phone||""} onClose={()=>setVorschauN(null)} onConfirm={(w)=>sendNachtrag(vorschauN, w)}/>}
       {tvModal && tvData && (() => { const t = tvData._tenant; return (
         <div className="ov" onClick={e=>e.target===e.currentTarget&&setTvModal(false)}>
           <div className="modal" style={{width:600}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,marginBottom:4}}>
-              <div className="mt" style={{marginBottom:0}}>📄 Untermietvertrag erstellen</div>
-              <button className="btn btn-g btn-sm" onClick={()=>{ setTvModal(false); setTvResult(null); }} disabled={tvSending} title="Schliessen" style={{flexShrink:0}}>✕ Abbrechen</button>
+              <div className="mt" style={{marginBottom:0}}>Untermietvertrag erstellen</div>
+              <button className="btn btn-g btn-sm" onClick={()=>{ setTvModal(false); setTvResult(null); }} disabled={tvSending} title="Schliessen" style={{flexShrink:0}}>Abbrechen</button>
             </div>
             <div style={{height:14}}/>
             <div style={{background:"#f5efe4",border:"1px solid #ddd0b8",borderRadius:8,padding:"12px 16px",marginBottom:18,fontSize:12.5}}>
@@ -1507,7 +1507,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
               return (
                 <div style={{marginBottom:20,padding:"14px 16px",background:activeContracts.length>0?"#fdf2e0":"#fafaf7",border:`1px solid ${activeContracts.length>0?"#e8c89c":"#e1d8c5"}`,borderRadius:8}}>
                   <div style={{fontSize:9.5,color:"#7a5c3c",textTransform:"uppercase",letterSpacing:".25em",marginBottom:10,fontWeight:600}}>
-                    {activeContracts.length > 0 ? "⚠ Bereits ausgestellte Verträge" : "Frühere Verträge"}
+                    {activeContracts.length > 0 ? "Bereits ausgestellte Verträge" : "Frühere Verträge"}
                   </div>
                   {activeContracts.length > 0 && (
                     <div style={{fontSize:12,color:"#4a4439",marginBottom:12,lineHeight:1.5}}>
@@ -1594,9 +1594,9 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
                 const ende = userEnde || aptEnde;
                 if (!einzug) return "ℹ Bitte Einzugsdatum setzen";
                 if (!ende) return "→ Vertrag ist UNBEFRISTET (kein Enddatum gesetzt)";
-                if (userEnde && aptEnde && userEnde > aptEnde) return `⚠ Enddatum darf nicht nach dem Mietende der Wohnung (${aptEnde.toLocaleDateString("de-CH")}) liegen`;
+                if (userEnde && aptEnde && userEnde > aptEnde) return `Enddatum darf nicht nach dem Mietende der Wohnung (${aptEnde.toLocaleDateString("de-CH")}) liegen`;
                 const m = (ende - einzug) / (1000*60*60*24*30.44);
-                if (ende <= einzug) return "⚠ Enddatum liegt vor dem Einzug";
+                if (ende <= einzug) return "Enddatum liegt vor dem Einzug";
                 const istManuell = !!userEnde;
                 const _immer = !!(tvData.apt && (tvData.apt.immer_befristet || tvData.apt.vermietungsart === "wohnung"));
                 if (m > 0 && (m < 12 || _immer)) return `→ Vertrag ist BEFRISTET bis ${ende.toLocaleDateString("de-CH")} (${Math.round(m)} Monate${istManuell?", manuell gesetzt":", aus Wohnung"}${_immer && m >= 12 ? ", Wohnung immer befristet" : ""})`;
@@ -1757,11 +1757,11 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
             <div style={{fontSize:11,color:"#6e6a62",marginBottom:8,letterSpacing:".05em",textTransform:"uppercase",fontWeight:600}}>⬇ Einzeln herunterladen (ohne Versand)</div>
             <div className="ma" style={{flexWrap:"wrap"}}>
               <button className="btn btn-g" onClick={()=>{ setTvModal(false); setTvResult(null); }} disabled={tvSending}>Abbrechen</button>
-              <button className="btn btn-s" onClick={()=>tvDownload("umv")} disabled={tvSending||dlBusy==="umv"}>{dlBusy==="umv"?"⏳ …":"📄 UMV herunterladen"}</button>
-              <button className="btn btn-s" onClick={()=>tvDownload("amz")} disabled={tvSending||dlBusy==="amz"}>{dlBusy==="amz"?"⏳ …":"📄 AMZ herunterladen"}</button>
+              <button className="btn btn-s" onClick={()=>tvDownload("umv")} disabled={tvSending||dlBusy==="umv"}>{dlBusy==="umv"?"…":"UMV herunterladen"}</button>
+              <button className="btn btn-s" onClick={()=>tvDownload("amz")} disabled={tvSending||dlBusy==="amz"}>{dlBusy==="amz"?"…":"AMZ herunterladen"}</button>
             </div>
             <div style={{height:1,background:"#e8e3d8",margin:"12px 0"}}/>
-            <div style={{fontSize:11,color:"#6e6a62",marginBottom:10,letterSpacing:".05em",textTransform:"uppercase",fontWeight:600}}>📤 Digital senden zum Online-Unterzeichnen</div>
+            <div style={{fontSize:11,color:"#6e6a62",marginBottom:10,letterSpacing:".05em",textTransform:"uppercase",fontWeight:600}}>Digital senden zum Online-Unterzeichnen</div>
             <button className="btn btn-p" style={{width:"100%",justifyContent:"center",padding:"12px 18px",fontSize:13.5}} onClick={async()=>{
                 if (!t || !tvData) return;
                 if (!t.email) { alert("Bewerber hat keine Email-Adresse."); return; }
@@ -1772,7 +1772,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
                   setVorschauT(pre);
                 } catch(err) { setTvResult({success:false, error: "Vorschau fehlgeschlagen: " + err.message}); }
                 finally { setTvSending(false); }
-              }} disabled={tvSending}>{tvSending ? `⏳ ${tvProgress.message}` : "👁 Vorschau und digital senden"}</button>
+              }} disabled={tvSending}>{tvSending ? `${tvProgress.message}` : "Vorschau und digital senden"}</button>
             <VertragVorschauModal vorschau={vorschauT} email={t.email} busy={tvSending} progress={tvProgress && tvProgress.message} onClose={()=>setVorschauT(null)} onConfirm={async()=>{
                 setTvSending(true); setTvResult(null); setTvProgress({message:"Starte...",pct:0});
                 try {
@@ -1797,7 +1797,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
             
             {tvResult && !tvResult.success && (
               <div style={{marginTop:14,padding:"14px 16px",background:"#fdecec",border:"1px solid #f0a5a5",borderRadius:8}}>
-                <div style={{fontWeight:600,fontSize:13,color:"#8a1a1a",marginBottom:6}}>✗ Fehler beim Senden</div>
+                <div style={{fontWeight:600,fontSize:13,color:"#8a1a1a",marginBottom:6}}>Fehler beim Senden</div>
                 <div style={{fontSize:11.5,color:"#5a1a1a",lineHeight:1.55}}>{tvResult.error}</div>
               </div>
             )}

@@ -225,7 +225,7 @@ table.mietzins tr.total td{font-weight:700;background:#fafaf3}
 
 <div class="print-banner">
 Anfangsmietzins-Formular bereit · Wähle <strong>"Als PDF speichern"</strong> im Druck-Dialog
-<button onclick="window.print()">📄 Drucken / PDF speichern</button>
+<button onclick="window.print()">Drucken / PDF speichern</button>
 <button onclick="window.close()" style="background:transparent;color:#fff;border:1px solid #fff">Schliessen</button>
 </div>
 
@@ -730,7 +730,7 @@ li{margin-bottom:3pt;line-height:1.5}
 
 <div class="print-banner">
 Vertragsentwurf bereit · Wähle <strong>"Als PDF speichern"</strong> im Druck-Dialog
-<button onclick="window.print()">📄 Drucken / PDF speichern</button>
+<button onclick="window.print()">Drucken / PDF speichern</button>
 <button onclick="window.close()" style="background:transparent;color:#fff;border:1px solid #fff">Schliessen</button>
 </div>
 

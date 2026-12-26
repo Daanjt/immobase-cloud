@@ -446,7 +446,7 @@ function ParkplatzModal({pp, apts, tenants, onClose, onSaved}){
         <div className="ma">
           {!neu && <button className="btn btn-g" style={{color:"#9b4a3e",marginRight:"auto"}} disabled={busy} onClick={loeschen}>Löschen</button>}
           <button className="btn btn-g" disabled={busy} onClick={onClose}>Abbrechen</button>
-          <button className="btn btn-p" disabled={busy} onClick={speichern}>{busy?"Speichert…":"✓ Speichern"}</button>
+          <button className="btn btn-p" disabled={busy} onClick={speichern}>{busy?"Speichert…":"Speichern"}</button>
         </div>
       </div>
     </div>
@@ -455,7 +455,7 @@ function ParkplatzModal({pp, apts, tenants, onClose, onSaved}){
 
 const PP_OFFEN = ["gesendet","geoeffnet","geoeffnet_ungelesen","mieter_signiert"];
 function ppAktuellerVertrag(p, vertraege){ return (vertraege||[]).filter(c=>c.parkplatzId===p.id && !["zurueckgezogen","storniert","abgelaufen"].includes(c.status)).sort((a,b)=>(b.createdAt||"").localeCompare(a.createdAt||""))[0] || null; }
-const PP_STATUS = {gesendet:["Versendet","#8a6d3b","#f6eedb"], geoeffnet:["Geöffnet","#8a6d3b","#f6eedb"], geoeffnet_ungelesen:["Geöffnet","#8a6d3b","#f6eedb"], mieter_signiert:["Unterschrieben","#2c4a6e","#e3ebf4"], signiert:["✓ Gültig","#3d4f2f","#e8eadb"]};
+const PP_STATUS = {gesendet:["Versendet","#8a6d3b","#f6eedb"], geoeffnet:["Geöffnet","#8a6d3b","#f6eedb"], geoeffnet_ungelesen:["Geöffnet","#8a6d3b","#f6eedb"], mieter_signiert:["Unterschrieben","#2c4a6e","#e3ebf4"], signiert:["Gültig","#3d4f2f","#e8eadb"]};
 async function ppPdfOeffnen(c){
   const pfad = (c.signedPdfs&&c.signedPdfs[0]&&c.signedPdfs[0].path) || c.signedPdfPath || (c.unsignedPdfs&&c.unsignedPdfs[0]&&c.unsignedPdfs[0].path);
   if(!pfad){ toast("Kein PDF gefunden","error"); return; }
@@ -535,13 +535,13 @@ function ParkVertragModal({pp, apts, tenants, rooms, vertraege, onClose, onChang
         {d.kennzeichen && <R l="Kennzeichen" v={d.kennzeichen}/>}
         <R l="Sprache" v={d.sprache==="en" ? "Deutsch + englische Übersetzung" : "Deutsch"}/>
         <div style={{marginTop:14,padding:"12px 14px",background:"#faf8f3",borderRadius:8,fontSize:12.5}}>
-          <div style={{fontWeight:600,marginBottom:6}}>🔑 Übergabeprotokoll Schlüssel</div>
+          <div style={{fontWeight:600,marginBottom:6}}>Übergabeprotokoll Schlüssel</div>
           {pp.schluessel_bestaetigt_am ? (
             <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",justifyContent:"space-between"}}>
               {String(pp.schluessel_unterschrift||"").startsWith("automatisch")
                 ? <span>{parseInt(pp.schluessel_anzahl)>0?`${pp.schluessel_anzahl}× Schlüssel`:"Schlüssel"} übergeben · automatisch abgeschlossen am {new Date(pp.schluessel_bestaetigt_am).toLocaleDateString("de-CH")} (Mieter hat nicht bestätigt, keine Nummer erfasst)</span>
                 : <span>{(pp.schluessel_nrs||[]).length}× (Nr. {(pp.schluessel_nrs||[]).join(", ")}) · vom Mieter bestätigt am {new Date(pp.schluessel_bestaetigt_am).toLocaleDateString("de-CH")}</span>}
-              {pp.schluessel_pdf_path && <button className="btn btn-g btn-sm" style={{width:"auto"}} onClick={async()=>{ const w=window.open("about:blank","_blank"); const {data,error}=await supabase.storage.from("documents").createSignedUrl(pp.schluessel_pdf_path,600); if(error||!data){ if(w) w.close(); toast("PDF konnte nicht geöffnet werden","error"); return; } if(w) w.location.href=data.signedUrl; else window.location.href=data.signedUrl; }}>📄 Protokoll</button>}
+              {pp.schluessel_pdf_path && <button className="btn btn-g btn-sm" style={{width:"auto"}} onClick={async()=>{ const w=window.open("about:blank","_blank"); const {data,error}=await supabase.storage.from("documents").createSignedUrl(pp.schluessel_pdf_path,600); if(error||!data){ if(w) w.close(); toast("PDF konnte nicht geöffnet werden","error"); return; } if(w) w.location.href=data.signedUrl; else window.location.href=data.signedUrl; }}>Protokoll</button>}
             </div>
           ) : !(parseInt(pp.schluessel_anzahl)>0) ? (
             <span style={{color:"#8a8174"}}>Anzahl Schlüssel nicht erfasst (<span style={{textDecoration:"underline",cursor:"pointer"}} onClick={onEdit}>Parkplatz bearbeiten</span>)</span>
@@ -569,22 +569,22 @@ function ParkVertragModal({pp, apts, tenants, rooms, vertraege, onClose, onChang
               <span>Aktueller Vertrag: <strong>{(PP_STATUS[aktuell.status]||[aktuell.status])[0]}</strong>{aktuell.sentAt?` · gesendet ${new Date(aktuell.sentAt).toLocaleDateString("de-CH")}`:""}</span>
               <span style={{display:"flex",gap:6,flexWrap:"wrap"}}>
                 {aktuell.status==="mieter_signiert" && <CountersignButton contract={aktuell} onDone={onChanged} onSigned={()=>{}}/>}
-                <button className="btn btn-g btn-sm" style={{width:"auto"}} onClick={()=>ppPdfOeffnen(aktuell)}>📄 PDF</button>
+                <button className="btn btn-g btn-sm" style={{width:"auto"}} onClick={()=>ppPdfOeffnen(aktuell)}>PDF</button>
                 {offen && aktuell.signUrl && <button className="btn btn-g btn-sm" style={{width:"auto"}} onClick={()=>{ try{ navigator.clipboard.writeText(aktuell.signUrl); toast("Link kopiert"); }catch(_){ prompt("Link", aktuell.signUrl); } }}>⧉ Link</button>}
                 {offen && <button className="btn btn-g btn-sm" style={{width:"auto",color:"#9b4a3e"}} disabled={!!busy} onClick={zurueckziehen}>Zurückziehen</button>}
               </span>
             </div>
           </div>
         )}
-        {ergebnis && <div style={{marginTop:12,fontSize:12.5,color:"#3d4f2f"}}>✓ Vertrag erstellt{ergebnis.emailSent?` und an ${d.email} gesendet`:", aber die E-Mail konnte nicht gesendet werden. Link kopieren und selbst schicken"}.</div>}
+        {ergebnis && <div style={{marginTop:12,fontSize:12.5,color:"#3d4f2f"}}>Vertrag erstellt{ergebnis.emailSent?` und an ${d.email} gesendet`:", aber die E-Mail konnte nicht gesendet werden. Link kopieren und selbst schicken"}.</div>}
         {liste.length>1 && <div style={{marginTop:12,fontSize:11.5,color:"#8a8174"}}>Frühere Verträge: {liste.filter(c=>c!==aktuell).map(c=>`${new Date(c.createdAt).toLocaleDateString("de-CH")} (${(PP_STATUS[c.status]||[c.status==="zurueckgezogen"?"zurückgezogen":c.status])[0]})`).join(", ")}</div>}
         <div className="ma" style={{flexWrap:"wrap"}}>
           <button className="btn btn-g" disabled={!!busy} onClick={onClose}>Schliessen</button>
           <button className="btn btn-g" disabled={!!busy||fehlt.length>0} onClick={vorschau}>{busy==="pdf"?"Erstellt…":"PDF ansehen"}</button>
-          {(!aktuell || offen) && <button className="btn btn-p" disabled={!!busy||fehlt.length>0} onClick={vorschauVorSenden}>{busy==="pdf"?"Erstellt…":offen?"👁 Vorschau und neu senden":"👁 Vorschau und senden"}</button>}
+          {(!aktuell || offen) && <button className="btn btn-p" disabled={!!busy||fehlt.length>0} onClick={vorschauVorSenden}>{busy==="pdf"?"Erstellt…":offen?"Vorschau und neu senden":"Vorschau und senden"}</button>}
         </div>
       </div>
-      {vorschauPP && <VertragVorschauModal vorschau={vorschauPP} email={d.email} busy={busy==="send"} progress={busy==="send"?"Vertrag wird gesendet…":null} bestaetigenText="✓ Bestätigen und Parkplatzvertrag senden" onClose={()=>setVorschauPP(null)} onConfirm={senden}/>}
+      {vorschauPP && <VertragVorschauModal vorschau={vorschauPP} email={d.email} busy={busy==="send"} progress={busy==="send"?"Vertrag wird gesendet…":null} bestaetigenText="Bestätigen und Parkplatzvertrag senden" onClose={()=>setVorschauPP(null)} onConfirm={senden}/>}
     </div>
   );
 }
@@ -745,7 +745,7 @@ function ParkplaetzePage({parkplaetze, loadParkplaetze, parkVertraege=[], loadPa
   return (
     <div>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:12,flexWrap:"wrap"}}><div><div className="pt">Parkplätze</div><div className="ps">{pps.length} übernommen · {pps.length-frei} vermietet · {frei} frei{ppsAlle.length>pps.length?` · ${ppsAlle.length-pps.length} noch nicht übernommen`:""}</div></div>
-        {istAdmin && <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button className="btn btn-g" style={{width:"auto"}} onClick={()=>setVertragNeu({start:null})}>📄 Parkplatzvertrag erstellen</button><button className="btn btn-p" style={{width:"auto"}} onClick={()=>setEdit({bezeichnung:"Parkplatz", adresse:"", anzahl:1})}>+ Parkplatz</button></div>}</div>
+        {istAdmin && <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button className="btn btn-g" style={{width:"auto"}} onClick={()=>setVertragNeu({start:null})}>Parkplatzvertrag erstellen</button><button className="btn btn-p" style={{width:"auto"}} onClick={()=>setEdit({bezeichnung:"Parkplatz", adresse:"", anzahl:1})}>+ Parkplatz</button></div>}</div>
       <div className="sg" style={{marginBottom:18}}>
         {istAdmin && <div className="sc"><div className="sl">Einnahmen</div><div className="sv" style={{fontSize:24,color:"#5a6e4a"}}>{chf(fin.einnahmen).replace("CHF ","")}</div><div className="sn" style={{color:"#8a8174"}}>CHF / Mt.</div></div>}
         {istAdmin && <div className="sc"><div className="sl">Kosten</div><div className="sv" style={{fontSize:24}}>{chf(fin.kosten).replace("CHF ","")}</div><div className="sn" style={{color:"#8a8174"}}>CHF / Mt.</div></div>}
@@ -802,10 +802,10 @@ function ParkplaetzePage({parkplaetze, loadParkplaetze, parkVertraege=[], loadPa
                   {istAdmin&&<td data-label="Einkauf" style={{...td,textAlign:"right"}}>{p.miete_einkauf!=null?chf(+p.miete_einkauf):"-"}</td>}
                   <td data-label="Vermietung" style={{...td,textAlign:"right",color:name?"inherit":"#a89f8f"}}>{p.miete_verkauf!=null?chf(+p.miete_verkauf):"-"}</td>
                   {istAdmin&&<td data-label="Marge" style={{...td,textAlign:"right",color:m>=0?"#3d4f2f":"#9b4a3e"}}>{(p.miete_verkauf!=null||p.miete_einkauf!=null)?`${m>=0?"+":""}${chf(m)}`:"-"}</td>}
-                  {istAdmin && <td data-label="Vertrag" style={td}>{(()=>{ const c=ppAktuellerVertrag(p, parkVertraege); if(inaktiv) return <span style={{color:"#a89f8f"}}>-</span>; if(!name) return <button className="btn btn-g btn-sm" style={{width:"auto"}} onClick={()=>setVertragNeu({start:p})}>📄 Vertrag</button>;
+                  {istAdmin && <td data-label="Vertrag" style={td}>{(()=>{ const c=ppAktuellerVertrag(p, parkVertraege); if(inaktiv) return <span style={{color:"#a89f8f"}}>-</span>; if(!name) return <button className="btn btn-g btn-sm" style={{width:"auto"}} onClick={()=>setVertragNeu({start:p})}>Vertrag</button>;
                     if(c && c.status==="mieter_signiert") return <CountersignButton contract={c} onDone={loadParkVertraege} onSigned={()=>{}}/>;
                     if(c){ const [l,col,bg]=PP_STATUS[c.status]||[c.status,"#8a8174","#f0ebe1"]; return <span onClick={()=>setVertragFuer(p)} style={{cursor:"pointer",fontSize:11,padding:"3px 8px",borderRadius:10,color:col,background:bg,whiteSpace:"nowrap"}}>{l}</span>; }
-                    return <button className="btn btn-g btn-sm" style={{width:"auto"}} onClick={()=>setVertragFuer(p)}>📄 Vertrag</button>; })()}</td>}
+                    return <button className="btn btn-g btn-sm" style={{width:"auto"}} onClick={()=>setVertragFuer(p)}>Vertrag</button>; })()}</td>}
                   {istAdmin && <td style={{...td,textAlign:"right",whiteSpace:"nowrap"}}>{ppAktuellerVertrag(p, parkVertraege) && <button className="btn btn-g btn-sm" style={{width:"auto",marginRight:4}} title="Vertrag" onClick={()=>setVertragFuer(p)}>📄</button>}<button className="btn btn-g btn-sm" style={{width:"auto"}} onClick={()=>setEdit(p)}>✏</button></td>}
                 </tr>);})}</tbody>
             </table></div>

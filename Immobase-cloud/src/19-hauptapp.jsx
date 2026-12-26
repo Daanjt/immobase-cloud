@@ -492,7 +492,7 @@ function KommunikationTab({empfaenger, zielgruppe}) {
       {!empfaenger.email && <div style={{fontSize:12,marginBottom:10,color:"#9b4a3e"}}>Für diesen Kontakt ist keine E-Mail-Adresse hinterlegt, darum ist «Per E-Mail senden» ausgegraut.</div>}
       <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
         <button className="btn btn-p" onClick={sendeEmail} disabled={sending||!empfaenger.email} style={{flex:1,minWidth:150,justifyContent:"center"}}>
-          {sending ? "Sende…" : "✉ Per E-Mail senden"}
+          {sending ? "Sende…" : "Per E-Mail senden"}
         </button>
         <a href={cleanPhone && text ? waUrl : undefined}
            target="_blank" rel="noopener noreferrer"
@@ -814,7 +814,7 @@ class ErrorBoundary extends React.Component {
     if (this.state.error) {
       return (
         <div style={{padding:"40px 32px",maxWidth:800,margin:"40px auto",fontFamily:"Manrope,sans-serif",background:"#fff",border:"1px solid #e1d8c5",borderRadius:8}}>
-          <h2 style={{fontWeight:600,fontSize:20,marginBottom:14,color:"#9b4a3e"}}>⚠️ Ein Fehler ist aufgetreten</h2>
+          <h2 style={{fontWeight:600,fontSize:20,marginBottom:14,color:"#9b4a3e"}}>Ein Fehler ist aufgetreten</h2>
           <p style={{fontSize:13,color:"#4a4439",lineHeight:1.6,marginBottom:14}}>Die Anwendung konnte nicht geladen werden. Mögliche Ursachen:</p>
           <ul style={{fontSize:13,color:"#4a4439",lineHeight:1.7,marginLeft:20,marginBottom:18}}>
             <li>Supabase-Setup unvollständig (z.B. Documents-Tabelle fehlt)</li>

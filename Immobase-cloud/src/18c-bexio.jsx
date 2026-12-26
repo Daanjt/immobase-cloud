@@ -189,14 +189,14 @@ function BexioBeleg({ b, kategorien, zahlwege, offen, setOffen, doppeltMit }) {
           <div style={{ fontSize: 11.5, color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{[b.titel, b.kategorie].filter(Boolean).join(" · ") || " "}</div>
         </div>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-          {b.quelle === "mail" && badge("📧 Mail", "#e8eef5", "#3d5a7a")}
-          {doppeltMit && badge("⚠ doppelt? gleiche Rechnungsnr. wie " + (doppeltMit.lieferant || "anderer Beleg") + (doppeltMit.betrag != null ? " (CHF " + doppeltMit.betrag + ")" : ""), "#fbeae6", "#9b4a3e")}
+          {b.quelle === "mail" && badge("Mail", "#e8eef5", "#3d5a7a")}
+          {doppeltMit && badge("doppelt? gleiche Rechnungsnr. wie " + (doppeltMit.lieferant || "anderer Beleg") + (doppeltMit.betrag != null ? " (CHF " + doppeltMit.betrag + ")" : ""), "#fbeae6", "#9b4a3e")}
           {(b.erkennung_status === "offen" || b.erkennung_status === "laeuft") && badge("wird erkannt…", "#ece6d8", "#6b5d45")}
           {b.erkennung_status === "fehler" && badge("Erkennung fehlgeschlagen", "#fbeae6", "#9b4a3e")}
           {quittung && badge("Quittung, schon bezahlt?", "#f5ecd6", "#8a6a2e")}
           {b.zahlung_status === "offen" && b.faellig_am && badge((ueberfaellig ? "überfällig " : "fällig ") + bxDat(b.faellig_am), ueberfaellig ? "#fbeae6" : "#ece6d8", ueberfaellig ? "#9b4a3e" : "#6b5d45")}
           {b.zahlung_status === "bezahlt" && badge("bezahlt " + bxDat(b.bezahlt_am), "#e3efe3", "#3d6b4a")}
-          {b.bexio_status === "verbucht" && badge("✓ in bexio", "#e3efe3", "#3d6b4a")}
+          {b.bexio_status === "verbucht" && badge("in bexio", "#e3efe3", "#3d6b4a")}
           {b.bexio_status === "laeuft" && badge("bexio…", "#ece6d8", "#6b5d45")}
           {b.bexio_status === "fehler" && badge("bexio-Fehler", "#fbeae6", "#9b4a3e")}
         </div>
@@ -204,7 +204,7 @@ function BexioBeleg({ b, kategorien, zahlwege, offen, setOffen, doppeltMit }) {
       </div>
       {offen && (
         <div style={{ borderTop: "1px solid var(--line)", padding: "12px 14px", background: "var(--bg)" }}>
-          {b.quelle === "mail" && <div style={{ fontSize: 12, color: "var(--muted)", marginBottom: 10 }}>📧 Aus Mail von {b.mail_absender || "-"}{b.mail_empfangen ? ` · ${bxDat(b.mail_empfangen)}` : ""}{b.mail_betreff ? <> · «{b.mail_betreff}»</> : null}{b.mail_weblink ? <> · <a href={b.mail_weblink} target="_blank" rel="noopener">in Outlook öffnen</a></> : null}</div>}
+          {b.quelle === "mail" && <div style={{ fontSize: 12, color: "var(--muted)", marginBottom: 10 }}>Aus Mail von {b.mail_absender || "-"}{b.mail_empfangen ? ` · ${bxDat(b.mail_empfangen)}` : ""}{b.mail_betreff ? <> · «{b.mail_betreff}»</> : null}{b.mail_weblink ? <> · <a href={b.mail_weblink} target="_blank" rel="noopener">in Outlook öffnen</a></> : null}</div>}
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
             {feld("Lieferant", inp("lieferant"))}
             {feld("Beschreibung", inp("titel"))}
@@ -225,7 +225,7 @@ function BexioBeleg({ b, kategorien, zahlwege, offen, setOffen, doppeltMit }) {
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end", marginBottom: 10 }}>
               {feld("Bezahlt am", <input className="inp" type="date" value={bezAm} onChange={e => setBezAm(e.target.value)} style={{ width: "100%" }} />)}
               {feld("Bezahlt via", <select className="inp" value={via} onChange={e => setVia(e.target.value)} style={{ width: "100%" }}>{zahlwege.map(z => <option key={z} value={z}>{z}</option>)}</select>)}
-              <button className="btn btn-sm btn-gr" style={{ width: "auto" }} disabled={!!busy || !(+String(f.betrag || "").replace(",", ".") > 0)} onClick={bezahlt}>{busy ? "…" : "✓ Bezahlt, in bexio verbuchen"}</button>
+              <button className="btn btn-sm btn-gr" style={{ width: "auto" }} disabled={!!busy || !(+String(f.betrag || "").replace(",", ".") > 0)} onClick={bezahlt}>{busy ? "…" : "Bezahlt, in bexio verbuchen"}</button>
             </div>
           ) : (
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
@@ -329,14 +329,14 @@ function BexioPage() {
   return (
     <div>
       {ziehen && <div style={{ position: "fixed", inset: 0, zIndex: 9999, background: "rgba(26,24,20,.55)", display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
-        <div style={{ background: "var(--surface)", border: "2px dashed var(--ink)", borderRadius: 16, padding: "36px 48px", fontSize: 18, fontWeight: 600, textAlign: "center" }}>📄 Rechnungen hier loslassen<div style={{ fontSize: 13, fontWeight: 400, color: "var(--muted)", marginTop: 6 }}>PDF oder Bilder, auch mehrere</div></div>
+        <div style={{ background: "var(--surface)", border: "2px dashed var(--ink)", borderRadius: 16, padding: "36px 48px", fontSize: 18, fontWeight: 600, textAlign: "center" }}>Rechnungen hier loslassen<div style={{ fontSize: 13, fontWeight: 400, color: "var(--muted)", marginTop: 6 }}>PDF oder Bilder, auch mehrere</div></div>
       </div>}
       <div className="ph"><div className="pt">bexio</div>
         <div style={{ fontSize: 12.5, color: "var(--muted)" }}>Rechnungen aus deinem Postfach erscheinen automatisch hier. Weitere Rechnungen und Quittungen hochladen oder fotografieren. Die KI liest sie aus, und sobald du bestätigst, dass sie bezahlt sind, werden sie in bexio verbucht.</div></div>
 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "16px 0" }}>
-        <button className="btn btn-p" style={{ width: "auto" }} onClick={() => kameraRef.current && kameraRef.current.click()}>📷 Foto aufnehmen</button>
-        <button className="btn btn-g" style={{ width: "auto" }} onClick={() => dateiRef.current && dateiRef.current.click()}>📄 PDF oder Bild hochladen</button>
+        <button className="btn btn-p" style={{ width: "auto" }} onClick={() => kameraRef.current && kameraRef.current.click()}>Foto aufnehmen</button>
+        <button className="btn btn-g" style={{ width: "auto" }} onClick={() => dateiRef.current && dateiRef.current.click()}>PDF oder Bild hochladen</button>
         <input ref={kameraRef} type="file" accept="image/*" capture="environment" style={{ display: "none" }} onChange={e => { hochladen(e.target.files); e.target.value = ""; }} />
         <input ref={dateiRef} type="file" accept="application/pdf,image/*" multiple style={{ display: "none" }} onChange={e => { hochladen(e.target.files); e.target.value = ""; }} />
         {upl > 0 && <span style={{ fontSize: 12.5, color: "var(--muted)", alignSelf: "center" }}>Lädt hoch…</span>}

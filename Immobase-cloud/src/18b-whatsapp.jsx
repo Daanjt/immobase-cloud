@@ -29,17 +29,17 @@ function WaMedium({ m }) {
   if (mime.startsWith("image/")) return <a href={url} target="_blank" rel="noreferrer"><img src={url} alt="" style={{ maxWidth: "100%", maxHeight: 320, borderRadius: 6, display: "block" }} /></a>;
   if (mime.startsWith("audio/")) return <audio controls src={url} style={{ maxWidth: 260 }} />;
   if (mime.startsWith("video/")) return <video controls src={url} style={{ maxWidth: "100%", maxHeight: 320, borderRadius: 6 }} />;
-  return <a href={url} target="_blank" rel="noreferrer" style={{ color: "#3a5f8a" }}>📄 {m.medien_name || "Datei öffnen"}</a>;
+  return <a href={url} target="_blank" rel="noreferrer" style={{ color: "#3a5f8a" }}>{m.medien_name || "Datei öffnen"}</a>;
 }
 // Zustellstatus von YCloud/WhatsApp (per Webhook "whatsapp.message.updated")
-const WA_ZUSTELLUNG = { sent: "✓", delivered: "✓✓", read: "✓✓ gelesen" };
+const WA_ZUSTELLUNG = { sent: "✓", delivered: "✓✓", read: "gelesen" };
 function waFehlerText(f) {
   const s = String(f || "");
   if (/131026|not.*whatsapp|undeliverable|not a valid whatsapp/i.test(s)) return "Diese Nummer ist nicht auf WhatsApp (oder hat die Nachricht nicht empfangen). Bitte per Mail oder Telefon melden.";
   if (/131047|re-engagement|24 ?h/i.test(s)) return "Das 24-Stunden-Fenster ist abgelaufen, nur noch Vorlagen möglich.";
   return s || "WhatsApp hat die Nachricht nicht zugestellt.";
 }
-const WA_QUELLE = { ki: "🤖 KI automatisch", ki_fehler: "⚠ KI-Fehler", handy: "📱 vom Handy", immobase: "💻 ImmoBase", immobase_ki: "💻 ImmoBase (KI-Vorschlag)", vorlage: "📋 Vorlage" };
+const WA_QUELLE = { ki: "KI automatisch", ki_fehler: "KI-Fehler", handy: "vom Handy", immobase: "ImmoBase", immobase_ki: "ImmoBase (KI-Vorschlag)", vorlage: "Vorlage" };
 
 function WhatsAppPage({ tenants, bewerber, navigateTo }) {
   const [chats, setChats] = useState([]);
@@ -279,7 +279,7 @@ function WhatsAppPage({ tenants, bewerber, navigateTo }) {
         <div style={{ minWidth: 0, flex: 1 }}>
           <div className="wa-titel">{k && k.id ? (k.art === "Mieter" ? <MieterLink id={k.id}>{k.name || c.name || c.telefon}</MieterLink> : <BewerberLink id={k.id}>{k.name || c.name || c.telefon}</BewerberLink>) : ((k && k.name) || c.name || c.telefon)}</div>
           <div className="wa-sub"><Tel n={c.telefon}/>{k ? ` · ${k.art}` : " · nicht zugeordnet"}{c.name && k && k.name !== c.name ? ` · WhatsApp: ${c.name}` : ""}</div>
-          {schaeden.length > 0 && <div className="wa-sub" style={{ cursor: navigateTo ? "pointer" : "default", color: "#8a3a2e" }} title={schaeden.map(x => `${x.titel} (${x.status === "in_arbeit" ? "in Bearbeitung" : x.status})`).join("\n")} onClick={() => navigateTo && navigateTo("schaeden", null)}>🔧 {schaeden.length} offene Schadenmeldung{schaeden.length > 1 ? "en" : ""}: {schaeden.map(x => x.titel).join(", ")}</div>}
+          {schaeden.length > 0 && <div className="wa-sub" style={{ cursor: navigateTo ? "pointer" : "default", color: "#8a3a2e" }} title={schaeden.map(x => `${x.titel} (${x.status === "in_arbeit" ? "in Bearbeitung" : x.status})`).join("\n")} onClick={() => navigateTo && navigateTo("schaeden", null)}>{schaeden.length} offene Schadenmeldung{schaeden.length > 1 ? "en" : ""}: {schaeden.map(x => x.titel).join(", ")}</div>}
         </div>
         <div className="wa-aktionen">
           {k && navigateTo && <button className="btn btn-g btn-sm" style={{ width: "auto" }} onClick={() => navigateTo(k.art === "Mieter" ? "mieter" : "bewerber", k.id)}>Profil</button>}
@@ -299,12 +299,12 @@ function WhatsAppPage({ tenants, bewerber, navigateTo }) {
             <div key={m.id} className={"wa-blase " + (aus ? "aus" : "ein") + (m.quelle === "ki_fehler" ? " fehler" : "")}>
               {m.medien_pfad && <div style={{ marginBottom: m.text && !/^(📷|🎬|🎤|📄|Sticker)/.test(m.text) ? 4 : 0 }}><WaMedium m={m} /></div>}
               {m.typ === "audio" && m.transkript ? <div style={{ fontStyle: "italic", marginTop: 4 }}><span style={{ fontSize: 10.5, color: "#8a8174", fontStyle: "normal", display: "block" }}>Abschrift</span>{m.transkript}</div>
-                : m.typ === "audio" && m.medien_pfad ? <button className="btn btn-g btn-sm" style={{ width: "auto", marginTop: 4 }} disabled={busy === "tr" + m.id} onClick={async () => { setBusy("tr" + m.id); try { const j = await waFn({ aktion: "transkribieren", id: m.id }); if (!j.text) toast("Keine Sprache erkannt", "error"); await ladeVerlauf(aktiv); } catch (e) { toast(e.message, "error"); } finally { setBusy(""); } }}>{busy === "tr" + m.id ? "Wird umgewandelt…" : "📝 In Text umwandeln"}</button>
+                : m.typ === "audio" && m.medien_pfad ? <button className="btn btn-g btn-sm" style={{ width: "auto", marginTop: 4 }} disabled={busy === "tr" + m.id} onClick={async () => { setBusy("tr" + m.id); try { const j = await waFn({ aktion: "transkribieren", id: m.id }); if (!j.text) toast("Keine Sprache erkannt", "error"); await ladeVerlauf(aktiv); } catch (e) { toast(e.message, "error"); } finally { setBusy(""); } }}>{busy === "tr" + m.id ? "Wird umgewandelt…" : "In Text umwandeln"}</button>
                 : m.medien_pfad && /^(📷 Bild|🎬 Video|🎤 Sprachnachricht|📄 |Sticker)/.test(m.text || "") ? null
                 : m.typ === "unsupported" ? <span style={{ color: "#8a8174", fontStyle: "italic" }}>Nachricht von WhatsApp nicht übermittelt</span>
                 : (m.text || `[${m.typ || "?"}]`)}
               <div className="wa-meta">{aus && WA_QUELLE[m.quelle] ? WA_QUELLE[m.quelle] + " · " : ""}{nurZeit(m.created_at)}{aus && WA_ZUSTELLUNG[m.zustell_status] ? " " + WA_ZUSTELLUNG[m.zustell_status] : ""}</div>
-              {aus && m.zustell_status === "failed" && <div className="wa-esk" style={{ color: "#a4442e" }}>⚠ Nicht zugestellt: {waFehlerText(m.zustell_fehler)}</div>}
+              {aus && m.zustell_status === "failed" && <div className="wa-esk" style={{ color: "#a4442e" }}>Nicht zugestellt: {waFehlerText(m.zustell_fehler)}</div>}
               {aus && m.ki_eskalieren && <div className="wa-esk">An euch weitergeleitet{m.ki_grund ? `: ${m.ki_grund}` : ""}</div>}
               {!aus && m.ki_eskalieren && <div className="wa-esk">KI hat nicht geantwortet{m.ki_grund ? `: ${m.ki_grund}` : ""}</div>}
             </div>);
@@ -331,11 +331,11 @@ function WhatsAppPage({ tenants, bewerber, navigateTo }) {
           onKeyDown={e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!busy && fensterOffen && text.trim()) senden(); } }}
           placeholder={fensterOffen ? "Nachricht schreiben… oder Stichpunkte eingeben und «✨ KI formulieren» klicken" : "Kein freier Text möglich"} disabled={!fensterOffen} style={{ fontFamily: "inherit", lineHeight: 1.45, margin: 0, resize: "none" }} />
         <div className="wa-knoepfe">
-          <button className="btn btn-g btn-sm" style={{ width: "auto" }} disabled={!!busy || !fensterOffen} onClick={kiVorschlag}>{busy === "ki" ? "KI denkt…" : (text.trim() && !(vorschlag && text.trim() === String(vorschlag.antwort || "").trim()) ? "✨ KI formulieren" : "KI-Vorschlag")}</button>
-          <button className={"btn btn-sm " + (diktat === "auf" ? "btn-p" : "btn-g")} style={{ width: "auto" }} disabled={(!!busy || !fensterOffen || diktat === "tr")} title="Einsprechen, was du ungefähr sagen willst (auch Stichworte). Die KI macht daraus eine fertige Nachricht im Textfeld, die du vor dem Senden prüfen kannst." onClick={() => diktat === "auf" ? diktatStopp() : diktatStart()}>{diktat === "auf" ? "⏹ Stopp" : diktat === "tr" ? "Schreibt ab…" : "🎤 Diktieren"}</button>
+          <button className="btn btn-g btn-sm" style={{ width: "auto" }} disabled={!!busy || !fensterOffen} onClick={kiVorschlag}>{busy === "ki" ? "KI denkt…" : (text.trim() && !(vorschlag && text.trim() === String(vorschlag.antwort || "").trim()) ? "KI formulieren" : "KI-Vorschlag")}</button>
+          <button className={"btn btn-sm " + (diktat === "auf" ? "btn-p" : "btn-g")} style={{ width: "auto" }} disabled={(!!busy || !fensterOffen || diktat === "tr")} title="Einsprechen, was du ungefähr sagen willst (auch Stichworte). Die KI macht daraus eine fertige Nachricht im Textfeld, die du vor dem Senden prüfen kannst." onClick={() => diktat === "auf" ? diktatStopp() : diktatStart()}>{diktat === "auf" ? "Stopp" : diktat === "tr" ? "Schreibt ab…" : "Diktieren"}</button>
           <input ref={dateiRef} type="file" accept="image/jpeg,image/png,video/mp4,application/pdf,.doc,.docx,.xls,.xlsx" style={{ display: "none" }} onChange={e => dateiSenden(e.target.files && e.target.files[0])} />
           <button className="btn btn-g btn-sm" style={{ width: "auto" }} disabled={!!busy || !fensterOffen} title="Bild, Video oder PDF senden. Der Text im Feld wird als Bildunterschrift mitgeschickt." onClick={() => dateiRef.current && dateiRef.current.click()}>{busy === "datei" ? "Sendet…" : "Datei"}</button>
-          <button className="btn btn-g btn-sm" style={{ width: "auto" }} disabled={!!busy} title="Besichtigungstermin per WhatsApp bestätigen. Geht auch, wenn die letzte Nachricht älter als 24 Stunden ist." onClick={() => setBes(bes ? null : { objekt: "", datum: "", zeit: "" })}>📅 Besichtigung</button>
+          <button className="btn btn-g btn-sm" style={{ width: "auto" }} disabled={!!busy} title="Besichtigungstermin per WhatsApp bestätigen. Geht auch, wenn die letzte Nachricht älter als 24 Stunden ist." onClick={() => setBes(bes ? null : { objekt: "", datum: "", zeit: "" })}>Besichtigung</button>
           {text && <button className="btn btn-g btn-sm" style={{ width: "auto" }} disabled={!!busy} onClick={() => { setText(""); setVorschlag(null); }}>Verwerfen</button>}
           <span style={{ flex: 1 }} />
           {fensterOffen && <span className="wa-fenster">noch {restStd} Std.</span>}

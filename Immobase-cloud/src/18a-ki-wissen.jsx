@@ -26,10 +26,10 @@ async function kiAntwortHolen(nachricht, verlauf, extra) {
 function KiAntwortKarte({frage, r}) {
   return (
     <div style={{border:"1px solid #efe7d6",borderRadius:8,padding:"10px 12px",marginTop:8,background:"#fff"}}>
-      {frage && <div style={{fontSize:12,color:"#8a8174",marginBottom:6,whiteSpace:"pre-wrap"}}>💬 {frage}</div>}
+      {frage && <div style={{fontSize:12,color:"#8a8174",marginBottom:6,whiteSpace:"pre-wrap"}}>{frage}</div>}
       {r.error ? <div style={{color:"#a4442e",fontSize:13}}>{r.error}</div> : <>
         <div style={{fontSize:13.5,whiteSpace:"pre-wrap",lineHeight:1.5}}>{r.antwort}</div>
-        <div style={{fontSize:11,marginTop:6,color:r.eskalieren?"#a4442e":"#3a5230"}}>{r.eskalieren ? "⚠ würde an euch weitergeleitet" : "✓ würde automatisch gesendet"}{r.grund ? ` · ${r.grund}` : ""}</div>
+        <div style={{fontSize:11,marginTop:6,color:r.eskalieren?"#a4442e":"#3a5230"}}>{r.eskalieren ? "würde an euch weitergeleitet" : "würde automatisch gesendet"}{r.grund ? ` · ${r.grund}` : ""}</div>
       </>}
     </div>
   );
@@ -51,9 +51,9 @@ function KiWissenPage() {
   const speichern = async (w) => {
     setStatus(st => ({ ...st, [w.id]: "speichert…" }));
     const { data, error } = await supabase.from("ki_wissen").update({ titel: w.titel, inhalt: w.inhalt, aktiv: w.aktiv, sort: w.sort, updated_at: new Date().toISOString(), updated_by: "ImmoBase" }).eq("id", w.id).select("id");
-    if (error || !data || !data.length) { setStatus(st => ({ ...st, [w.id]: "⚠ nicht gespeichert" + (error ? ": " + error.message : " (keine Berechtigung)") })); toast("Speichern fehlgeschlagen", "error"); return; }
+    if (error || !data || !data.length) { setStatus(st => ({ ...st, [w.id]: "nicht gespeichert" + (error ? ": " + error.message : " (keine Berechtigung)") })); toast("Speichern fehlgeschlagen", "error"); return; }
     setGeaendert(g => { const n = { ...g }; delete n[w.id]; return n; });
-    setStatus(st => ({ ...st, [w.id]: "✓ gespeichert " + new Date().toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit" }) })); toast("Gespeichert");
+    setStatus(st => ({ ...st, [w.id]: "gespeichert " + new Date().toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit" }) })); toast("Gespeichert");
   };
   const aktuell = (id) => liste.find(x => x.id === id);
   const neu = async () => {
@@ -94,7 +94,7 @@ function KiWissenPage() {
           {chat.map((m, i) => (
             <div key={i} style={{alignSelf:m.von === "kunde" ? "flex-end" : "flex-start",maxWidth:"85%",background:m.von === "kunde" ? "#d9fdd3" : (m.error ? "#fbeae6" : "#fff"),borderRadius:8,padding:"7px 10px",fontSize:13.5,lineHeight:1.45,whiteSpace:"pre-wrap",boxShadow:"0 1px 1px rgba(0,0,0,.06)"}}>
               {m.text}
-              {m.von === "wir" && !m.error && <div style={{fontSize:10.5,marginTop:4,color:m.eskalieren ? "#a4442e" : "#3a5230"}}>{m.eskalieren ? "⚠ würde an euch weitergeleitet" : "✓ würde automatisch gesendet"}{m.grund ? ` · ${m.grund}` : ""}</div>}
+              {m.von === "wir" && !m.error && <div style={{fontSize:10.5,marginTop:4,color:m.eskalieren ? "#a4442e" : "#3a5230"}}>{m.eskalieren ? "würde an euch weitergeleitet" : "würde automatisch gesendet"}{m.grund ? ` · ${m.grund}` : ""}</div>}
             </div>))}
           {busy && <div style={{alignSelf:"flex-start",fontSize:12,color:"#8a8174"}}>schreibt…</div>}
         </div>}

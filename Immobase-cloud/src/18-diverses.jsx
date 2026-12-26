@@ -42,7 +42,7 @@ function DokumenteSection({documents, uploadDocument, getDocumentUrl, deleteDocu
         <select value={addingKat?"__new__":kat} onChange={e=>{ if(e.target.value==="__new__"){ setAddingKat(true); } else { setAddingKat(false); setKat(e.target.value); } }} style={{...inp,width:"auto"}}>{allKats.map(k=>(<option key={k} value={k}>{k}</option>))}<option value="__new__">＋ neue Kategorie …</option></select>
         {addingKat&&<input value={newKat} onChange={e=>setNewKat(e.target.value)} placeholder="Name der neuen Kategorie" style={{...inp,width:"auto"}} />}
         <label style={{background:"var(--ink)",color:"var(--surface)",border:"1px solid var(--ink)",borderRadius:8,padding:"8px 14px",fontSize:12.5,cursor:busy?"wait":"pointer",fontFamily:"'Manrope',sans-serif",whiteSpace:"nowrap"}}>{busy?"lädt hoch …":"+ Dokument hochladen"}<input type="file" onChange={onUpload} disabled={busy} style={{display:"none"}}/></label>
-        <span style={{fontSize:11,color:drag?"#3a5230":"var(--muted)",fontWeight:drag?600:400}}>{drag?"📥 Loslassen zum Hochladen":"oder Datei hierher ziehen · max. 25 MB"}</span>
+        <span style={{fontSize:11,color:drag?"#3a5230":"var(--muted)",fontWeight:drag?600:400}}>{drag?"Loslassen zum Hochladen":"oder Datei hierher ziehen · max. 25 MB"}</span>
       </div>
       <div style={{display:"flex",gap:6,alignItems:"center",flexWrap:"wrap",marginBottom:12}}>
         {["alle",...allKats].map(f=>(<button key={f} onClick={()=>setFilt(f)} style={{background:filt===f?"var(--ink)":"none",color:filt===f?"var(--surface)":"var(--muted)",border:"1px solid var(--line)",borderRadius:8,padding:"6px 11px",fontSize:12,cursor:"pointer",fontFamily:"'Manrope',sans-serif"}}>{f==="alle"?"Alle":f}{f!=="alle"&&docs.filter(d=>(d.category||"Sonstiges")===f).length?" ("+docs.filter(d=>(d.category||"Sonstiges")===f).length+")":""}</button>))}
@@ -428,7 +428,7 @@ function AirbnbEinkaeufePage({apts=[], benutzerMail}){
   return (
     <div>
       <style>{`.abe-tbl th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;padding:10px 12px;border-bottom:1px solid #e8e3d8;background:#fbf8f2}.abe-tbl td{padding:9px 12px;border-bottom:1px solid #f0ebe1;vertical-align:top}.abe-tbl a{color:#5a6e4a}`}</style>
-      <div className="ph"><div><div className="pt">🛒 Einkäufe Airbnb</div><div className="ps">Was für die Airbnb-Wohnungen bestellt wurde, mit Link und Preis</div></div></div>
+      <div className="ph"><div><div className="pt">Einkäufe Airbnb</div><div className="ps">Was für die Airbnb-Wohnungen bestellt wurde, mit Link und Preis</div></div></div>
 
       <div style={{display:"flex",gap:10,flexWrap:"wrap",marginBottom:16}}>
         <div className="card" style={{padding:"12px 16px",minWidth:160}}><div style={{fontSize:11,color:"var(--muted)"}}>Total alle</div><div style={{fontSize:20,fontWeight:700}}>{fmt(summe(rows))}</div><div style={{fontSize:11,color:"var(--muted)"}}>{rows.length} Positionen</div></div>
@@ -438,7 +438,7 @@ function AirbnbEinkaeufePage({apts=[], benutzerMail}){
       </div>
 
       <div className="card" style={{padding:16,marginBottom:16}}>
-        <div style={{fontWeight:600,marginBottom:10}}>{editId?"✏ Einkauf bearbeiten":"＋ Neuer Einkauf"}</div>
+        <div style={{fontWeight:600,marginBottom:10}}>{editId?"Einkauf bearbeiten":"＋ Neuer Einkauf"}</div>
         <div className="frow">
           <div className="fg" style={{flex:2}}><label className="fl">Was *</label><input className="fi" value={f.artikel} onChange={F("artikel")} placeholder="z.B. Bettwäsche 2er-Set"/></div>
           <div className="fg"><label className="fl">Wohnung</label><select className="fi" value={f.apartment_id} onChange={F("apartment_id")}>{airbnbs.map(a=><option key={a.id} value={a.id}>{a.adresse}{a.stockwerk?", "+a.stockwerk:""}</option>)}<option value="">Allgemein / beide</option></select></div>
@@ -455,7 +455,7 @@ function AirbnbEinkaeufePage({apts=[], benutzerMail}){
         </div>
         <div style={{display:"flex",gap:8,justifyContent:"flex-end"}}>
           {editId && <button className="btn btn-g btn-sm" onClick={()=>{ setEditId(null); setF(leer); }}>Abbrechen</button>}
-          <button className="btn btn-p btn-sm" disabled={busy} onClick={speichern}>{busy?"…":(editId?"✓ Speichern":"＋ Hinzufügen")}</button>
+          <button className="btn btn-p btn-sm" disabled={busy} onClick={speichern}>{busy?"…":(editId?"Speichern":"＋ Hinzufügen")}</button>
         </div>
       </div>
 

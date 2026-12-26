@@ -63,7 +63,7 @@ function GrundrissMarker({apt, room, onSaved}){
       <button className="btn btn-sm" onClick={entfernen}>Entfernen</button>
     </div>}
     {!room.grundriss_markiert && !offen && (gr
-      ? <button className="btn btn-sm" onClick={oeffnen}>📐 Zimmer im Grundriss markieren</button>
+      ? <button className="btn btn-sm" onClick={oeffnen}>Zimmer im Grundriss markieren</button>
       : <div style={{fontSize:12,color:"#8a8478"}}>Für diese Wohnung ist noch kein Grundriss hinterlegt.</div>)}
     {offen && <div>
       <div style={{fontSize:12,color:"#6e6a62",marginBottom:6}}>Klicke auf das Zimmer im Grundriss.</div>
@@ -218,7 +218,7 @@ function Zimmer({rooms,tenants,apts,bewerber,updateRoom,updateBewerber,insertTen
       await updateRoom(assigning.id, {occupied:true, tenantId:selOldTenantId});
       setAssigning(null);
       setSelOldTenantId("");
-      alert(`✓ ${old.vorname} ${old.nachname} wurde reaktiviert und Zimmer ${assigning.id} zugewiesen.`);
+      alert(`${old.vorname} ${old.nachname} wurde reaktiviert und Zimmer ${assigning.id} zugewiesen.`);
     } catch (err) {
       toast("Zuteilung fehlgeschlagen", "error");
     }
@@ -275,9 +275,9 @@ function Zimmer({rooms,tenants,apts,bewerber,updateRoom,updateBewerber,insertTen
                     <td style={{fontWeight:600}}>{objektLabel(r.id)}</td>
                     <td data-label="Größe" style={{color:"#8a8174",fontSize:12}}>{r.groesse||"-"}</td>
                     <td data-label="Miete" style={{color:"#5a6e4a"}}>{r.miete?chf(r.miete):"-"}</td>
-                    <td data-label="Balkon">{r.balkon?"🌿":"-"}</td>
-                    <td data-label="Möbliert"><span style={{display:"inline-block",fontSize:11,fontWeight:600,padding:"3px 9px",borderRadius:11,whiteSpace:"nowrap",lineHeight:1.4,border:`1px solid ${r.moebliert?"#b89a5e":"#ddd6c8"}`,background:r.moebliert?"#f3ead2":"#fff",color:r.moebliert?"#7a5f22":"#b0a894"}}>{r.moebliert?"🛋 Möbliert":"Unmöbliert"}</span></td>
-                    <td data-label="Status">{r.occupied?<Bdg label="● belegt" color="g"/>:<Bdg label="○ frei" color="y"/>}{(r.ausschreibOverride==="ja"||(!r.occupied&&r.ausschreibOverride!=="nein"))&&<div style={{fontSize:10.5,color:"#7a5f22",marginTop:3,whiteSpace:"nowrap"}}>📣 ausgeschrieben</div>}{!r.occupied&&r.ausschreibOverride==="nein"&&<div style={{fontSize:10.5,color:"#8a8174",marginTop:3,whiteSpace:"nowrap"}}>nicht auf Website</div>}</td>
+                    <td data-label="Balkon">{r.balkon?"Ja":"-"}</td>
+                    <td data-label="Möbliert"><span style={{display:"inline-block",fontSize:11,fontWeight:600,padding:"3px 9px",borderRadius:11,whiteSpace:"nowrap",lineHeight:1.4,border:`1px solid ${r.moebliert?"#b89a5e":"#ddd6c8"}`,background:r.moebliert?"#f3ead2":"#fff",color:r.moebliert?"#7a5f22":"#b0a894"}}>{r.moebliert?"Möbliert":"Unmöbliert"}</span></td>
+                    <td data-label="Status">{r.occupied?<MdPunkt ok>belegt</MdPunkt>:<MdPunkt>frei</MdPunkt>}{(r.ausschreibOverride==="ja"||(!r.occupied&&r.ausschreibOverride!=="nein"))&&<div style={{fontSize:10.5,color:"#7a5f22",marginTop:3,whiteSpace:"nowrap"}}>ausgeschrieben</div>}{!r.occupied&&r.ausschreibOverride==="nein"&&<div style={{fontSize:10.5,color:"#8a8174",marginTop:3,whiteSpace:"nowrap"}}>nicht auf Website</div>}</td>
                     <td data-label="Mieter">{t?<button onClick={()=>navigateTo&&navigateTo("mieter",t.id)} style={{background:"none",border:"none",color:"#1a1814",cursor:"pointer",padding:0,textDecoration:"underline",fontFamily:"inherit",fontSize:"inherit"}}>{t.vorname} {t.nachname}</button>:"-"}</td>
                     <td style={{textAlign:"right"}}><div style={{display:"flex",flexWrap:"wrap",gap:4,justifyContent:"flex-end"}}>
                       {!r.occupied&&<button className="btn btn-p btn-sm" onClick={()=>openAssign(r)} >+ Zuteilen</button>}
@@ -308,11 +308,11 @@ function Zimmer({rooms,tenants,apts,bewerber,updateRoom,updateBewerber,insertTen
         <div className="fg">
           <label style={{display:"flex",alignItems:"center",gap:8,cursor:"pointer",fontSize:13}}>
             <input type="checkbox" checked={!!form.balkon} onChange={FB("balkon")}/>
-            <span>🌿 Zimmer hat Balkon</span>
+            <span>Zimmer hat Balkon</span>
           </label>
           <label style={{display:"flex",alignItems:"center",gap:8,cursor:"pointer",fontSize:13,marginTop:8}}>
             <input type="checkbox" checked={!!form.moebliert} onChange={FB("moebliert")}/>
-            <span>🛋 Zimmer ist möbliert</span>
+            <span>Zimmer ist möbliert</span>
           </label>
         </div>
         {form.occupied&&form.tenantId&&(
@@ -323,7 +323,7 @@ function Zimmer({rooms,tenants,apts,bewerber,updateRoom,updateBewerber,insertTen
                 <div style={{fontSize:13,fontWeight:600,color:"#1a1814"}}>{(()=>{const t=tenants.find(x=>x.id===form.tenantId);return t?`${t.vorname} ${t.nachname}`:"-";})()}</div>
                 <div style={{fontSize:11,color:"#8a8174",marginTop:2}}>aktueller Mieter</div>
               </div>
-              <button className="btn btn-r btn-sm" onClick={()=>{setEditing(false);openAssign(form);}}>✕ Mieter entfernen</button>
+              <button className="btn btn-r btn-sm" onClick={()=>{setEditing(false);openAssign(form);}}>Mieter entfernen</button>
             </div>
             <div style={{fontSize:11,color:"#8a8174",fontStyle:"italic",lineHeight:1.5}}>Beim Entfernen wird das Zimmer als frei markiert. Der Mieter bleibt im System.</div>
           </div>
@@ -339,7 +339,7 @@ function Zimmer({rooms,tenants,apts,bewerber,updateRoom,updateBewerber,insertTen
         {!assigning.occupied&&(
           <div style={{display:"flex",gap:6,marginBottom:18,padding:4,background:"#fefcf7",border:"1px solid #e1d8c5",borderRadius:8}}>
             <button className={`btn ${assignMode==="bewerber"?"btn-p":"btn-g"} btn-sm`} style={{flex:1}} onClick={()=>setAssignMode("bewerber")}>Aus Bewerbern</button>
-            <button className={`btn ${assignMode==="alteMieter"?"btn-p":"btn-g"} btn-sm`} style={{flex:1}} onClick={()=>setAssignMode("alteMieter")}>📦 Aus Alten Mietern</button>
+            <button className={`btn ${assignMode==="alteMieter"?"btn-p":"btn-g"} btn-sm`} style={{flex:1}} onClick={()=>setAssignMode("alteMieter")}>Aus Alten Mietern</button>
             <button className={`btn ${assignMode==="manual"?"btn-p":"btn-g"} btn-sm`} style={{flex:1}} onClick={()=>setAssignMode("manual")}>Manuell anlegen</button>
           </div>
         )}
@@ -365,7 +365,7 @@ function Zimmer({rooms,tenants,apts,bewerber,updateRoom,updateBewerber,insertTen
                 })}
               </div>
             )}
-            <div className="ma"><button className="btn btn-g" onClick={()=>setAssigning(null)}>Abbrechen</button><button className="btn btn-p" onClick={assignFromBewerber} disabled={!selBewerberId}>✓ Zuteilen</button></div>
+            <div className="ma"><button className="btn btn-g" onClick={()=>setAssigning(null)}>Abbrechen</button><button className="btn btn-p" onClick={assignFromBewerber} disabled={!selBewerberId}>Zuteilen</button></div>
           </div>
         )}
 
@@ -377,7 +377,7 @@ function Zimmer({rooms,tenants,apts,bewerber,updateRoom,updateBewerber,insertTen
           });
           return (
             <div>
-              <div style={{fontSize:9.5,color:"#8a8174",textTransform:"uppercase",letterSpacing:".25em",marginBottom:10,fontWeight:500}}>📦 Alten Mieter reaktivieren</div>
+              <div style={{fontSize:9.5,color:"#8a8174",textTransform:"uppercase",letterSpacing:".25em",marginBottom:10,fontWeight:500}}>Alten Mieter reaktivieren</div>
               <div style={{fontSize:11.5,color:"#8a8174",marginBottom:14,fontStyle:"italic"}}>Wähle einen ehemaligen Mieter aus, der zurück ins System soll. Seine Daten werden übernommen, die Mieter-ID bleibt erhalten.</div>
               {archivierteList.length===0 ? <div className="empty">Keine archivierten Mieter vorhanden</div> : (
                 <div style={{maxHeight:280,overflowY:"auto"}}>
@@ -413,7 +413,7 @@ function Zimmer({rooms,tenants,apts,bewerber,updateRoom,updateBewerber,insertTen
               <div className="fg"><label className="fl">E-Mail</label><input className="fi" type="email" value={manualForm.email} onChange={MF("email")}/></div>
               <div className="fg"><label className="fl">Telefon</label><input className="fi" value={manualForm.phone} onChange={MF("phone")}/></div>
             </div>
-            <div className="ma"><button className="btn btn-g" onClick={()=>setAssigning(null)}>Abbrechen</button><button className="btn btn-p" onClick={assignManual}>✓ Anlegen & Zuteilen</button></div>
+            <div className="ma"><button className="btn btn-g" onClick={()=>setAssigning(null)}>Abbrechen</button><button className="btn btn-p" onClick={assignManual}>Anlegen & Zuteilen</button></div>
           </div>
         )}
 
@@ -424,7 +424,7 @@ function Zimmer({rooms,tenants,apts,bewerber,updateRoom,updateBewerber,insertTen
               <div style={{fontSize:14,fontWeight:600,color:"#1a1814"}}>{(()=>{const t=tenants.find(x=>x.id===assigning.tenantId);return t?`${t.vorname} ${t.nachname}`:"-";})()}</div>
             </div>
             <div style={{fontSize:12,color:"#8a8174",lineHeight:1.6,marginBottom:14}}>Wenn du den Mieter entfernst, wird das Zimmer frei. Der Mieter bleibt im System und kann später wieder einem Zimmer zugewiesen werden - oder du löschst ihn manuell im Mieter-Tab.</div>
-            <div className="ma"><button className="btn btn-g" onClick={()=>setAssigning(null)}>Abbrechen</button><button className="btn btn-r" onClick={removeOccupant}>✕ Mieter entfernen</button></div>
+            <div className="ma"><button className="btn btn-g" onClick={()=>setAssigning(null)}>Abbrechen</button><button className="btn btn-r" onClick={removeOccupant}>Mieter entfernen</button></div>
           </div>
         )}
       </div></div>}

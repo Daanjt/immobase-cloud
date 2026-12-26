@@ -107,7 +107,7 @@ function SignaturePad({value, onChange, placeholder}) {
       )}
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:6}}>
         <span style={{fontSize:11,color:hasDrawn?"#5a6e4a":"#bab2a0"}}>
-          {hasDrawn ? "✓ Unterschrift erfasst" : "Noch keine Unterschrift"}
+          {hasDrawn ? "Unterschrift erfasst" : "Noch keine Unterschrift"}
         </span>
         {hasDrawn && (
           <button onClick={clear} style={{background:"transparent",border:"1px solid #e1d8c5",borderRadius:4,fontSize:11,padding:"3px 8px",cursor:"pointer",color:"#9b4a3e"}}>
@@ -180,7 +180,7 @@ function DrittmeldungTab({ tenant, updateTenant, documents, uploadDocument, getD
           <div style={{display:"grid",gap:6,marginBottom:12}}>
             {docs.map((d,i)=>(
               <div key={d.id||i} style={{display:"flex",alignItems:"center",gap:10,padding:"9px 12px",background:"var(--surface)",border:"1px solid var(--line-soft)",borderRadius:8,fontSize:12.5}}>
-                <span style={{flex:1,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>📄 {d.filename||d.category}</span>
+                <span style={{flex:1,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{d.filename||d.category}</span>
                 <button className="btn btn-g btn-sm" onClick={async()=>{ const u=await getDocumentUrl(d.storage_path); if(u) window.open(u,"_blank"); }}>Ansehen</button>
                 <button className="btn btn-g btn-sm" onClick={async()=>{ if(confirm("Bestätigung löschen?")) await deleteDocument(d); }}>✕</button>
               </div>
@@ -255,7 +255,7 @@ function UebergabeProtokoll({tenant, room, apt, uploadDocument, updateTenant, do
       <div style={{background:"#fafaf7",border:"1px solid #e1d8c5",borderRadius:8,padding:"14px 16px",marginBottom:20}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:myHandovers.length>0?12:0,gap:8,flexWrap:"wrap"}}>
           <div>
-            <div style={{fontSize:14,fontWeight:600,color:"#3a352d"}}>📋 Übernahmeprotokoll</div>
+            <div style={{fontSize:14,fontWeight:600,color:"#3a352d"}}>Übernahmeprotokoll</div>
             <div style={{fontSize:10.5,color:"#8a8478",marginTop:2}}>Digitale Schlüsselübergabe + Mängel-Dokumentation durch den Mieter. 14 Tage Frist.</div>
           </div>
           {!activeHandover && (
@@ -267,12 +267,12 @@ function UebergabeProtokoll({tenant, room, apt, uploadDocument, updateTenant, do
         
         {myHandovers.map((h, idx) => {
           const statusColors = {
-            "sent": {bg:"#fdf2e0",color:"#7a5c3c",border:"#e8c89c",label:"⏱ Eingeladen"},
-            "in_progress": {bg:"#e0ecf5",color:"#3a5570",border:"#a8c0d5",label:"✎ In Arbeit"},
-            "submitted": {bg:"#fdf2e0",color:"#7a5c3c",border:"#e8c89c",label:"📤 Eingereicht"},
-            "auto_accepted": {bg:"#e8efde",color:"#3a5230",border:"#c5d5b0",label:"✓ Auto-akzeptiert"},
-            "accepted": {bg:"#e8efde",color:"#3a5230",border:"#c5d5b0",label:"✓ Akzeptiert"},
-            "cancelled": {bg:"#f0ebe1",color:"#7a5c3c",border:"#d8d0c0",label:"✕ Abgebrochen"},
+            "sent": {bg:"#fdf2e0",color:"#7a5c3c",border:"#e8c89c",label:"Eingeladen"},
+            "in_progress": {bg:"#e0ecf5",color:"#3a5570",border:"#a8c0d5",label:"In Arbeit"},
+            "submitted": {bg:"#fdf2e0",color:"#7a5c3c",border:"#e8c89c",label:"Eingereicht"},
+            "auto_accepted": {bg:"#e8efde",color:"#3a5230",border:"#c5d5b0",label:"Auto-akzeptiert"},
+            "accepted": {bg:"#e8efde",color:"#3a5230",border:"#c5d5b0",label:"Akzeptiert"},
+            "cancelled": {bg:"#f0ebe1",color:"#7a5c3c",border:"#d8d0c0",label:"Abgebrochen"},
           };
           const sc = statusColors[h.status] || {bg:"#f0ebe1",color:"#5a5249",border:"#d8d0c0",label:h.status};
           const isActive = ["sent","in_progress"].includes(h.status);
@@ -297,7 +297,7 @@ function UebergabeProtokoll({tenant, room, apt, uploadDocument, updateTenant, do
                 </div>
               )}
               {isActive && <div style={{marginBottom:8}}>
-                <button onClick={()=>resendHandoverInvite(h.id)} style={{fontSize:10.5,padding:"4px 10px",background:"#1a1814",color:"#fff",border:"none",borderRadius:4,cursor:"pointer"}}>✉️ Einladung {h.inviteSentAt?"erneut senden":"senden"}</button>
+                <button onClick={()=>resendHandoverInvite(h.id)} style={{fontSize:10.5,padding:"4px 10px",background:"#1a1814",color:"#fff",border:"none",borderRadius:4,cursor:"pointer"}}>Einladung {h.inviteSentAt?"erneut senden":"senden"}</button>
               </div>}
               <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8,flexWrap:"wrap",gap:6}}>
                 <span style={{fontSize:11.5,color:"#3a352d"}}>
@@ -310,7 +310,7 @@ function UebergabeProtokoll({tenant, room, apt, uploadDocument, updateTenant, do
               {h.signUrl && isActive && (
                 <div style={{display:"flex",gap:5,marginBottom:6,alignItems:"center",flexWrap:"wrap"}}>
                   <div style={{fontSize:10.5,fontFamily:"monospace",color:"#3a352d",background:"#f5efe4",padding:"3px 7px",borderRadius:3,flex:"1 1 180px",wordBreak:"break-all",minWidth:0}}>{h.signUrl}</div>
-                  <button onClick={()=>{navigator.clipboard.writeText(h.signUrl).then(()=>alert("Link kopiert!")).catch(()=>{});}} style={{fontSize:10,padding:"3px 8px",background:"#f0ebe1",color:"#4a4439",border:"1px solid #d8d0c0",borderRadius:3,cursor:"pointer",flexShrink:0}}>📋 Kopieren</button>
+                  <button onClick={()=>{navigator.clipboard.writeText(h.signUrl).then(()=>alert("Link kopiert!")).catch(()=>{});}} style={{fontSize:10,padding:"3px 8px",background:"#f0ebe1",color:"#4a4439",border:"1px solid #d8d0c0",borderRadius:3,cursor:"pointer",flexShrink:0}}>Kopieren</button>
                   <a href={h.signUrl} target="_blank" rel="noopener noreferrer" style={{fontSize:10,padding:"3px 8px",background:"#e8efde",color:"#3a5230",border:"1px solid #c5d5b0",borderRadius:3,textDecoration:"none",flexShrink:0}}>↗ Öffnen</a>
                 </div>
               )}
@@ -321,7 +321,7 @@ function UebergabeProtokoll({tenant, room, apt, uploadDocument, updateTenant, do
               )}
               <div style={{display:"flex",gap:5,justifyContent:"flex-end",flexWrap:"wrap"}}>
                 {(isSubmitted || ["accepted","auto_accepted"].includes(h.status)) && (
-                  <button onClick={()=>setOpenProto(openProto===h.id?null:h.id)} style={{fontSize:10.5,padding:"4px 10px",background:"#eef1f6",color:"#3a4a63",border:"1px solid #c3cede",borderRadius:4,cursor:"pointer"}}>{openProto===h.id?"Verbergen":"👁 Ansehen"}</button>
+                  <button onClick={()=>setOpenProto(openProto===h.id?null:h.id)} style={{fontSize:10.5,padding:"4px 10px",background:"#eef1f6",color:"#3a4a63",border:"1px solid #c3cede",borderRadius:4,cursor:"pointer"}}>{openProto===h.id?"Verbergen":"Ansehen"}</button>
                 )}
                 {isActive && (
                   <>
@@ -353,7 +353,7 @@ function UebergabeProtokoll({tenant, room, apt, uploadDocument, updateTenant, do
                 <div style={{marginTop:10,paddingTop:10,borderTop:"1px solid #ece3d2"}}>
                   {h.submittedAt && <div style={{fontSize:11,color:"#8a8478",marginBottom:8}}>Eingereicht am {new Date(h.submittedAt).toLocaleString("de-CH",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})}</div>}
                   {(()=>{ const sd=h.schluesselData||{}; const nrs=(Array.isArray(sd.normal)?sd.normal:[]).map(k=>String((k&&k.nr)||"").trim()); const ex=String(sd.extraText||"").trim(); const wg=String(sd.wgText||"").trim(); if(!nrs.length && !ex && !wg) return null; return (
-                    <div style={{fontSize:11.5,color:"#3a352d",marginBottom:6,lineHeight:1.5}}><strong>🔑 Schlüssel:</strong> {nrs.length?`${nrs.length}× ${nrs.map(n=>n||"(keine Nr.)").join(", ")}`:""}{nrs.length&&ex?" · ":""}{ex?`persönlich zusätzlich: ${ex}`:""}{wg?<div style={{color:"#6b6253"}}>Gemeinsame WG-Schlüssel (gemeinsam anvertraut): {wg}</div>:null}</div>
+                    <div style={{fontSize:11.5,color:"#3a352d",marginBottom:6,lineHeight:1.5}}><strong>Schlüssel:</strong> {nrs.length?`${nrs.length}× ${nrs.map(n=>n||"(keine Nr.)").join(", ")}`:""}{nrs.length&&ex?" · ":""}{ex?`persönlich zusätzlich: ${ex}`:""}{wg?<div style={{color:"#6b6253"}}>Gemeinsame WG-Schlüssel (gemeinsam anvertraut): {wg}</div>:null}</div>
                   ); })()}
                   <div style={{fontSize:11.5,color:"#3a352d",marginBottom:6,lineHeight:1.5}}><strong>Mängel:</strong> {h.mangelNotes ? h.mangelNotes : "keine angegeben"}</div>
                   {h.bemerkung && <div style={{fontSize:11.5,color:"#3a352d",marginBottom:6,lineHeight:1.5}}><strong>Bemerkung:</strong> {h.bemerkung}</div>}
@@ -379,7 +379,7 @@ function UebergabeProtokoll({tenant, room, apt, uploadDocument, updateTenant, do
       {showStartModal && (
         <div className="ov-x" style={{position:"fixed",top:0,left:0,right:0,bottom:0,background:"rgba(0,0,0,.5)",zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center",padding:20}} onClick={e=>e.target===e.currentTarget && !starting && setShowStartModal(false)}>
           <div className="modal-x" style={{background:"#fefcf7",borderRadius:10,padding:"22px 26px",maxWidth:560,width:"100%",maxHeight:"92vh",overflowY:"auto"}}>
-            <div style={{fontSize:16,fontWeight:600,marginBottom:6}}>📋 Übernahmeprotokoll starten</div>
+            <div style={{fontSize:16,fontWeight:600,marginBottom:6}}>Übernahmeprotokoll starten</div>
             <div style={{fontSize:12,color:"#8a8174",marginBottom:18}}>Für {tenant?.vorname||""} {tenant?.nachname||""} · {apt?.adresse||""}{room?.id ? ", Zimmer "+room.id : ""}</div>
             
             <div style={{background:"#fdf2e0",border:"1px solid #e8c89c",borderRadius:8,padding:"12px 14px",marginBottom:16,fontSize:12.5,lineHeight:1.5,color:"#5a5044"}}>
@@ -473,7 +473,7 @@ function UebergabeProtokoll({tenant, room, apt, uploadDocument, updateTenant, do
                 }
                 setStarting(false);
               }} disabled={starting} style={{fontSize:12.5,padding:"8px 16px",background:starting?"#f0ebe1":"#3a5230",color:starting?"#8a8174":"#fff",border:"1px solid "+(starting?"#d8d0c0":"#3a5230"),borderRadius:5,cursor:starting?"not-allowed":"pointer",fontWeight:600}}>
-                {starting ? "Starte..." : "📋 Protokoll starten"}
+                {starting ? "Starte..." : "Protokoll starten"}
               </button>
             </div>
           </div>

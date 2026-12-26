@@ -239,11 +239,11 @@ function AkqMailVorschau({absender,an,betreff,html,anhang,geplant,nachfass,antwo
       <div style={{fontSize:12,fontWeight:700,color:"var(--ink)",marginBottom:8}}>Vorschau: so wird die Mail gesendet</div>
       {zeile("Von",absender)}{zeile("An",an||"(fehlt)")}{zeile("Betreff",betreff||"(kein Betreff)")}
       {antwort&&zeile("Art","↩ Antwort im bestehenden Mailverlauf, die bisherige Mail wird darunter zitiert")}
-      {anhang&&zeile("Anhang","📎 D&T Homes Pitch.pdf")}
+      {anhang&&zeile("Anhang","D&T Homes Pitch.pdf")}
       {geplant&&zeile("Versand",new Date(geplant).toLocaleString("de-CH",{weekday:"short",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}))}
       {nachfass&&zeile("Nachfass","nach 7 Tagen, falls keine Antwort kommt")}
       {warnung&&(<div style={{marginTop:8,background:"#fbf0df",border:"1px solid #e6cfa0",borderRadius:8,padding:"8px 10px",fontSize:12,color:"#8a5a1d"}}>
-        <div style={{fontWeight:700,marginBottom:4}}>⚠️ {firma} wurde in den letzten 14 Tagen schon angeschrieben</div>
+        <div style={{fontWeight:700,marginBottom:4}}>{firma} wurde in den letzten 14 Tagen schon angeschrieben</div>
         {kuerzlich.slice(0,5).map(r=>(<div key={r.id} style={{padding:"1px 0"}}>{akqDatum(r.created_at)} · {r.von&&r.von!=="system"?akqName(team,r.von)+": ":""}{r.text}</div>))}
         <label style={{display:"flex",alignItems:"center",gap:6,marginTop:6,cursor:"pointer",color:"var(--ink)"}}><input type="checkbox" checked={bestaetigt} onChange={e=>setBestaetigt(e.target.checked)}/> Ich habe das geprüft und will trotzdem senden</label>
       </div>)}
@@ -465,15 +465,15 @@ function PartnerPipeline({benutzerMail,navTarget,navigateTo,istAdmin}){
         <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Suche: Firma, Person, E-Mail …" style={{...inp,flex:1,minWidth:"min(200px,100%)",width:"auto",padding:"8px 12px",fontSize:13}}/>
         <AkqPersonFilter team={team} value={wer} onChange={setWer} ich={ich}/>
         <div className="seg">{[["alle","Alle"],["verwaltung","Verwaltungen"],["eigentuemer","Eigentümer"]].map(([v,l])=>{ const n=v==="alle"?orgs.length:orgs.filter(x=>(x.typ||"verwaltung")===v).length; return <button key={v} className={typF===v?"on":""} onClick={()=>setTypF(v)}>{l}<span style={{opacity:.55,marginLeft:5}}>{n}</span></button>; })}</div>
-        <div className="seg"><button className={!nurAntwort?"on":""} onClick={()=>setNurAntwort(false)}>Alle Firmen</button><button className={nurAntwort?"on":""} onClick={()=>setNurAntwort(true)}>💬 Antwort offen</button></div>
+        <div className="seg"><button className={!nurAntwort?"on":""} onClick={()=>setNurAntwort(false)}>Alle Firmen</button><button className={nurAntwort?"on":""} onClick={()=>setNurAntwort(true)}>Antwort offen</button></div>
       </div>
       {loading&&<div style={{padding:"30px 8px",color:"#8a8174",fontSize:13}}>Lädt …</div>}
       {!loading&&<AkqBoard phasen={STAGES.map(([id,label])=>({id,label,farbe:(AKQ_PHASEN[id]||[])[2]||"#999",ende:id==="kein_interesse"}))} items={[...sichtbar].sort((a,b)=>(b.reply_pending?1:0)-(a.reply_pending?1:0)||String(b.updated_at||"").localeCompare(String(a.updated_at||"")))} phaseVon={x=>x.status||"prospect"} leerText="Keine Firmen in dieser Phase" renderKarte={(x,g,gross)=>{ const si=STAGES.findIndex(z=>z[0]===g.id); const kz=kontakteVon(x.organisation).length; const dz=dealsVon(x.organisation).length; const idle=["angeschrieben","gespraech"].includes(g.id)?dTage(x.updated_at):null; const geplant=scheduled.some(s=>s.organisation===x.organisation); const wv=x.wiedervorlage; return (
         <AkqKarte key={x.organisation} gross={gross} farbe={g.farbe} onOpen={()=>setSelName(x.organisation)}
           titel={x.organisation}
           untertitel={kz?(()=>{ const kl=kontakteVon(x.organisation); const an=kl.filter(k=>k.kontaktiert_am).length; return kl.map(k=>k.name||k.email).filter(Boolean).slice(0,2).join(", ")+(kz>2?" +"+(kz-2):"")+(kz>1?" · "+an+"/"+kz+" angeschrieben":""); })():"Noch keine Ansprechperson"}
-          schilder={[<AkqTypTag key="t" typ={x.typ}/>, x.kontaktiert_am?<AkqSchild key="k">✉️ {fmtD(x.kontaktiert_am)}</AkqSchild>:null]}
-          hinweise={[x.reply_pending?<AkqHinweis key="r" farbe="#b5651d" fett>💬 Antwort offen</AkqHinweis>:null, geplant?<AkqHinweis key="g">📅 Mail geplant</AkqHinweis>:null, x.naechster_schritt?<AkqHinweis key="n">⏭ {x.naechster_schritt}</AkqHinweis>:null, idle!=null&&idle>=14&&!x.reply_pending?<AkqHinweis key="i">seit {idle} Tagen ruhig</AkqHinweis>:null]}
+          schilder={[<AkqTypTag key="t" typ={x.typ}/>, x.kontaktiert_am?<AkqSchild key="k">{fmtD(x.kontaktiert_am)}</AkqSchild>:null]}
+          hinweise={[x.reply_pending?<AkqHinweis key="r" farbe="#b5651d" fett>Antwort offen</AkqHinweis>:null, geplant?<AkqHinweis key="g">Mail geplant</AkqHinweis>:null, x.naechster_schritt?<AkqHinweis key="n">⏭ {x.naechster_schritt}</AkqHinweis>:null, idle!=null&&idle>=14&&!x.reply_pending?<AkqHinweis key="i">seit {idle} Tagen ruhig</AkqHinweis>:null]}
           zustaendig={x.zustaendig?<span style={{display:"flex",alignItems:"center",gap:5}}><AkqChip name={akqName(team,x.zustaendig)}/>{gross&&<span style={{fontSize:12,color:"var(--muted)"}}>{akqName(team,x.zustaendig)}</span>}</span>:<AkqChip leer/>}
           zurueck={si>0?{label:STAGES[si-1][1],onClick:()=>setStage(x,STAGES[si-1][0])}:null}
           weiter={si<STAGES.length-1?{label:STAGES[si+1][1],onClick:()=>setStage(x,STAGES[si+1][0])}:null}/>
@@ -515,7 +515,7 @@ function PartnerPipeline({benutzerMail,navTarget,navigateTo,istAdmin}){
             </div>
             <div style={{display:"flex",gap:8,alignItems:"flex-end",marginTop:12,flexWrap:"wrap"}}>
               <div style={{flex:"1 1 200px"}}><label style={LBL2}>Zuständig</label><AkqZustaendig value={o.zustaendig} team={team} ich={ich} onChange={v=>setZust(o,v)}/></div>
-              <button onClick={()=>{ if(!empfaengerVon(o).length){ kontaktNeu(o); return; } openCompose(o); }} style={{...knopf,padding:"9px 18px",fontSize:13}}>✉️ E-Mail schreiben</button>
+              <button onClick={()=>{ if(!empfaengerVon(o).length){ kontaktNeu(o); return; } openCompose(o); }} style={{...knopf,padding:"9px 18px",fontSize:13}}>E-Mail schreiben</button>
             </div>
             {o.reply_pending&&(
               <div style={{marginTop:10,fontSize:12,color:"#8a5a1d",background:"#fbf0df",border:"1px solid #e6cfa0",borderRadius:8,padding:"8px 11px",display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
@@ -553,11 +553,11 @@ function PartnerPipeline({benutzerMail,navTarget,navigateTo,istAdmin}){
               ))}
               {dealsVon(o.organisation).length>0&&(<div style={{marginTop:12}}>
                 <label style={LBL2}>Wohnungs-Pipeline ({dealsVon(o.organisation).length})</label>
-                {dealsVon(o.organisation).map(dd=>(<div key={dd.id} onClick={()=>navigateTo&&navigateTo("pipeline",dd.id)} style={{display:"flex",gap:8,alignItems:"center",padding:"5px 0",borderBottom:"1px solid #f0ebe1",fontSize:12.5,cursor:navigateTo?"pointer":"default"}}><span style={{flex:1,color:"var(--ink)"}}>🏠 {dd.strasse||"Adresse"}{dd.ort?", "+dd.ort:""}</span><span style={{fontSize:10.5,color:"var(--muted)"}}>{({neu:"Neu",kontaktiert:"Kontaktiert",antwort:"Antwort",gewonnen:"Zusage",verloren:"Absage"})[dd.stage]||dd.stage}</span><AkqChip name={dd.zustaendig?akqName(team,dd.zustaendig):""}/>{navigateTo&&<span style={{color:"#3a5230",fontSize:11}}>→</span>}</div>))}
+                {dealsVon(o.organisation).map(dd=>(<div key={dd.id} onClick={()=>navigateTo&&navigateTo("pipeline",dd.id)} style={{display:"flex",gap:8,alignItems:"center",padding:"5px 0",borderBottom:"1px solid #f0ebe1",fontSize:12.5,cursor:navigateTo?"pointer":"default"}}><span style={{flex:1,color:"var(--ink)"}}>{dd.strasse||"Adresse"}{dd.ort?", "+dd.ort:""}</span><span style={{fontSize:10.5,color:"var(--muted)"}}>{({neu:"Neu",kontaktiert:"Kontaktiert",antwort:"Antwort",gewonnen:"Zusage",verloren:"Absage"})[dd.stage]||dd.stage}</span><AkqChip name={dd.zustaendig?akqName(team,dd.zustaendig):""}/>{navigateTo&&<span style={{color:"#3a5230",fontSize:11}}>→</span>}</div>))}
               </div>)}
               {wohnungen.length>0&&(<div style={{marginTop:12}}>
                 <label style={LBL2}>Bestehende Wohnungen mit {o.organisation} ({wohnungen.length})</label>
-                {wohnungen.map(w=>(<div key={w.id} onClick={()=>istAdmin&&navigateTo&&navigateTo("wohnungen",w.id)} style={{display:"flex",gap:8,alignItems:"center",padding:"5px 0",borderBottom:"1px solid #f0ebe1",fontSize:12.5,cursor:istAdmin?"pointer":"default"}}><span style={{flex:1,color:"var(--ink)"}}>🔑 {w.id} · {w.adresse||""}{w.ort?", "+w.ort:""}</span><span style={{fontSize:10.5,color:"var(--muted)"}}>{w.rolle}{w.mietende?" · bis "+w.mietende:""}</span>{istAdmin&&navigateTo&&<span style={{color:"#3a5230",fontSize:11}}>→</span>}</div>))}
+                {wohnungen.map(w=>(<div key={w.id} onClick={()=>istAdmin&&navigateTo&&navigateTo("wohnungen",w.id)} style={{display:"flex",gap:8,alignItems:"center",padding:"5px 0",borderBottom:"1px solid #f0ebe1",fontSize:12.5,cursor:istAdmin?"pointer":"default"}}><span style={{flex:1,color:"var(--ink)"}}>{w.id} · {w.adresse||""}{w.ort?", "+w.ort:""}</span><span style={{fontSize:10.5,color:"var(--muted)"}}>{w.rolle}{w.mietende?" · bis "+w.mietende:""}</span>{istAdmin&&navigateTo&&<span style={{color:"#3a5230",fontSize:11}}>→</span>}</div>))}
               </div>)}
             </div>
             <div style={{display:"grid",gridTemplateColumns:"1fr",gap:10,marginTop:14}}>
@@ -572,21 +572,21 @@ function PartnerPipeline({benutzerMail,navTarget,navigateTo,istAdmin}){
             )}
             {!compose.vorschau&&(
               <div>
-                {compose.replyTo&&(<div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",marginBottom:6,fontSize:12,color:"var(--ink)",background:"#eef1f6",padding:"6px 8px",borderRadius:6}}><span>↩ Antwort auf «{compose._bezug&&compose._bezug.subject}»</span><button onClick={kiAntwort} disabled={drafting} style={{marginLeft:"auto",...knopf2,padding:"3px 10px",fontSize:11.5}}>{drafting?"KI schreibt …":"✨ KI-Entwurf"}</button></div>)}
+                {compose.replyTo&&(<div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",marginBottom:6,fontSize:12,color:"var(--ink)",background:"#eef1f6",padding:"6px 8px",borderRadius:6}}><span>↩ Antwort auf «{compose._bezug&&compose._bezug.subject}»</span><button onClick={kiAntwort} disabled={drafting} style={{marginLeft:"auto",...knopf2,padding:"3px 10px",fontSize:11.5}}>{drafting?"KI schreibt …":"KI-Entwurf"}</button></div>)}
                 {!compose.replyTo&&<select value={compose.tpl} onChange={e=>setTpl(e.target.value)} style={{...inp,marginBottom:6,fontWeight:600}}><option value="kalt">Vorlage: Erstkontakt {(o.typ||"verwaltung")==="eigentuemer"?"Eigentümer":"Verwaltung"} (mit Pitch-Deck)</option><option value="warm">Vorlage: Bestehender Partner</option><option value="nachfass">Vorlage: Nachfassen</option></select>}
                 <div style={{display:"flex",gap:6,alignItems:"center",marginBottom:6,fontSize:12}}><span style={{color:"var(--muted)"}}>Anrede:</span>{[[false,"Du"],[true,"Sie"]].map(([v,l])=>(<button key={l} type="button" onClick={()=>setSie(v)} style={{background:!!compose.sie===v?"var(--ink)":"var(--surface)",color:!!compose.sie===v?"var(--surface)":"var(--ink)",border:"1px solid var(--line)",borderRadius:6,padding:"3px 12px",fontSize:12,cursor:"pointer",fontFamily:"'Manrope',sans-serif"}}>{l}</button>))}</div>
                 <input value={compose.to} onChange={e=>setCompose({...compose,to:e.target.value})} placeholder="An" style={{...inp,marginBottom:6}}/>
                 <input value={compose.subject} onChange={e=>setCompose({...compose,subject:e.target.value})} placeholder="Betreff" style={{...inp,marginBottom:6}}/>
                 <textarea value={compose.body} onChange={e=>setCompose({...compose,body:e.target.value})} style={{...inp,minHeight:280,resize:"vertical",marginBottom:6}}/>
                 {!compose.replyTo&&dealsVon(o.organisation).length>0&&(<div style={{background:"#f4f7ee",border:"1px solid #d9e3c8",borderRadius:6,padding:"8px 10px",marginBottom:8,fontSize:12}}>
-                  <div style={{fontWeight:600,color:"#3a5230",marginBottom:4}}>🏠 Wohnungen dieser Verwaltung aus der Pipeline im Mail erwähnen</div>
+                  <div style={{fontWeight:600,color:"#3a5230",marginBottom:4}}>Wohnungen dieser Verwaltung aus der Pipeline im Mail erwähnen</div>
                   {dealsVon(o.organisation).map(d=>{ const an=(compose.wohnungen||[]).includes(d.id); return (<label key={d.id} style={{display:"flex",alignItems:"center",gap:6,cursor:"pointer",padding:"2px 0"}}><input type="checkbox" checked={an} onChange={()=>{ const ids=an?(compose.wohnungen||[]).filter(x=>x!==d.id):[...(compose.wohnungen||[]),d.id]; setCompose(compose.sie?(()=>{ const c0=mitWohnungen({...compose,body:compose._duBody||compose.body},ids); return {...c0,_duBody:c0.body,body:akqZuSie(c0.body)}; })():mitWohnungen(compose,ids)); }}/><span>{d.strasse||"?"}{d.ort?", "+d.ort:""}{d.zimmer?" · "+d.zimmer+" Zi.":""}{d.preis?" · CHF "+d.preis:""}{d.befristet?" · befristet":""}</span></label>); })}
                   <div style={{fontSize:11,color:"var(--muted)",marginTop:4}}>Der Absatz wird automatisch in den Text eingefügt und kann danach noch angepasst werden.</div>
                 </div>)}
                 <label style={{display:"flex",alignItems:"center",gap:6,fontSize:12,color:"var(--muted)",marginBottom:6,cursor:"pointer"}}><input type="checkbox" checked={!!compose.attach} onChange={e=>setCompose({...compose,attach:e.target.checked})}/> Pitch-Deck anhängen</label>
-                <div style={{marginBottom:6,fontSize:11,color:"var(--muted)"}}>📧 Gesendet von {absMail} mit deiner Signatur ({absName}, D&T Homes, www.dthomes.ch).{absMail!==ich&&ich?" Du hast kein eigenes D&T-Postfach, deshalb geht die Mail über das Standardpostfach.":""}</div>
+                <div style={{marginBottom:6,fontSize:11,color:"var(--muted)"}}>Gesendet von {absMail} mit deiner Signatur ({absName}, D&T Homes, www.dthomes.ch).{absMail!==ich&&ich?" Du hast kein eigenes D&T-Postfach, deshalb geht die Mail über das Standardpostfach.":""}</div>
                 {!compose.replyTo&&<div style={{display:"flex",gap:6,alignItems:"center",flexWrap:"wrap",marginBottom:8,fontSize:12,color:"var(--muted)"}}>
-                  <span>🕒 Später senden:</span>
+                  <span>Später senden:</span>
                   <input type="datetime-local" value={compose.schedAt||""} onChange={e=>setCompose({...compose,schedAt:e.target.value})} style={{...inp,width:"auto",padding:"5px 8px",fontSize:12}}/>
                   {compose.schedAt&&<button onClick={()=>setCompose({...compose,schedAt:""})} style={{background:"none",border:"none",color:"var(--muted)",fontSize:11,cursor:"pointer",textDecoration:"underline"}}>sofort senden</button>}
                 </div>}

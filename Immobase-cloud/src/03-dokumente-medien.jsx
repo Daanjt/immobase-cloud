@@ -32,7 +32,7 @@ function DocumentChecklist({entityType, entityId, documents, onJumpToDocs, tenan
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
         <div style={{fontSize:9.5,color:"#8a8174",textTransform:"uppercase",letterSpacing:".25em",fontWeight:500}}>Dokumente-Checkliste</div>
         <div style={{fontSize:11,fontWeight:600,color:allDone?"#5a6e4a":completed>0?"#b8843e":"#8a8174",letterSpacing:".05em"}}>
-          {completed}/{total} {allDone?"✓ vollständig":"erfasst"}
+          {completed}/{total} {allDone?"vollständig":"erfasst"}
         </div>
       </div>
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6}}>
@@ -54,7 +54,7 @@ function DocumentChecklist({entityType, entityId, documents, onJumpToDocs, tenan
       </div>
       {onJumpToDocs && (
         <div style={{marginTop:10,textAlign:"right"}}>
-          <button className="btn btn-g btn-sm" onClick={onJumpToDocs}>📎 Zu Dokumenten →</button>
+          <button className="btn btn-g btn-sm" onClick={onJumpToDocs}>Zu Dokumenten →</button>
         </div>
       )}
     </div>
@@ -125,7 +125,7 @@ function PdfPreview({url}){
     return () => { cancelled = true; };
   }, [url]);
   if (err) return <div style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",height:"100%",color:"#8a8174",fontSize:11,gap:2}}><span style={{fontSize:28}}>📄</span><span style={{fontWeight:600,letterSpacing:".04em"}}>PDF</span></div>;
-  if (!src) return <div style={{display:"flex",alignItems:"center",justifyContent:"center",height:"100%",color:"#8a8174",fontSize:11,fontStyle:"italic"}}>📄 lädt…</div>;
+  if (!src) return <div style={{display:"flex",alignItems:"center",justifyContent:"center",height:"100%",color:"#8a8174",fontSize:11,fontStyle:"italic"}}>lädt…</div>;
   return <img src={src} alt="PDF Vorschau" style={{width:"100%",height:"100%",objectFit:"cover",display:"block"}}/>;
 }
 
@@ -140,10 +140,10 @@ function MedienAnsicht({apt}){
       {!fotos.length && <div className="empty">Noch keine Fotos.</div>}
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(150px,1fr))",gap:8}}>
         {fotos.map((p, i) => String(p.path).toLowerCase().endsWith(".pdf")
-          ? <a key={i} href={url(p.path)} target="_blank" rel="noopener" style={{display:"flex",alignItems:"center",justifyContent:"center",height:120,border:"1px solid #e1d8c5",borderRadius:6,fontSize:12,color:"#5a5448",background:"#faf8f3"}}>📐 Grundriss (PDF)</a>
+          ? <a key={i} href={url(p.path)} target="_blank" rel="noopener" style={{display:"flex",alignItems:"center",justifyContent:"center",height:120,border:"1px solid #e1d8c5",borderRadius:6,fontSize:12,color:"#5a5448",background:"#faf8f3"}}>Grundriss (PDF)</a>
           : <img key={i} src={url(p.path)} alt={`Foto ${i + 1}`} onClick={() => setGross(url(p.path))} style={{width:"100%",height:120,objectFit:"cover",borderRadius:6,border:"1px solid #e1d8c5",cursor:"zoom-in"}}/>)}
       </div>
-      {(apt.matterportUrl||apt.matterport_url) && <div style={{marginTop:10,fontSize:12.5}}><a href={apt.matterportUrl||apt.matterport_url} target="_blank" rel="noopener">🧭 3D-Rundgang öffnen</a></div>}
+      {(apt.matterportUrl||apt.matterport_url) && <div style={{marginTop:10,fontSize:12.5}}><a href={apt.matterportUrl||apt.matterport_url} target="_blank" rel="noopener">3D-Rundgang öffnen</a></div>}
       {gross && <div onClick={() => setGross(null)} style={{position:"fixed",inset:0,background:"rgba(0,0,0,.8)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:3000,cursor:"zoom-out"}}><img src={gross} style={{maxWidth:"92vw",maxHeight:"90vh",borderRadius:6}}/></div>}
     </div>
   );
@@ -296,7 +296,7 @@ function MediaManager({apt, editApt, rooms}){
       }
       if(!addedImgs && !filled.length){ alert("Nichts zu übernehmen: keine neuen Bilder und keine offenen Felder."); setImporting(false); return; }
       await editApt(apt.id, fields);
-      alert("✓ Import abgeschlossen. "+addedImgs+" Bild(er)"+(filled.length?" und Angaben übernommen ("+filled.join(", ")+")":"")+". Ordne die Bilder unten den Kategorien zu.");
+      alert("Import abgeschlossen. "+addedImgs+" Bild(er)"+(filled.length?" und Angaben übernommen ("+filled.join(", ")+")":"")+". Ordne die Bilder unten den Kategorien zu.");
     }catch(e){ toast("Import fehlgeschlagen", "error"); }
     setImporting(false);
   }
@@ -311,7 +311,7 @@ function MediaManager({apt, editApt, rooms}){
     { value: "balkon", label: "Balkon / Terrasse" },
     { value: "eingang", label: "Eingangsbereich" },
     { value: "aussen", label: "Aussenansicht" },
-    { value: "grundriss", label: "📐 Grundriss" },
+    { value: "grundriss", label: "Grundriss" },
     { value: "sonstiges", label: "Sonstiges" },
   ];
   
@@ -523,7 +523,7 @@ function MediaManager({apt, editApt, rooms}){
       const url = mp.trim();
       if (url && !url.startsWith("http")){ alert("URL muss mit http(s):// beginnen."); return; }
       await editApt(apt.id, { matterportUrl: url || null });
-      alert("✓ Matterport URL gespeichert.");
+      alert("Matterport URL gespeichert.");
     } catch(e){
       toast("Speichern fehlgeschlagen", "error");
     } finally {
@@ -537,14 +537,14 @@ function MediaManager({apt, editApt, rooms}){
       <div onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}
         style={{background:dragOver?"#f5efe4":"#fefcf7",border:dragOver?"2px dashed #1a1a1a":"1px solid #e1d8c5",borderRadius:8,padding:"14px 16px",marginBottom:14,transition:"all .15s ease"}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6}}>
-          <div style={{fontSize:9.5,color:"#8a8174",textTransform:"uppercase",letterSpacing:".25em",fontWeight:500}}>📷 Medien hochladen</div>
+          <div style={{fontSize:9.5,color:"#8a8174",textTransform:"uppercase",letterSpacing:".25em",fontWeight:500}}>Medien hochladen</div>
           {photos.filter(p=>!p.category).length > 0 && <span style={{fontSize:10.5,color:"#b8843e",background:"#fdf7e8",padding:"3px 9px",borderRadius:10,fontWeight:600,border:"1px solid #e8d2a8"}}>{photos.filter(p=>!p.category).length} ohne Zuordnung</span>}
         </div>
         <div style={{fontSize:11,color:"#6a6258",marginBottom:10,lineHeight:1.5}}>1. Mehrere Fotos + PDF-Grundrisse gleichzeitig hochladen.<br/>2. Anschließend pro Datei unten Küche, Bad, Zimmer 1, Grundriss etc. zuordnen.</div>
         <div style={{display:"flex",gap:8,alignItems:"center",marginBottom:10}}>
           <input type="file" ref={fileInputRef} onChange={handleFileSelect} disabled={uploading} multiple accept="image/*,.heic,.heif,.pdf,application/pdf" style={{display:"none"}}/>
           <button className="btn btn-p btn-sm" disabled={uploading} onClick={()=>fileInputRef.current?.click()} style={{flex:1}}>
-            {uploading ? "⏳ Lädt…" : "📎 Mehrere Bilder gleichzeitig wählen"}
+            {uploading ? "Lädt…" : "Mehrere Bilder gleichzeitig wählen"}
           </button>
         </div>
         <div style={{display:"flex",gap:8,alignItems:"center",marginBottom:10}}>
@@ -553,7 +553,7 @@ function MediaManager({apt, editApt, rooms}){
           </button>
         </div>
         <div style={{padding:"12px 14px",background:dragOver?"rgba(26,24,20,.06)":"transparent",border:dragOver?"1px dashed #1a1a1a":"1px dashed #c5b896",borderRadius:6,textAlign:"center",fontSize:11.5,color:dragOver?"#1a1a1a":"#8a8174",fontStyle:"italic",transition:"all .15s ease",pointerEvents:"none"}}>
-          {dragOver ? "📥 Loslassen zum Hochladen" : "Bilder (JPG, PNG, HEIC, WebP) + PDF · max. 15 MB · Zuordnung pro Datei nach Upload"}
+          {dragOver ? "Loslassen zum Hochladen" : "Bilder (JPG, PNG, HEIC, WebP) + PDF · max. 15 MB · Zuordnung pro Datei nach Upload"}
         </div>
       </div>
       
@@ -561,7 +561,7 @@ function MediaManager({apt, editApt, rooms}){
       {photos.length > 0 && (
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
           <span style={{fontSize:11,color:"#8a8174"}}>{photos.length} Datei{photos.length>1?"en":""}</span>
-          <button onClick={()=>downloadAll(false)} disabled={zipping} style={{background:"none",border:"1px solid #d8c9a4",borderRadius:6,padding:"4px 10px",cursor:zipping?"default":"pointer",fontSize:11,color:"#1a1814"}}>{zipping ? "⏳ ZIP wird erstellt…" : "⬇ Alle als ZIP"}</button>
+          <button onClick={()=>downloadAll(false)} disabled={zipping} style={{background:"none",border:"1px solid #d8c9a4",borderRadius:6,padding:"4px 10px",cursor:zipping?"default":"pointer",fontSize:11,color:"#1a1814"}}>{zipping ? "ZIP wird erstellt…" : "⬇ Alle als ZIP"}</button>
           <button onClick={()=>downloadAll(true)} disabled={zipping} title="Ohne verborgene Bilder" style={{background:"none",border:"1px solid #d8c9a4",borderRadius:6,padding:"4px 10px",cursor:zipping?"default":"pointer",fontSize:11,color:"#1a1814",marginLeft:6}}>⬇ Nur publizierte</button>
         </div>
       )}
@@ -583,7 +583,7 @@ function MediaManager({apt, editApt, rooms}){
             <input type="text" value={aiAnweisung} disabled={aiBusy} onChange={e=>setAiAnweisung(e.target.value)} onKeyDown={e=>{ if(e.key==="Enter") refineAi(false); }}
               placeholder="Was soll noch angepasst werden? z.B. «Teppich links auch entfernen» oder «Lampe an der Decke behalten»"
               style={{flex:"1 1 320px",minWidth:0,padding:"9px 12px",borderRadius:6,border:"1px solid rgba(255,255,255,.3)",background:"rgba(255,255,255,.95)",fontSize:13}}/>
-            <button className="btn btn-sm" style={{background:"#fff"}} disabled={aiBusy||!aiAnweisung.trim()} onClick={()=>refineAi(false)}>{aiBusy?"⏳ Wird angepasst…":"✨ Anpassen"}</button>
+            <button className="btn btn-sm" style={{background:"#fff"}} disabled={aiBusy||!aiAnweisung.trim()} onClick={()=>refineAi(false)}>{aiBusy?"Wird angepasst…":"Anpassen"}</button>
           </div>
           <div style={{display:"flex",gap:10,marginTop:4,flexWrap:"wrap",justifyContent:"center"}}>
             <button className="btn btn-p btn-sm" disabled={aiBusy} onClick={confirmAi}>Übernehmen</button>
@@ -605,7 +605,7 @@ function MediaManager({apt, editApt, rooms}){
               ) : (
                 <img onClick={()=>setLightbox(publicUrl(p.path))} src={publicUrl(p.path)} alt={`Foto ${i+1}`} style={{width:"100%",height:140,objectFit:"cover",display:"block",opacity:p.hidden?.35:1,cursor:"zoom-in"}}/>
               )}
-              {p.favorite && <div style={{position:"absolute",top:6,right:6,background:"#a08864",color:"#fff",fontSize:9,fontWeight:700,padding:"3px 7px",borderRadius:5,letterSpacing:".03em"}}>★ Titelbild</div>}
+              {p.favorite && <div style={{position:"absolute",top:6,right:6,background:"#a08864",color:"#fff",fontSize:9,fontWeight:700,padding:"3px 7px",borderRadius:5,letterSpacing:".03em"}}>Titelbild</div>}
               {p.hidden && <div style={{position:"absolute",top:6,left:6,background:"rgba(26,24,20,.85)",color:"#fff",fontSize:9,fontWeight:600,padding:"3px 7px",borderRadius:5,letterSpacing:".03em"}}>Nicht im Inserat</div>}
               <div style={{padding:"6px 8px",borderTop:"1px solid #e8e0cd",background:"#fafafa"}}>
                 <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:5}}>
@@ -634,10 +634,10 @@ function MediaManager({apt, editApt, rooms}){
       
 {/* ─── Matterport URL (zuletzt) ─── */}
       <div style={{background:"#fefcf7",border:"1px solid #e1d8c5",borderRadius:8,padding:"14px 16px"}}>
-        <div style={{fontSize:9.5,color:"#8a8174",textTransform:"uppercase",letterSpacing:".25em",marginBottom:10,fontWeight:500}}>🎥 Matterport Virtual Tour</div>
+        <div style={{fontSize:9.5,color:"#8a8174",textTransform:"uppercase",letterSpacing:".25em",marginBottom:10,fontWeight:500}}>Matterport Virtual Tour</div>
         <div style={{display:"flex",gap:8,alignItems:"center"}}>
           <input className="fi" style={{flex:1,margin:0}} value={mp} onChange={e=>setMp(e.target.value)} placeholder="https://my.matterport.com/show/?m=xxxxx"/>
-          <button className="btn btn-p btn-sm" disabled={mpSaving} onClick={saveMatterport}>{mpSaving ? "⏳" : "✓ Speichern"}</button>
+          <button className="btn btn-p btn-sm" disabled={mpSaving} onClick={saveMatterport}>{mpSaving ? "⏳" : "Speichern"}</button>
         </div>
         {apt.matterportUrl && (
           <div style={{marginTop:10,borderRadius:6,overflow:"hidden",border:"1px solid #e1d8c5"}}>
@@ -647,30 +647,30 @@ function MediaManager({apt, editApt, rooms}){
         <div style={{fontSize:10.5,color:"#8a8174",marginTop:8,fontStyle:"italic"}}>Diese 3D-Tour wird unter den Fotos im Bewerbungsformular angezeigt.</div>
       </div>
       <div style={{background:"#fefcf7",border:"1px solid #e1d8c5",borderRadius:8,padding:"14px 16px",marginTop:16}}>
-        <div style={{fontSize:9.5,color:"#8a8174",textTransform:"uppercase",letterSpacing:".25em",marginBottom:10,fontWeight:500}}>🏷️ Flatfox-Inseratstext</div>
-        <button className="btn btn-sm" disabled={insBusy} onClick={generateInserat}>{insBusy?"⏳ generiert …":"✨ Inseratstext generieren"}</button>
+        <div style={{fontSize:9.5,color:"#8a8174",textTransform:"uppercase",letterSpacing:".25em",marginBottom:10,fontWeight:500}}>Flatfox-Inseratstext</div>
+        <button className="btn btn-sm" disabled={insBusy} onClick={generateInserat}>{insBusy?"generiert …":"Inseratstext generieren"}</button>
         {(insTitel||insText) && (
           <div style={{marginTop:12}}>
             <div style={{fontSize:9.5,color:"#8a8174",textTransform:"uppercase",letterSpacing:".2em",marginBottom:4,fontWeight:500}}>Titel</div>
             <div style={{display:"flex",gap:8,alignItems:"flex-start"}}>
               <input className="fi" style={{flex:1,margin:0}} value={insTitel} onChange={e=>setInsTitel(e.target.value)}/>
-              <button className="btn btn-sm" onClick={()=>copyIns(insTitel,"t")}>{insCopied==="t"?"✓ kopiert":"Kopieren"}</button>
+              <button className="btn btn-sm" onClick={()=>copyIns(insTitel,"t")}>{insCopied==="t"?"kopiert":"Kopieren"}</button>
             </div>
             <div style={{fontSize:9.5,color:"#8a8174",textTransform:"uppercase",letterSpacing:".2em",margin:"12px 0 4px",fontWeight:500}}>Beschreibung</div>
             <div style={{display:"flex",gap:8,alignItems:"flex-start"}}>
               <textarea className="fi" style={{flex:1,minHeight:200,margin:0,resize:"vertical",lineHeight:1.5}} value={insText} onChange={e=>setInsText(e.target.value)}/>
-              <button className="btn btn-sm" onClick={()=>copyIns(insText,"b")}>{insCopied==="b"?"✓ kopiert":"Kopieren"}</button>
+              <button className="btn btn-sm" onClick={()=>copyIns(insText,"b")}>{insCopied==="b"?"kopiert":"Kopieren"}</button>
             </div>
             <div style={{marginTop:10,display:"flex",gap:8,flexWrap:"wrap"}}>
-              <button className="btn btn-sm" onClick={()=>copyIns((insTitel?insTitel+"\n\n":"")+(insText||""),"all")}>{insCopied==="all"?"✓ alles kopiert":"Alles kopieren"}</button>
-              <button className="btn btn-p btn-sm" disabled={savingWeb||!insText} onClick={saveInseratToWeb}>{savedWeb?"✓ auf Website":(savingWeb?"speichert …":"Auf Website übernehmen")}</button>
+              <button className="btn btn-sm" onClick={()=>copyIns((insTitel?insTitel+"\n\n":"")+(insText||""),"all")}>{insCopied==="all"?"alles kopiert":"Alles kopieren"}</button>
+              <button className="btn btn-p btn-sm" disabled={savingWeb||!insText} onClick={saveInseratToWeb}>{savedWeb?"auf Website":(savingWeb?"speichert …":"Auf Website übernehmen")}</button>
             </div>
           </div>
         )}
         <div style={{fontSize:10.5,color:"#8a8174",marginTop:8,fontStyle:"italic"}}>Fertiger Text für Flatfox aus den Objekt- und Zimmerdaten. Wird automatisch gespeichert und bleibt erhalten, du kannst ihn jederzeit manuell bearbeiten. „Auf Website übernehmen" zeigt die Beschreibung auf der Wohnungsseite.</div>
       </div>
       <div style={{background:"#fefcf7",border:"1px solid #e1d8c5",borderRadius:8,padding:"14px 16px",marginTop:16}}>
-        <div style={{fontSize:9.5,color:"#8a8174",textTransform:"uppercase",letterSpacing:".25em",marginBottom:10,fontWeight:500}}>🎬 Video-Rundgang</div>
+        <div style={{fontSize:9.5,color:"#8a8174",textTransform:"uppercase",letterSpacing:".25em",marginBottom:10,fontWeight:500}}>Video-Rundgang</div>
         {apt.videoPath ? (
           <div>
             <video controls src={supabase.storage.from("assets").getPublicUrl(apt.videoPath).data.publicUrl} style={{width:"100%",borderRadius:6,border:"1px solid #e1d8c5",maxHeight:360,background:"#000"}} />
@@ -679,7 +679,7 @@ function MediaManager({apt, editApt, rooms}){
             </div>
           </div>
         ) : (
-          <label className="btn btn-p btn-sm" style={{cursor:vidUp?"wait":"pointer"}}>{vidUp?"⏳ lädt hoch …":"+ Video hochladen"}<input type="file" accept="video/*" onChange={uploadVideo} disabled={vidUp} style={{display:"none"}}/></label>
+          <label className="btn btn-p btn-sm" style={{cursor:vidUp?"wait":"pointer"}}>{vidUp?"lädt hoch …":"+ Video hochladen"}<input type="file" accept="video/*" onChange={uploadVideo} disabled={vidUp} style={{display:"none"}}/></label>
         )}
         <div style={{fontSize:10.5,color:"#8a8174",marginTop:8,fontStyle:"italic"}}>Wird im Inserat gezeigt, besonders wenn keine Matterport-Tour vorhanden ist. Empfohlen: kurzes Handy-Video, max. ca. 500 MB.</div>
       </div>
@@ -799,7 +799,7 @@ function DocumentsManager({entityType, entityId, documents, uploadDocument, getD
           </select>
           <input type="file" ref={fileInputRef} onChange={handleFileSelect} disabled={uploading||!selCategory} multiple style={{display:"none"}}/>
           <button className="btn btn-p btn-sm" disabled={uploading||!selCategory} onClick={()=>fileInputRef.current?.click()}>
-            {uploading ? "⏳ Lädt…" : "📎 Datei wählen"}
+            {uploading ? "Lädt…" : "Datei wählen"}
           </button>
         </div>
         <div style={{
@@ -816,7 +816,7 @@ function DocumentsManager({entityType, entityId, documents, uploadDocument, getD
           pointerEvents:"none"
         }}>
           {dragOver 
-            ? `🎯 Datei${" jetzt loslassen"}` 
+            ? `Datei${" jetzt loslassen"}` 
             : selCategory 
               ? `↓ Oder Datei(en) hierher ziehen - Kategorie: ${selCategory}` 
               : "Erst Kategorie wählen, dann Datei(en) per Drag & Drop ablegen"}

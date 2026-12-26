@@ -112,7 +112,7 @@ function AuslagenPage(){
               <td style={{padding:"10px 8px",whiteSpace:"nowrap",color:"var(--muted)"}}>{dDE(r.datum)}</td>
               <td style={{padding:"10px 8px",textAlign:"right",whiteSpace:"nowrap",fontWeight:600}}>{fmt(r.betrag)}</td>
               <td style={{padding:"10px 8px 10px 24px",whiteSpace:"nowrap"}}>{r.kategorie||"–"}</td>
-              <td style={{padding:"10px 16px",textAlign:"right",whiteSpace:"nowrap"}}><button className="btn btn-g btn-sm" onClick={()=>startEdit(r)} title="Bearbeiten">✏ Bearbeiten</button> <button className="btn btn-g btn-sm" onClick={()=>del(r)} title="Löschen">✕</button></td>
+              <td style={{padding:"10px 16px",textAlign:"right",whiteSpace:"nowrap"}}><button className="btn btn-g btn-sm" onClick={()=>startEdit(r)} title="Bearbeiten">Bearbeiten</button> <button className="btn btn-g btn-sm" onClick={()=>del(r)} title="Löschen">✕</button></td>
             </tr>))}</tbody>
          </table>}
       </div>
@@ -275,7 +275,7 @@ function PasswoerterPage(){
       </div>);
     return wrap(
       <div style={box}>
-        <div style={{fontWeight:600,fontSize:15,marginBottom:12}}>🔒 Tresor gesperrt</div>
+        <div style={{fontWeight:600,fontSize:15,marginBottom:12}}>Tresor gesperrt</div>
         <label className="fl">Master-Passwort</label><input className="fi" type="password" value={mpw} onChange={e=>setMpw(e.target.value)} autoFocus onKeyDown={e=>{ if(e.key==="Enter") doUnlock(); }}/>
         {errEl}
         <div style={{display:"flex",gap:8,marginTop:14,alignItems:"center"}}><button className="btn btn-p" disabled={busy} onClick={doUnlock}>{busy?"Entsperrt…":"Entsperren"}</button><div style={{flex:1}}/><a href="#" style={{fontSize:12,color:"var(--muted)"}} onClick={e=>{e.preventDefault();setMode("recover");setErr("");setMpw("");setCodeSent("");}}>Master-Passwort vergessen?</a></div>
@@ -301,7 +301,7 @@ function PasswoerterPage(){
       <div style={{flex:1}}/>
       <button className="btn btn-g btn-sm" onClick={()=>{setMode("newpw");setErr("");}}>Master-Passwort ändern</button>
       <button className="btn btn-g btn-sm" onClick={doNewRk}>Wiederherstellungsschlüssel (optional)</button>
-      <button className="btn btn-g btn-sm" onClick={lock}>🔒 Sperren</button>
+      <button className="btn btn-g btn-sm" onClick={lock}>Sperren</button>
     </div>
     {edit && <div className="card" style={{padding:20}}>
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10}} className="auslagen-form">

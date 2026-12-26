@@ -61,7 +61,7 @@ function KeyboxBild({box, aptId, onChange, bearbeiten}){
         <div style={{width:120,height:90,borderRadius:8,border:"1px dashed #d8ccb6",display:"flex",alignItems:"center",justifyContent:"center",fontSize:11,color:"#8a8174",flex:"0 0 auto",textAlign:"center",padding:6}}>{ziehen?"Hier loslassen":"Bild hierher ziehen"}</div>
       )}
       <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
-        <button className="btn btn-g btn-sm" style={{width:"auto"}} disabled={busy} onClick={()=>inp.current&&inp.current.click()}>{busy?"Lädt hoch…":(box.bild_path?"📷 Bild ersetzen":"📷 Bild hinzufügen")}</button>
+        <button className="btn btn-g btn-sm" style={{width:"auto"}} disabled={busy} onClick={()=>inp.current&&inp.current.click()}>{busy?"Lädt hoch…":(box.bild_path?"Bild ersetzen":"Bild hinzufügen")}</button>
         {box.bild_path && !busy && <button className="btn btn-g btn-sm" style={{width:"auto",color:"#9b4a3e"}} onClick={entfernen}>Bild entfernen</button>}
       </div>
     </div>
@@ -119,7 +119,7 @@ function SchluesselManager({apt, rooms, tenants, updateApt}) {
       <div style={{marginBottom:18,background:"#f3f6f0",border:"1px solid #d9e2d2",borderRadius:8,padding:"12px 14px"}}>
         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,marginBottom:erhEdit?10:8}}>
           <div style={{fontSize:12,fontWeight:600,color:"#3a5230"}}>Erhaltene Schlüssel (von Verwaltung/Eigentümer)</div>
-          {!erhEdit && <button className="btn btn-g btn-sm" style={{width:"auto"}} onClick={()=>{ setErhAlt({n:erhNormal,e:erhExtra}); setErhEdit(true); }}>✏ Bearbeiten</button>}
+          {!erhEdit && <button className="btn btn-g btn-sm" style={{width:"auto"}} onClick={()=>{ setErhAlt({n:erhNormal,e:erhExtra}); setErhEdit(true); }}>Bearbeiten</button>}
         </div>
         {erhEdit ? (<>
           <div style={{display:"flex",gap:16,flexWrap:"wrap",alignItems:"flex-end"}}>
@@ -128,7 +128,7 @@ function SchluesselManager({apt, rooms, tenants, updateApt}) {
           </div>
           <div style={{display:"flex",gap:8,justifyContent:"flex-end",marginTop:10}}>
             <button className="btn btn-g btn-sm" style={{width:"auto"}} onClick={()=>{ setErhNormal(erhAlt.n); setErhExtra(erhAlt.e); setErhEdit(false); }}>Abbrechen</button>
-            <button className="btn btn-p btn-sm" style={{width:"auto"}} onClick={async()=>{ await saveErhalten(erhNormal.trim?erhNormal.trim():erhNormal, erhExtra.trim()); setErhEdit(false); }}>✓ Speichern</button>
+            <button className="btn btn-p btn-sm" style={{width:"auto"}} onClick={async()=>{ await saveErhalten(erhNormal.trim?erhNormal.trim():erhNormal, erhExtra.trim()); setErhEdit(false); }}>Speichern</button>
           </div>
         </>) : (
           <div style={{display:"flex",gap:28,flexWrap:"wrap",fontSize:13}}>
@@ -152,7 +152,7 @@ function SchluesselManager({apt, rooms, tenants, updateApt}) {
         </table></div>
       )}
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,marginBottom:4,marginTop:26}}>
-        <div style={kopf}>🔐 Keyboxen</div>
+        <div style={kopf}>Keyboxen</div>
         <button className="btn btn-g btn-sm" onClick={boxNeu}>+ Keybox</button>
       </div>
       <div style={{fontSize:11,color:"#8a8174",marginBottom:10}}>Code und Bild der Keybox. Beides kannst du beim Mieter unter Kommunikation per E-Mail oder WhatsApp mitschicken.</div>
@@ -173,7 +173,7 @@ function SchluesselManager({apt, rooms, tenants, updateApt}) {
                 <button className="btn btn-g btn-sm" style={{color:"#9b4a3e",width:"auto"}} onClick={()=>boxLoeschen(b)}>Löschen</button>
                 <div style={{flex:1}}/>
                 <button className="btn btn-g btn-sm" style={{width:"auto"}} onClick={()=>setBearbeite(null)}>Abbrechen</button>
-                <button className="btn btn-p btn-sm" style={{width:"auto"}} onClick={()=>boxAllesSpeichern(b)}>✓ Speichern</button>
+                <button className="btn btn-p btn-sm" style={{width:"auto"}} onClick={()=>boxAllesSpeichern(b)}>Speichern</button>
               </div>
             </>) : (<>
               <div style={{display:"flex",gap:12,alignItems:"flex-start",justifyContent:"space-between"}}>
@@ -183,7 +183,7 @@ function SchluesselManager({apt, rooms, tenants, updateApt}) {
                   {(b.standort||"").trim() && <div style={{minWidth:0}}><div className="fl" style={{marginBottom:3}}>Standort</div><div style={{fontSize:13,whiteSpace:"pre-wrap"}}>{b.standort}</div></div>}
                   {(b.notiz||"").trim() && <div style={{minWidth:0}}><div className="fl" style={{marginBottom:3}}>Notiz (intern)</div><div style={{fontSize:13,whiteSpace:"pre-wrap"}}>{b.notiz}</div></div>}
                 </div>
-                <button className="btn btn-g btn-sm" style={{width:"auto",flex:"0 0 auto"}} onClick={()=>boxBearbeiten(b)}>✏ Bearbeiten</button>
+                <button className="btn btn-g btn-sm" style={{width:"auto",flex:"0 0 auto"}} onClick={()=>boxBearbeiten(b)}>Bearbeiten</button>
               </div>
               <KeyboxBild box={b} aptId={apt.id} bearbeiten={false} onChange={()=>{}}/>
             </>)}
@@ -496,7 +496,7 @@ function Wohnungen({parkplaetze=[],apts,rooms,tenants,partners,updateApt,insertA
       <div className="list-detail" style={{display:"grid",gridTemplateColumns:"240px 1fr",gap:16}}>
         <div>
           <div style={{position:"relative",marginBottom:12}}>
-            <input className="fi" type="text" value={suche} onChange={e=>setSuche(e.target.value)} onKeyDown={e=>{ if(e.key==="Escape") setSuche(""); if(e.key==="Enter"){ const erste=[...wgApts,...ganzeApts,...airbnbApts,...pipelineApts][0]; if(erste){ setSel(erste.id); setTab("info"); } } }} placeholder="🔍 Suchen: ID, Adresse, Mieter…" style={{width:"100%",paddingRight:suche?28:undefined}}/>
+            <input className="fi" type="text" value={suche} onChange={e=>setSuche(e.target.value)} onKeyDown={e=>{ if(e.key==="Escape") setSuche(""); if(e.key==="Enter"){ const erste=[...wgApts,...ganzeApts,...airbnbApts,...pipelineApts][0]; if(erste){ setSel(erste.id); setTab("info"); } } }} placeholder="Suchen: ID, Adresse, Mieter…" style={{width:"100%",paddingRight:suche?28:undefined}}/>
             {suche&&<button onClick={()=>setSuche("")} title="Suche leeren" style={{position:"absolute",right:6,top:"50%",transform:"translateY(-50%)",border:"none",background:"transparent",cursor:"pointer",color:"#8a8174",fontSize:14,lineHeight:1}}>✕</button>}
           </div>
           {keineTreffer&&<div style={{fontSize:12,color:"#8a8174",padding:"8px 2px"}}>Keine Wohnung gefunden für «{suche}».</div>}
@@ -530,12 +530,12 @@ function Wohnungen({parkplaetze=[],apts,rooms,tenants,partners,updateApt,insertA
             <div className="detail-header" style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:14,gap:12,flexWrap:"wrap"}}>
               <div style={{minWidth:0,flex:"1 1 auto"}}><div style={{fontFamily:"'Manrope',sans-serif",fontWeight:700,fontSize:17,color:"#1f1d18",wordBreak:"break-word"}}>{apt.id} - {apt.adresse}</div><div style={{fontSize:11,color:"#8a8478",marginTop:2}}>{apt.plz} {apt.ort}{apt.stockwerk?` · ${apt.stockwerk}`:""}</div></div>
               <div className="detail-actions" style={{display:"flex",gap:6,flexWrap:"wrap"}}>
-                {istAdmin && <button className="btn btn-g btn-sm" onClick={()=>{setForm({...apt});setAnspEdit(null);setEditing(true);}}>✏ Bearbeiten</button>}
+                {istAdmin && <button className="btn btn-g btn-sm" onClick={()=>{setForm({...apt});setAnspEdit(null);setEditing(true);}}>Bearbeiten</button>}
                 {istAdmin && <button className="btn btn-g btn-sm" onClick={()=>duplicateApt(apt)}>⧉ Duplizieren</button>}
-                {istAdmin && <button className="btn btn-r btn-sm" onClick={handleDelete}>🗑 Löschen</button>}
+                {istAdmin && <button className="btn btn-r btn-sm" onClick={handleDelete}>Löschen</button>}
               </div>
             </div>
-            <div className="tabs">{[["info","Übersicht"],["zimmer",apt.vermietungsart==="wohnung"?"Mietobjekt":"Zimmer"],["medien","Medien"],["schluessel","🔑\u00a0Schlüssel"],["docs","Dokumente"]].filter(([k])=>!istVermietung()||["info","zimmer","medien"].includes(k)).map(([k,l])=>(<button key={k} className={`tab${tab===k?" on":""}`} onClick={()=>setTab(k)}>{l}</button>))}</div>
+            <div className="tabs">{[["info","Übersicht"],["zimmer",apt.vermietungsart==="wohnung"?"Mietobjekt":"Zimmer"],["medien","Medien"],["schluessel","Schlüssel"],["docs","Dokumente"]].filter(([k])=>!istVermietung()||["info","zimmer","medien"].includes(k)).map(([k,l])=>(<button key={k} className={`tab${tab===k?" on":""}`} onClick={()=>setTab(k)}>{l}</button>))}</div>
             {tab==="info"&&(() => {
               const isWG = apt.type === "WG";
               const aptRooms = rooms.filter(r => r.aptId === apt.id);
@@ -737,7 +737,7 @@ function Wohnungen({parkplaetze=[],apts,rooms,tenants,partners,updateApt,insertA
                 <input className="fi" style={{margin:0,padding:"7px 10px"}} type="number" value={r.miete} onChange={e=>updateRoom(i,"miete",e.target.value)} placeholder="1490"/>
                 <label style={{display:"flex",alignItems:"center",justifyContent:"center",gap:5,cursor:"pointer",fontSize:11.5}}>
                   <input type="checkbox" checked={r.balkon} onChange={e=>updateRoom(i,"balkon",e.target.checked)}/>
-                  <span>{r.balkon?"🌿":""}</span>
+                  <span>{r.balkon?"Balkon":""}</span>
                 </label>
               </div>
             ))}
@@ -777,7 +777,7 @@ function Wohnungen({parkplaetze=[],apts,rooms,tenants,partners,updateApt,insertA
 
         <div className="ma">
           <button className="btn btn-g" onClick={()=>{setAdding(false);setRoomList([]);}}>Abbrechen</button>
-          <button className="btn btn-p" onClick={saveNew}>✓ Wohnung anlegen</button>
+          <button className="btn btn-p" onClick={saveNew}>Wohnung anlegen</button>
         </div>
       </div></div>}
 
