@@ -196,7 +196,7 @@ function SchluesselManager({apt, rooms, tenants, updateApt}) {
 }
 
 function Wohnungen({parkplaetze=[],apts,rooms,tenants,partners,updateApt,insertApt,deleteApt,insertRoom,insertRooms,deleteRoom,updateRoom:updateRoomDb,documents,uploadDocument,getDocumentUrl,deleteDocument,navigateTo,navTarget,istAdmin=true}){
-  const [sel,setSel]=useState(null);const [tab,setTab]=useState("info");const [editing,setEditing]=useState(false);const [form,setForm]=useState({});
+  const [sel,setSel]=useState(null);const [tab,setTab]=useState("info");const [mehrOffen,setMehrOffen]=useState(false);const [editing,setEditing]=useState(false);const [form,setForm]=useState({});
   
   // Auto-select target apartment when navigated from another tab
   useEffect(() => {
@@ -531,8 +531,16 @@ function Wohnungen({parkplaetze=[],apts,rooms,tenants,partners,updateApt,insertA
               <div style={{minWidth:0,flex:"1 1 auto"}}><div style={{fontFamily:"'Manrope',sans-serif",fontWeight:700,fontSize:17,color:"#1f1d18",wordBreak:"break-word"}}>{apt.id} - {apt.adresse}</div><div style={{fontSize:11,color:"#8a8478",marginTop:2}}>{apt.plz} {apt.ort}{apt.stockwerk?` · ${apt.stockwerk}`:""}</div></div>
               <div className="detail-actions" style={{display:"flex",gap:6,flexWrap:"wrap"}}>
                 {istAdmin && <button className="btn btn-g btn-sm" onClick={()=>{setForm({...apt});setAnspEdit(null);setEditing(true);}}>Bearbeiten</button>}
-                {istAdmin && <button className="btn btn-g btn-sm" onClick={()=>duplicateApt(apt)}>⧉ Duplizieren</button>}
-                {istAdmin && <button className="btn btn-r btn-sm" onClick={handleDelete}>Löschen</button>}
+                {istAdmin && <div style={{position:"relative"}}>
+                  <button className="btn btn-g btn-sm" style={{width:"auto",minWidth:34}} title="Weitere Aktionen" onClick={()=>setMehrOffen(o=>!o)}>⋯</button>
+                  {mehrOffen && <>
+                    <div onClick={()=>setMehrOffen(false)} style={{position:"fixed",inset:0,zIndex:40}}/>
+                    <div style={{position:"absolute",right:0,top:"calc(100% + 6px)",zIndex:41,background:"#fff",border:"1px solid #efe9de",borderRadius:12,boxShadow:"0 8px 28px rgba(42,38,32,.12)",padding:6,minWidth:170}}>
+                      <button onClick={()=>{setMehrOffen(false);duplicateApt(apt);}} style={{display:"block",width:"100%",textAlign:"left",background:"none",border:"none",padding:"9px 12px",fontSize:13,color:"#2a2620",cursor:"pointer",borderRadius:8,fontFamily:"inherit"}}>Duplizieren</button>
+                      <button onClick={()=>{setMehrOffen(false);handleDelete();}} style={{display:"block",width:"100%",textAlign:"left",background:"none",border:"none",padding:"9px 12px",fontSize:13,color:"#9b4a3e",cursor:"pointer",borderRadius:8,fontFamily:"inherit"}}>Wohnung löschen</button>
+                    </div>
+                  </>}
+                </div>}
               </div>
             </div>
             <div className="tabs">{[["info","Übersicht"],["zimmer",apt.vermietungsart==="wohnung"?"Mietobjekt":"Zimmer"],["medien","Medien"],["schluessel","Schlüssel"],["docs","Dokumente"]].filter(([k])=>!istVermietung()||["info","zimmer","medien"].includes(k)).map(([k,l])=>(<button key={k} className={`tab${tab===k?" on":""}`} onClick={()=>setTab(k)}>{l}</button>))}</div>

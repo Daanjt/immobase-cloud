@@ -1,3 +1,4 @@
+const chfRund=n=>chf(Math.round(Number(n)||0));
 // Mietkosten an Eigentümer im laufenden Monat: 0, solange die Wohnung mietfrei ist (Feld "Mietfrei bis", DD.MM.YYYY)
 function aKosten(a, rooms, tenants){ const m=/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(String((a&&a.mietfrei_bis)||"").trim()); if(m){ const f=new Date(+m[3],+m[2]-1,+m[1]); const h=new Date(); h.setHours(0,0,0,0); if(h<=f) return 0; } return hauptmieteAktuell(a, rooms, tenants); }
 // ─── DASHBOARD ───────────────────────────────────────────────────────────────
@@ -820,19 +821,19 @@ function Dashboard({istAdmin=true,parkVertraege=[],loadParkVertraege,parkplaetze
       {istAdmin && (<>
       {/* TOTAL OVERVIEW - 3-column hero */}
       <div className="dash-hero" style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:16,marginBottom:24}}>
-        <div onClick={()=>navigateTo&&navigateTo("wohnungen",null)} style={{background:"#fefcf7",border:"1px solid #e1d8c5",borderRadius:14,padding:"24px 26px",cursor:"pointer",transition:"all .15s"}} onMouseEnter={e=>{e.currentTarget.style.transform="translateY(-2px)";e.currentTarget.style.boxShadow="0 4px 16px rgba(160,136,100,.12)";}} onMouseLeave={e=>{e.currentTarget.style.transform="none";e.currentTarget.style.boxShadow="none";}}>
+        <div onClick={()=>navigateTo&&navigateTo("wohnungen",null)} style={{background:"#fff",border:"1px solid #efe9de",boxShadow:"0 1px 2px rgba(42,38,32,.04), 0 6px 24px rgba(42,38,32,.05)",borderRadius:14,padding:"24px 26px",cursor:"pointer",transition:"all .15s"}} onMouseEnter={e=>{e.currentTarget.style.transform="translateY(-2px)";e.currentTarget.style.boxShadow="0 4px 16px rgba(160,136,100,.12)";}} onMouseLeave={e=>{e.currentTarget.style.transform="none";e.currentTarget.style.boxShadow="none";}}>
           <div style={{fontSize:9,color:"#8a8174",textTransform:"uppercase",letterSpacing:".14em",fontWeight:600,marginBottom:12}}>Total Ausgaben / Mt.</div>
-          <div style={{fontFamily:"'Manrope',sans-serif",fontSize:32,fontWeight:300,color:"#1a1814",lineHeight:1,marginBottom:6}}>{chf(totalAusgaben)}</div>
+          <div style={{fontFamily:"'Manrope',sans-serif",fontSize:32,fontWeight:300,color:"#1a1814",lineHeight:1,marginBottom:6}}>{chfRund(totalAusgaben)}</div>
           <div style={{fontSize:11,color:"#8a8174",letterSpacing:".05em"}}>{wgApts.filter(a=>aptKat(a)==="WG").length} WG · {wgApts.filter(a=>aptKat(a)==="Wohnung").length} Wohnungen · {airbnbApts.length} Airbnb{pk.anzahl>0?` · ${pk.anzahl} Parkpl.`:""}</div>
         </div>
-        <div onClick={()=>navigateTo&&navigateTo("wohnungen",null)} style={{background:margeHeute>=0?"#e8eadb":"#f0dcd5",border:`1px solid ${margeHeute>=0?"#c5cda8":"#e0bcb0"}`,borderRadius:14,padding:"24px 26px",cursor:"pointer",transition:"all .15s"}} onMouseEnter={e=>{e.currentTarget.style.transform="translateY(-2px)";e.currentTarget.style.boxShadow="0 4px 16px rgba(0,0,0,.08)";}} onMouseLeave={e=>{e.currentTarget.style.transform="none";e.currentTarget.style.boxShadow="none";}}>
-          <div style={{fontSize:9,color:"#5a6e4a",textTransform:"uppercase",letterSpacing:".14em",fontWeight:600,marginBottom:12}}>Marge aktuell / Mt.</div>
-          <div style={{fontFamily:"'Manrope',sans-serif",fontSize:32,fontWeight:400,color:margeHeute>=0?"#3d4f2f":"#9b4a3e",lineHeight:1,marginBottom:6}}>{margeHeute>=0?"+":""}{chf(margeHeute)}</div>
-          <div style={{fontSize:11,color:"#5a6e4a",letterSpacing:".05em"}}>WGs + Wohnungen{pk.anzahl>0?" + Parkplätze":""}, ohne Airbnb</div>
+        <div onClick={()=>navigateTo&&navigateTo("wohnungen",null)} style={{background:"#fff",border:"1px solid #efe9de",boxShadow:"0 1px 2px rgba(42,38,32,.04), 0 6px 24px rgba(42,38,32,.05)",borderRadius:14,padding:"24px 26px",cursor:"pointer",transition:"all .15s"}} onMouseEnter={e=>{e.currentTarget.style.transform="translateY(-2px)";e.currentTarget.style.boxShadow="0 4px 16px rgba(0,0,0,.08)";}} onMouseLeave={e=>{e.currentTarget.style.transform="none";e.currentTarget.style.boxShadow="none";}}>
+          <div style={{fontSize:9,color:"#8a8174",textTransform:"uppercase",letterSpacing:".14em",fontWeight:600,marginBottom:12}}>Marge aktuell / Mt.</div>
+          <div style={{fontFamily:"'Manrope',sans-serif",fontSize:32,fontWeight:400,color:margeHeute>=0?"#3d4f2f":"#9b4a3e",lineHeight:1,marginBottom:6}}>{margeHeute>=0?"+":""}{chfRund(margeHeute)}</div>
+          <div style={{fontSize:11,color:"#8a8174",letterSpacing:".05em"}}>WGs + Wohnungen{pk.anzahl>0?" + Parkplätze":""}, ohne Airbnb</div>
         </div>
         <div onClick={()=>navigateTo&&navigateTo("zimmer",null)} style={{background:"#1a1814",borderRadius:14,padding:"24px 26px",color:"#fefcf7",cursor:"pointer",transition:"all .15s"}} onMouseEnter={e=>{e.currentTarget.style.transform="translateY(-2px)";e.currentTarget.style.boxShadow="0 4px 16px rgba(0,0,0,.2)";}} onMouseLeave={e=>{e.currentTarget.style.transform="none";e.currentTarget.style.boxShadow="none";}}>
           <div style={{fontSize:9,color:"#b8af9f",textTransform:"uppercase",letterSpacing:".14em",fontWeight:600,marginBottom:12}}>Marge maximal / Mt.</div>
-          <div style={{fontFamily:"'Manrope',sans-serif",fontSize:32,fontWeight:400,color:"#fefcf7",lineHeight:1,marginBottom:6}}>+{chf(margeMax)}</div>
+          <div style={{fontFamily:"'Manrope',sans-serif",fontSize:32,fontWeight:400,color:"#fefcf7",lineHeight:1,marginBottom:6}}>+{chfRund(margeMax)}</div>
           <div style={{fontSize:11,color:"#b8af9f",letterSpacing:".05em"}}>Bei 100% Belegung</div>
         </div>
       </div>
@@ -843,30 +844,30 @@ function Dashboard({istAdmin=true,parkVertraege=[],loadParkVertraege,parkplaetze
       <div className="sg" style={{marginBottom:18}}>
         <div className="sc"><div className="sl">Auslastung</div><div className="sv">{wgAuslastung}%</div><div className="sn" style={{color:wgAuslastung>=80?"#5a6e4a":wgAuslastung>=50?"#b8843e":"#9b4a3e"}}>{(()=>{const _wr=wgRooms.filter(r=>aptKat(apts.find(a=>a.id===r.aptId))==="WG");const _gr=wgRooms.filter(r=>aptKat(apts.find(a=>a.id===r.aptId))==="Wohnung");return `${_wr.filter(r=>r.occupied).length}/${_wr.length} WG-Zimmer · ${_gr.filter(r=>r.occupied).length}/${_gr.length} Wohnungen`;})()}</div></div>
         {istAdmin ? (<>
-        <div className="sc"><div className="sl">Ausgaben</div><div className="sv" style={{fontSize:24}}>{chf(wgAusgaben).replace("CHF ","")}</div><div className="sn" style={{color:"#8a8174"}}>CHF / Mt.</div></div>
-        <div className="sc"><div className="sl">Einnahmen Ist</div><div className="sv" style={{fontSize:24,color:"#5a6e4a"}}>{chf(wgEinnahmenIst).replace("CHF ","")}</div><div className="sn" style={{color:"#8a8174"}}>von max. {chf(wgEinnahmenMax)}</div></div>
-        <div className="sc"><div className="sl">Leerstand</div><div className="sv" style={{fontSize:24,color:wgLeerstand>0?"#9b4a3e":"#5a6e4a"}}>{wgLeerstand>0?"−":""}{chf(wgLeerstand).replace("CHF ","")}</div><div className="sn" style={{color:"#8a8174"}}>{wgFree.length} frei</div></div>
+        <div className="sc"><div className="sl">Ausgaben</div><div className="sv" style={{fontSize:24}}>{chfRund(wgAusgaben).replace("CHF ","")}</div><div className="sn" style={{color:"#8a8174"}}>CHF / Mt.</div></div>
+        <div className="sc"><div className="sl">Einnahmen Ist</div><div className="sv" style={{fontSize:24,color:"#5a6e4a"}}>{chfRund(wgEinnahmenIst).replace("CHF ","")}</div><div className="sn" style={{color:"#8a8174"}}>von max. {chfRund(wgEinnahmenMax)}</div></div>
+        <div className="sc"><div className="sl">Leerstand</div><div className="sv" style={{fontSize:24,color:wgLeerstand>0?"#9b4a3e":"#5a6e4a"}}>{wgLeerstand>0?"−":""}{chfRund(wgLeerstand).replace("CHF ","")}</div><div className="sn" style={{color:"#8a8174"}}>{wgFree.length} frei</div></div>
         </>) : <div className="sc"><div className="sl">Frei</div><div className="sv" style={{fontSize:24,color:wgFree.length>0?"#9b4a3e":"#5a6e4a"}}>{wgFree.length}</div><div className="sn" style={{color:"#8a8174"}}>Zimmer und Wohnungen</div></div>}
         {!istAdmin && <><div className="sc"><div className="sl">Objekte</div><div className="sv" style={{fontSize:24}}>{wgApts.length}</div><div className="sn" style={{color:"#8a8174"}}>{wgAptsZukunft.length>0?`+ ${wgAptsZukunft.length} ab später`:"aktiv"}</div></div><div className="sc"><div className="sl">Mietende &lt; 60 Tage</div><div className="sv" style={{fontSize:24,color:baldEnde.length>0?"#9b4a3e":"#5a6e4a"}}>{baldEnde.length}</div><div className="sn" style={{color:"#8a8174"}}>Objekte</div></div></>}
       </div>
-      {(()=>{const _fz=wgFree.filter(r=>aptKat(apts.find(a=>a.id===r.aptId))==="WG");const _fw=wgFree.filter(r=>aptKat(apts.find(a=>a.id===r.aptId))==="Wohnung");return(<>{_fz.length>0&&<div className="warn klickbar" onClick={()=>navigateTo&&navigateTo("zimmer")}>⚠ <strong>{_fz.length} WG-Zimmer frei:</strong> {_fz.map(r=>`${r.id} (${chf(r.miete)}/Mt.${r.balkon?" 🌿":""})`).join(" · ")}</div>}{_fw.length>0&&<div className="warn">⚠ <strong>{_fw.length} {_fw.length===1?"Wohnung":"Wohnungen"} frei:</strong> {_fw.map(r=>{const _a=apts.find(a=>a.id===r.aptId);return `${_a.id} ${_a.adresse} (${chf(r.miete)}/Mt.)`;}).join(" · ")}</div>}</>);})()}
+      {(()=>{const _fz=wgFree.filter(r=>aptKat(apts.find(a=>a.id===r.aptId))==="WG");const _fw=wgFree.filter(r=>aptKat(apts.find(a=>a.id===r.aptId))==="Wohnung");return(<>{_fz.length>0&&<div className="warn klickbar" onClick={()=>navigateTo&&navigateTo("zimmer")}><strong>{_fz.length} WG-Zimmer frei:</strong> {_fz.map(r=>`${r.id} (${chf(r.miete)}/Mt.${r.balkon?", Balkon":""})`).join(" · ")}</div>}{_fw.length>0&&<div className="warn"><strong>{_fw.length} {_fw.length===1?"Wohnung":"Wohnungen"} frei:</strong> {_fw.map(r=>{const _a=apts.find(a=>a.id===r.aptId);return `${_a.id} ${_a.adresse} (${chf(r.miete)}/Mt.)`;}).join(" · ")}</div>}</>);})()}
 
       {ppHeute.length>0 && (<>
         <div style={{fontFamily:"'Manrope',sans-serif",fontSize:18,fontWeight:600,color:"#1a1814",marginBottom:14,marginTop:8,letterSpacing:".01em"}}>Parkplätze</div>
         <div className="sg" style={{marginBottom:18}}>
           <div className="sc" onClick={()=>navigateTo&&navigateTo("parkplaetze",null)} style={{cursor:"pointer"}}><div className="sl">Auslastung</div><div className="sv">{ppAuslastung}%</div><div className="sn" style={{color:ppAuslastung>=80?"#5a6e4a":ppAuslastung>=50?"#b8843e":"#9b4a3e"}}>{ppZeilen.filter(z=>z.vermietet).length}/{ppZeilen.length} Plätze</div></div>
           {istAdmin ? (<>
-          <div className="sc"><div className="sl">Ausgaben</div><div className="sv" style={{fontSize:24}}>{chf(pk.kosten).replace("CHF ","")}</div><div className="sn" style={{color:"#8a8174"}}>CHF / Mt.</div></div>
-          <div className="sc"><div className="sl">Einnahmen Ist</div><div className="sv" style={{fontSize:24,color:"#5a6e4a"}}>{chf(pk.einnahmen).replace("CHF ","")}</div><div className="sn" style={{color:"#8a8174"}}>von max. {chf(ppTot.max)}</div></div>
+          <div className="sc"><div className="sl">Ausgaben</div><div className="sv" style={{fontSize:24}}>{chfRund(pk.kosten).replace("CHF ","")}</div><div className="sn" style={{color:"#8a8174"}}>CHF / Mt.</div></div>
+          <div className="sc"><div className="sl">Einnahmen Ist</div><div className="sv" style={{fontSize:24,color:"#5a6e4a"}}>{chfRund(pk.einnahmen).replace("CHF ","")}</div><div className="sn" style={{color:"#8a8174"}}>von max. {chf(ppTot.max)}</div></div>
           <div className="sc"><div className="sl">Leerstand</div><div className="sv" style={{fontSize:24,color:ppTot.leer>0?"#9b4a3e":"#5a6e4a"}}>{ppTot.leer>0?"−":""}{chf(ppTot.leer).replace("CHF ","")}</div><div className="sn" style={{color:"#8a8174"}}>{ppZeilen.filter(z=>!z.vermietet).length} frei</div></div>
           </>) : <div className="sc"><div className="sl">Frei</div><div className="sv" style={{fontSize:24}}>{ppZeilen.filter(z=>!z.vermietet).length}</div><div className="sn" style={{color:"#8a8174"}}>Parkplätze</div></div>}
           {!istAdmin && <><div className="sc"><div className="sl">Plätze</div><div className="sv" style={{fontSize:24}}>{ppZeilen.length}</div><div className="sn" style={{color:"#8a8174"}}>aktiv</div></div><div className="sc"><div className="sl">Ab später</div><div className="sv" style={{fontSize:24}}>{ppZukunft.length}</div><div className="sn" style={{color:"#8a8174"}}>Parkplätze</div></div></>}
         </div>
-        {ppZeilen.filter(z=>!z.vermietet).length>0 && <div className="warn">⚠ <strong>{ppZeilen.filter(z=>!z.vermietet).length} {ppZeilen.filter(z=>!z.vermietet).length===1?"Parkplatz":"Parkplätze"} frei:</strong> {ppZeilen.filter(z=>!z.vermietet).map(z=>`${z.kurz} (${chf(+z.p.miete_verkauf||0)}/Mt.)`).join(" · ")}</div>}
+        {ppZeilen.filter(z=>!z.vermietet).length>0 && <div className="warn"><strong>{ppZeilen.filter(z=>!z.vermietet).length} {ppZeilen.filter(z=>!z.vermietet).length===1?"Parkplatz":"Parkplätze"} frei:</strong> {ppZeilen.filter(z=>!z.vermietet).map(z=>`${z.kurz} (${chf(+z.p.miete_verkauf||0)}/Mt.)`).join(" · ")}</div>}
       </>)}
 
-      {neueBewerber.length>0&&<div className="warn klickbar" onClick={()=>navigateTo&&navigateTo("bewerber")}>📋 <strong>{neueBewerber.length} Bewerber</strong> warten auf Bearbeitung<span className="pfeil">Öffnen →</span></div>}
-      {baldEnde.length>0&&<div className="warn-r">🗓 <strong>Mietende &lt;60 Tage:</strong> {baldEnde.map(a=>{const d=parseDMY(a.mietende);return `${a.id} → ${a.mietende} (${Math.ceil((d-heute)/86400000)}d)`;}).join(" · ")}</div>}
+      {neueBewerber.length>0&&<div className="warn klickbar" onClick={()=>navigateTo&&navigateTo("bewerber")}><strong>{neueBewerber.length} Bewerber</strong> warten auf Bearbeitung<span className="pfeil">Öffnen →</span></div>}
+      {baldEnde.length>0&&<div className="warn-r"><strong>Mietende &lt;60 Tage:</strong> {baldEnde.map(a=>{const d=parseDMY(a.mietende);return `${a.id} → ${a.mietende} (${Math.ceil((d-heute)/86400000)}d)`;}).join(" · ")}</div>}
 
       {!istAdmin && <BelegungOps wgApts={wgApts} wgAptsZukunft={wgAptsZukunft} rooms={rooms} ppZeilen={ppZeilen} ppZukunft={ppZukunft} navigateTo={navigateTo}/>}
       {istAdmin && (<>
@@ -972,7 +973,7 @@ function Dashboard({istAdmin=true,parkVertraege=[],loadParkVertraege,parkplaetze
           <tfoot>
             <tr style={{borderTop:"2px solid #1a1814"}}>
               <td colSpan={6} style={{fontWeight:700,paddingTop:14}}>Total WGs + Wohnungen</td>
-              <td style={{textAlign:"right",fontWeight:700,paddingTop:14}}>{chf(wgAusgaben)}</td>
+              <td style={{textAlign:"right",fontWeight:700,paddingTop:14}}>{chfRund(wgAusgaben)}</td>
               {/* Einnahmen IST/MAX: inkl. Strom, ohne Servicegebühr (Servicegebühr steht separat) */}
               <td style={{textAlign:"right",fontWeight:700,color:"#5a6e4a",paddingTop:14}}>{chf(wgEinnahmenIst - wgAufschlag)}</td>
               <td style={{textAlign:"right",fontWeight:700,color:"#8a8174",paddingTop:14}}>{chf(wgEinnahmenMax - wgAufschlag)}</td>
@@ -980,9 +981,9 @@ function Dashboard({istAdmin=true,parkVertraege=[],loadParkVertraege,parkplaetze
               <td style={{textAlign:"right",fontWeight:700,color:(wgMargeIst-wgAufschlag)>=0?"#5a6e4a":"#9b4a3e",paddingTop:14}}>{(wgMargeIst-wgAufschlag)>=0?"+":""}{chf(wgMargeIst - wgAufschlag)}</td>
               <td style={{textAlign:"right",fontWeight:700,color:"#1a1814",paddingTop:14}}>+{chf(wgMargeMax - wgAufschlag)}</td>
               {/* Servicegebühr: separat */}
-              <td style={{textAlign:"right",fontWeight:700,color:"#5a6e4a",paddingTop:14}}>+{chf(wgAufschlag)}</td>
+              <td style={{textAlign:"right",fontWeight:700,color:"#5a6e4a",paddingTop:14}}>+{chfRund(wgAufschlag)}</td>
               {/* Marge Total: Marge MAX + Servicegebühr = alles inklusive bei Vollbelegung */}
-              <td style={{textAlign:"right",fontWeight:700,color:wgMargeMax>=0?"#5a6e4a":"#9b4a3e",paddingTop:14}}>{wgMargeMax>=0?"+":""}{chf(wgMargeMax)}</td>
+              <td style={{textAlign:"right",fontWeight:700,color:wgMargeMax>=0?"#5a6e4a":"#9b4a3e",paddingTop:14}}>{wgMargeMax>=0?"+":""}{chfRund(wgMargeMax)}</td>
               <td style={{paddingTop:14}}><span style={{fontSize:11,color:"#8a8174"}}>{wgAuslastung}%</span></td>
             </tr>
           </tfoot>
