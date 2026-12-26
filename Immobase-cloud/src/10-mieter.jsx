@@ -1407,7 +1407,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
                   <div style={{fontWeight:700,color:"#3d4f2f",marginBottom:6}}>✓ Verlängerung verschickt</div>
                   <div>Der Mieter hat eine E-Mail zum Unterschreiben erhalten{nachResult.emailSent?"":" (E-Mail-Status unklar, bitte prüfen)"}.</div>
                   {nachResult.waStatus && nachResult.waStatus!=="nicht_gewuenscht" && <div>WhatsApp: {({gesendet:"zusätzlich per WhatsApp gesendet", accepted:"zusätzlich per WhatsApp gesendet", keine_nummer:"nicht gesendet, keine gültige Nummer", testmodus:"nicht gesendet (Testmodus)", aus:"nicht eingerichtet", schon_gesendet:"wurde schon gesendet", fehler:"Fehler beim Senden"})[nachResult.waStatus]||nachResult.waStatus}</div>}
-                  <div style={{marginTop:6,fontSize:11.5,color:"var(--muted)"}}>Signatur-Link: {nachResult.signUrl}</div>
+                  {nachResult.signUrl && <div style={{display:"flex",gap:16,marginTop:8}}><button type="button" onClick={()=>navigator.clipboard.writeText(nachResult.signUrl).then(()=>alert("Link kopiert")).catch(()=>alert("Kopieren fehlgeschlagen"))} style={{fontSize:12,color:"#5a5249",background:"none",border:"none",padding:0,cursor:"pointer",fontFamily:"inherit",textDecoration:"underline",textDecorationColor:"#d8d0c0",textUnderlineOffset:3}}>Link kopieren</button><a href={nachResult.signUrl} target="_blank" rel="noopener noreferrer" style={{fontSize:12,color:"#5a5249",textDecoration:"underline",textDecorationColor:"#d8d0c0",textUnderlineOffset:3}}>Unterschriftsseite öffnen</a></div>}
                 </>) : (<>
                   <div style={{fontWeight:700,color:"var(--error)",marginBottom:6}}>Fehler</div>
                   <div>{nachResult.error}</div>
@@ -1424,46 +1424,10 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
                 const verl = (contracts||[]).filter(c => (c.tenantId===t.id || (c.mieterEmail && t.email && c.mieterEmail.toLowerCase().trim()===t.email.toLowerCase().trim())) && c.contractType==="verlaengerung").sort((a,b)=>(b.createdAt||"").localeCompare(a.createdAt||""));
                 if (verl.length===0) return null;
                 const aktiv = verl.filter(c=>!["zurueckgezogen","abgelaufen"].includes(c.status));
-                const sColors = {
-                  "gesendet":{bg:"#fdf2e0",color:"#7a5c3c",border:"#e8c89c",label:"⏱ Gesendet"},
-                  "geoeffnet":{bg:"#fdf2e0",color:"#7a5c3c",border:"#e8c89c",label:"👁 Geöffnet"},
-                  "geoeffnet_ungelesen":{bg:"#fdf2e0",color:"#7a5c3c",border:"#e8c89c",label:"👁 Geöffnet"},
-                  "mieter_signiert":{bg:"#e6eef6",color:"#2c4a6e",border:"#b0c8e0",label:"✍ Wartet auf Gegenzeichnung"},
-                  "signiert":{bg:"#e8efde",color:"#3a5230",border:"#c5d5b0",label:"✓ Signiert"},
-                  "abgeschlossen":{bg:"#e8efde",color:"#3a5230",border:"#c5d5b0",label:"✓ Abgeschlossen"},
-                  "zurueckgezogen":{bg:"#f0ebe1",color:"#7a5c3c",border:"#d8d0c0",label:"✕ Zurückgezogen"},
-                  "abgelaufen":{bg:"#fbeae6",color:"#8a3a2e",border:"#e8c5be",label:"⌛ Abgelaufen"},
-                };
                 return (
-                  <div style={{marginBottom:16,padding:"14px 16px",background:aktiv.length>0?"#fdf2e0":"#fafaf7",border:`1px solid ${aktiv.length>0?"#e8c89c":"#e1d8c5"}`,borderRadius:8}}>
-                    <div style={{fontSize:9.5,color:"#7a5c3c",textTransform:"uppercase",letterSpacing:".25em",marginBottom:10,fontWeight:600}}>{aktiv.length>0?"Verschickte Verlängerungen":"Frühere Verlängerungen"}</div>
-                    {verl.map((c,idx)=>{
-                      const sc=sColors[c.status]||{bg:"#f0ebe1",color:"#5a5249",border:"#d8d0c0",label:c.status||"?"};
-                      const isA=["gesendet","geoeffnet","geoeffnet_ungelesen"].includes(c.status);
-                      return (
-                        <div key={c.id} style={{background:"#fefcf7",border:"1px solid #e1d8c5",borderRadius:6,padding:"10px 12px",marginBottom:idx<verl.length-1?8:0}}>
-                          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6,flexWrap:"wrap",gap:6}}>
-                            <span style={{fontSize:12,color:"#3a352d",fontWeight:600}}>Verlängerung{c.sentAt?` · ${new Date(c.sentAt).toLocaleDateString("de-CH")}`:""}</span>
-                            <span style={{display:"inline-block",padding:"2px 8px",borderRadius:10,background:sc.bg,color:sc.color,border:`1px solid ${sc.border}`,fontSize:10,fontWeight:600}}>{sc.label}</span>
-                          </div>
-                          {c.signUrl && (
-                            <div style={{display:"flex",gap:5,marginBottom:6,alignItems:"center",flexWrap:"wrap"}}>
-                              <div style={{fontSize:10.5,fontFamily:"monospace",color:"#3a352d",background:"#f5efe4",padding:"3px 7px",borderRadius:3,flex:"1 1 180px",wordBreak:"break-all",minWidth:0}}>{c.signUrl}</div>
-                              <button type="button" onClick={()=>{navigator.clipboard.writeText(c.signUrl).then(()=>alert("Link kopiert!")).catch(()=>alert("Kopieren fehlgeschlagen"));}} style={{fontSize:10,padding:"3px 8px",background:"#f0ebe1",color:"#4a4439",border:"1px solid #d8d0c0",borderRadius:3,cursor:"pointer",flexShrink:0}}>📋 Kopieren</button>
-                              <a href={c.signUrl} target="_blank" rel="noopener noreferrer" style={{fontSize:10,padding:"3px 8px",background:"#e8efde",color:"#3a5230",border:"1px solid #c5d5b0",borderRadius:3,textDecoration:"none",flexShrink:0}}>↗ Öffnen</a>
-                            </div>
-                          )}
-                          {isA && (
-                            <div style={{display:"flex",justifyContent:"flex-end",gap:5}}>
-                              <button type="button" onClick={async()=>{ if(!confirm("Verlängerung zurückziehen? Der Link wird ungültig.")) return; try{ await withdrawContract(c.id);}catch(e){} }} style={{fontSize:10.5,padding:"4px 10px",background:"#fbeae6",color:"#8a3a2e",border:"1px solid #e8c5be",borderRadius:4,cursor:"pointer"}}>✕ Zurückziehen</button>
-                            </div>
-                          )}
-                          {c.status==="mieter_signiert" && (
-                            <div style={{display:"flex",justifyContent:"flex-end",gap:5}}><CountersignButton contract={c} onDone={loadContracts}/></div>
-                          )}
-                        </div>
-                      );
-                    })}
+                  <div style={{marginBottom:16}}>
+                    <div style={{fontSize:12,fontWeight:600,color:"#2a2620",marginBottom:8}}>{aktiv.length>0?"Verschickte Verlängerungen":"Frühere Verlängerungen"}</div>
+                    {verl.map(c => <VertragKarte key={c.id} kompakt c={c} onReload={loadContracts} onWithdraw={withdrawContract} />)}
                   </div>
                 );
               })()}
@@ -1825,17 +1789,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
               </div>
             )}
             
-            {tvResult && tvResult.success && (
-              <div style={{marginTop:14,padding:"14px 16px",background:"#e8f3ed",border:"1px solid #a5d4b8",borderRadius:8}}>
-                <div style={{fontWeight:600,fontSize:13,color:"#1a5a32",marginBottom:6}}>✓ Vertrag erfolgreich gesendet</div>
-                <div style={{fontSize:11.5,color:"#2d5e44",lineHeight:1.55}}>
-                  {tvResult.emailSent ? `Email gesendet an ${t.email}` : "⚠ Email-Versand fehlgeschlagen - manuell nachsenden"}
-                </div>
-                <div style={{fontSize:11.5,color:"#2d5e44",marginTop:6}}>
-                  Sign-Link: <a href={tvResult.signUrl} target="_blank" style={{color:"#1a5a32",textDecoration:"underline"}}>{tvResult.signUrl}</a>
-                </div>
-              </div>
-            )}
+            {tvResult && tvResult.success && <VersandErfolg email={t.email} emailOk={tvResult.emailSent} signUrl={tvResult.signUrl} />}
             
             {tvResult && !tvResult.success && (
               <div style={{marginTop:14,padding:"14px 16px",background:"#fdecec",border:"1px solid #f0a5a5",borderRadius:8}}>

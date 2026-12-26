@@ -522,6 +522,24 @@ function vertragObjektText(c){
   return adr || c.aptId || "";
 }
 function vtDatum(iso, mitZeit){ if(!iso) return ""; const d=new Date(iso); if(isNaN(d)) return ""; const t=d.toLocaleDateString("de-CH",{day:"2-digit",month:"2-digit",year:"numeric"}); return mitZeit ? t+", "+d.toLocaleTimeString("de-CH",{hour:"2-digit",minute:"2-digit"}) : t; }
+// Erfolgsmeldung nach dem Versand eines Vertrags (statt rohem Link)
+function VersandErfolg({ titel, email, emailOk, signUrl, zusatz }){
+  const link = { fontSize: 12, color: "#5a5249", background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: "inherit", textDecoration: "underline", textDecorationColor: "#d8d0c0", textUnderlineOffset: 3 };
+  return (
+    <div style={{ marginTop: 14, background: "#fff", border: "1px solid #efe9de", borderRadius: 14, boxShadow: "0 1px 2px rgba(42,38,32,.04), 0 6px 24px rgba(42,38,32,.05)", padding: "16px 18px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, fontWeight: 600, color: "#2a2620" }}><span style={{ width: 8, height: 8, borderRadius: "50%", background: "#5f7f55" }} />{titel || "Vertrag verschickt"}</div>
+      <div style={{ fontSize: 12.5, color: "#6e675c", marginTop: 6, lineHeight: 1.5 }}>
+        {emailOk ? <>Der Link zum Unterschreiben ging per E-Mail{email ? <> an <span style={{ color: "#2a2620" }}>{email}</span></> : null}.</> : <span style={{ color: "#9b4a3e" }}>Die E-Mail konnte nicht gesendet werden. Kopiere den Link und schick ihn selbst.</span>}
+        {zusatz ? <div style={{ marginTop: 2 }}>{zusatz}</div> : null}
+      </div>
+      {signUrl && <div style={{ display: "flex", gap: 16, marginTop: 10 }}>
+        <button type="button" style={link} onClick={() => navigator.clipboard.writeText(signUrl).then(() => alert("Link kopiert")).catch(() => alert("Kopieren fehlgeschlagen"))}>Link kopieren</button>
+        <a href={signUrl} target="_blank" rel="noopener noreferrer" style={link}>Unterschriftsseite öffnen</a>
+      </div>}
+    </div>
+  );
+}
+
 function VertragKarte({ c, onReload, onWithdraw, onDelete, onSigned, kompakt }){
   const [mehr, setMehr] = useState(false);
   const typName = VERTRAG_TYP_NAMEN[c.contractType] || "Vertrag";
@@ -533,64 +551,68 @@ function VertragKarte({ c, onReload, onWithdraw, onDelete, onSigned, kompakt }){
   const schritte = [
     { label: "Gesendet", datum: c.sentAt || c.createdAt, ok: true },
     { label: "Geöffnet", datum: c.openedAt, ok: geoeffnet },
-    { label: "Mieter unterschrieben", datum: c.signedAt, ok: mieterOk },
+    { label: "Unterschrieben", datum: c.signedAt, ok: mieterOk },
     { label: "Gegengezeichnet", datum: c.countersignedAt || (fertig ? c.updatedAt : null), ok: fertig },
   ];
   const aktuell = schritte.findIndex(x => !x.ok);
-  const farbe = aus ? "#a39b8c" : "#5a7c5e";
-  const pill = aus ? (c.status === "abgelaufen" ? ["Abgelaufen","#fbeae6","#8a3a2e"] : ["Zurückgezogen","#f0ebe1","#7a5c3c"])
-    : fertig ? ["Gültig","#e8efde","#3a5230"]
-    : c.status === "mieter_signiert" ? ["Bitte gegenzeichnen","#e6eef6","#2c4a6e"]
-    : ["Wartet auf Mieter","#fdf2e0","#7a5c3c"];
-  const hinweis = aus ? (c.status === "abgelaufen" ? "Der Link ist abgelaufen, ohne dass unterschrieben wurde." : "Dieser Vertrag wurde zurückgezogen, der Link ist ungültig.")
+  const ink = aus ? "#bdb5a6" : "#2a2620";
+  const pill = aus ? (c.status === "abgelaufen" ? ["Abgelaufen", "#a39b8c"] : ["Zurückgezogen", "#a39b8c"])
+    : fertig ? ["Gültig", "#5f7f55"]
+    : c.status === "mieter_signiert" ? ["Gegenzeichnen", "#2c4a6e"]
+    : ["Wartet auf Mieter", "#a3803f"];
+  const name = c.mieterVorname || "Der Mieter";
+  const hinweis = aus ? (c.status === "abgelaufen" ? "Der Link ist abgelaufen, ohne dass unterschrieben wurde." : "Zurückgezogen, der Link ist ungültig.")
     : fertig ? `Beidseitig unterschrieben${c.countersignedAt ? " am " + vtDatum(c.countersignedAt) : ""}. Der Vertrag ist gültig.`
-    : c.status === "mieter_signiert" ? `${c.mieterVorname || "Der Mieter"} hat am ${vtDatum(c.signedAt)} unterschrieben. Jetzt fehlt nur noch deine Gegenzeichnung.`
-    : geoeffnet ? `${c.mieterVorname || "Der Mieter"} hat den Vertrag geöffnet, aber noch nicht unterschrieben.${c.expiresAt ? " Link gültig bis " + vtDatum(c.expiresAt) + "." : ""}`
-    : `Noch nicht geöffnet.${c.expiresAt ? " Link gültig bis " + vtDatum(c.expiresAt) + "." : ""}`;
+    : c.status === "mieter_signiert" ? `${name} hat am ${vtDatum(c.signedAt)} unterschrieben, es fehlt nur noch deine Gegenzeichnung.`
+    : geoeffnet ? `${name} hat den Vertrag geöffnet, aber noch nicht unterschrieben.${c.expiresAt ? " Gültig bis " + vtDatum(c.expiresAt) + "." : ""}`
+    : `Noch nicht geöffnet.${c.expiresAt ? " Gültig bis " + vtDatum(c.expiresAt) + "." : ""}`;
   const pdfs = Array.isArray(c.signedPdfs) ? c.signedPdfs.filter(x => x && x.path) : [];
   const oeffnePdf = async (x) => { const w = window.open("", "_blank"); try { const { data } = await supabase.storage.from("contracts").createSignedUrl(x.path, 600); if (data && data.signedUrl) { if (w) w.location = data.signedUrl; else window.open(data.signedUrl, "_blank"); } else if (w) w.close(); } catch (_) { if (w) w.close(); } };
   const aktiv = ["gesendet","geoeffnet","geoeffnet_ungelesen","mieter_signiert"].includes(c.status);
-  const knopf = { fontSize: 11, padding: "5px 11px", borderRadius: 6, border: "1px solid #d8d0c0", background: "#fff", color: "#4a4439", cursor: "pointer", textDecoration: "none", fontFamily: "inherit", whiteSpace: "nowrap" };
+  const link = { fontSize: 12, color: "#5a5249", background: "none", border: "none", padding: "4px 2px", cursor: "pointer", fontFamily: "inherit", textDecoration: "underline", textDecorationColor: "#d8d0c0", textUnderlineOffset: 3, whiteSpace: "nowrap" };
   return (
-    <div style={{ background: "#fff", border: "1px solid " + (c.status === "mieter_signiert" ? "#b0c8e0" : "#e6dfd1"), borderRadius: 10, padding: kompakt ? "11px 12px" : "14px 16px", marginBottom: 10, opacity: aus ? .75 : 1 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8, flexWrap: "wrap" }}>
+    <div style={{ background: "#fff", borderRadius: 14, border: "1px solid #efe9de", boxShadow: "0 1px 2px rgba(42,38,32,.04), 0 6px 24px rgba(42,38,32,.05)", padding: kompakt ? "14px 16px 12px" : "18px 20px 14px", marginBottom: 12, opacity: aus ? .8 : 1 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, flexWrap: "wrap" }}>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 13.5, fontWeight: 700, color: "#2a2620" }}>{typName}</div>
-          <div style={{ fontSize: 11.5, color: "#8a8174", marginTop: 2 }}>{[objekt, c.createdAt ? "erstellt " + vtDatum(c.createdAt) : ""].filter(Boolean).join(" · ")}</div>
+          <div style={{ fontSize: 14, fontWeight: 600, color: "#2a2620", letterSpacing: "-.01em" }}>{typName}</div>
+          <div style={{ fontSize: 12.5, color: "#7a7062", marginTop: 2 }}>{objekt || "–"}</div>
+          <div style={{ fontSize: 11.5, color: "#a39b8c", marginTop: 1 }}>{c.createdAt ? "Erstellt am " + vtDatum(c.createdAt) : ""}</div>
         </div>
-        <span style={{ padding: "4px 11px", borderRadius: 20, background: pill[1], color: pill[2], fontSize: 11, fontWeight: 700, whiteSpace: "nowrap" }}>{pill[0]}</span>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 500, color: pill[1], whiteSpace: "nowrap" }}><span style={{ width: 7, height: 7, borderRadius: "50%", background: pill[1] }} />{pill[0]}</span>
       </div>
-      <div style={{ display: "flex", margin: "14px 0 10px", position: "relative" }}>
+      <div style={{ display: "flex", margin: "16px 0 12px" }}>
         {schritte.map((x, i) => {
           const istAkt = !aus && i === aktuell;
           return (
             <div key={i} style={{ flex: 1, position: "relative", textAlign: "center", minWidth: 0 }}>
-              {i > 0 && <div style={{ position: "absolute", zIndex: 0, top: 7, right: "50%", width: "100%", height: 2, background: x.ok ? farbe : "#e6dfd1" }} />}
-              <div style={{ position: "relative", zIndex: 1, width: 16, height: 16, borderRadius: "50%", margin: "0 auto", background: x.ok ? farbe : "#fff", border: "2px solid " + (x.ok ? farbe : istAkt ? "#c9a35a" : "#ddd5c5"), boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center" }}>{x.ok && <svg width="9" height="9" viewBox="0 0 10 10"><path d="M2 5.2l2 2L8 3" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>}</div>
-              <div style={{ fontSize: 10.5, marginTop: 5, color: x.ok ? "#3a352d" : istAkt ? "#8a6a2e" : "#a39b8c", fontWeight: istAkt ? 700 : 600, lineHeight: 1.25, padding: "0 2px" }}>{x.label}</div>
-              <div style={{ fontSize: 10, color: "#a39b8c", marginTop: 2, minHeight: 12 }}>{x.ok && x.datum ? vtDatum(x.datum) : ""}</div>
+              {i > 0 && <div style={{ position: "absolute", zIndex: 0, top: 4, right: "50%", width: "100%", height: 1, background: x.ok ? ink : "#e6dfd1" }} />}
+              <div style={{ position: "relative", zIndex: 1, width: 9, height: 9, borderRadius: "50%", margin: "0 auto", background: x.ok ? ink : "#fff", border: "1.5px solid " + (x.ok ? ink : istAkt ? "#a3803f" : "#ddd5c5"), boxSizing: "border-box" }} />
+              <div style={{ fontSize: 11, marginTop: 7, color: x.ok ? "#3a352d" : istAkt ? "#a3803f" : "#b5ad9e", fontWeight: x.ok || istAkt ? 500 : 400, lineHeight: 1.25, padding: "0 2px" }}>{x.label}</div>
+              <div style={{ fontSize: 10.5, color: "#a39b8c", marginTop: 1, minHeight: 13 }}>{x.ok && x.datum ? vtDatum(x.datum) : ""}</div>
             </div>
           );
         })}
       </div>
-      <div style={{ fontSize: 12, color: "#5a5249", background: "#faf7f1", borderRadius: 6, padding: "7px 10px", lineHeight: 1.45 }}>{hinweis}</div>
-      <div style={{ display: "flex", gap: 6, marginTop: 10, flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end" }}>
-        <CountersignButton contract={c} onDone={onReload} onSigned={onSigned} />
-        {pdfs.map((x, i) => <button key={i} type="button" onClick={() => oeffnePdf(x)} style={knopf}>📄 {x.name || (x.type === "amz" ? "Anfangsmietzins" : "Vertrag")}</button>)}
-        {aktiv && c.status !== "mieter_signiert" && c.signUrl && <button type="button" onClick={() => { navigator.clipboard.writeText(c.signUrl).then(() => alert("Link kopiert")).catch(() => alert("Kopieren fehlgeschlagen")); }} style={knopf}>🔗 Link kopieren</button>}
-        {(onWithdraw || onDelete) && <button type="button" onClick={() => setMehr(v => !v)} style={{ ...knopf, padding: "5px 9px" }} title="Weitere Aktionen">⋯</button>}
+      <div style={{ fontSize: 12.5, color: "#6e675c", lineHeight: 1.5, paddingTop: 10, borderTop: "1px solid #f3efe7" }}>{hinweis}</div>
+      <div style={{ display: "flex", gap: 14, marginTop: 8, flexWrap: "wrap", alignItems: "center" }}>
+        {pdfs.map((x, i) => <button key={i} type="button" onClick={() => oeffnePdf(x)} style={link}>{x.name || (x.type === "amz" ? "Anfangsmietzins" : "Vertrag")} (PDF)</button>)}
+        {aktiv && c.status !== "mieter_signiert" && c.signUrl && <button type="button" onClick={() => { navigator.clipboard.writeText(c.signUrl).then(() => alert("Link kopiert")).catch(() => alert("Kopieren fehlgeschlagen")); }} style={link}>Link kopieren</button>}
+        <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8 }}>
+          {(onWithdraw || onDelete) && <button type="button" onClick={() => setMehr(v => !v)} style={{ ...link, textDecoration: "none", fontSize: 16, color: "#a39b8c", padding: "0 6px" }} title="Weitere Aktionen">⋯</button>}
+          <CountersignButton contract={c} onDone={onReload} onSigned={onSigned} />
+        </div>
       </div>
       {mehr && (
-        <div style={{ display: "flex", gap: 6, marginTop: 8, justifyContent: "flex-end", flexWrap: "wrap" }}>
-          {aktiv && c.signUrl && <a href={c.signUrl} target="_blank" rel="noopener noreferrer" style={knopf}>↗ Unterschriftsseite öffnen</a>}
+        <div style={{ display: "flex", gap: 16, marginTop: 6, justifyContent: "flex-end", flexWrap: "wrap" }}>
+          {aktiv && c.signUrl && <a href={c.signUrl} target="_blank" rel="noopener noreferrer" style={link}>Unterschriftsseite öffnen</a>}
           {aktiv && onWithdraw && <button type="button" onClick={async () => {
             if (!confirm(`Vertrag zurückziehen?${c.status === "mieter_signiert" ? "\n\nACHTUNG: Der Mieter hat bereits unterschrieben. Der Vertrag wird nicht gegengezeichnet und ist damit hinfällig." : ""}\n\n${typName}\nGesendet: ${vtDatum(c.sentAt) || "-"}\n\nDer Link wird ungültig. Kann nicht rückgängig gemacht werden.`)) return;
             try { await onWithdraw(c.id); } catch (e) {}
-          }} style={{ ...knopf, color: "#8a3a2e", borderColor: "#e8c5be", background: "#fbeae6" }}>✕ Zurückziehen</button>}
+          }} style={{ ...link, color: "#9b4a3e", textDecorationColor: "#e8c5be" }}>Zurückziehen</button>}
           {onDelete && <button type="button" onClick={async () => {
             if (!confirm(`Vertrag komplett löschen?\n\n${typName}\n\nDies löscht den Vertrag komplett aus der Datenbank. Kann nicht rückgängig gemacht werden.`)) return;
             try { await onDelete(c.id); } catch (e) {}
-          }} style={{ ...knopf, color: "#9b4a3e", borderColor: "#e0bcb0" }}>🗑 Löschen</button>}
+          }} style={{ ...link, color: "#9b4a3e", textDecorationColor: "#e8c5be" }}>Löschen</button>}
         </div>
       )}
     </div>
@@ -2562,17 +2584,7 @@ www.dthomes.ch`;
               </div>
             )}
             
-            {sendResult && sendResult.success && (
-              <div style={{marginTop:14,padding:"14px 16px",background:"#e8f3ed",border:"1px solid #a5d4b8",borderRadius:8}}>
-                <div style={{fontWeight:600,fontSize:13,color:"#1a5a32",marginBottom:6}}>✓ Vertrag erfolgreich gesendet</div>
-                <div style={{fontSize:11.5,color:"#2d5e44",lineHeight:1.55}}>
-                  {sendResult.emailSent ? `Email gesendet an ${b.email}` : "⚠ Email-Versand fehlgeschlagen - manuell nachsenden"}
-                </div>
-                <div style={{fontSize:11.5,color:"#2d5e44",marginTop:6}}>
-                  Sign-Link: <a href={sendResult.signUrl} target="_blank" style={{color:"#1a5a32",textDecoration:"underline"}}>{sendResult.signUrl}</a>
-                </div>
-              </div>
-            )}
+            {sendResult && sendResult.success && <VersandErfolg email={b.email} emailOk={sendResult.emailSent} signUrl={sendResult.signUrl} />}
             
             {sendResult && !sendResult.success && (
               <div style={{marginTop:14,padding:"14px 16px",background:"#fdecec",border:"1px solid #f0a5a5",borderRadius:8}}>
