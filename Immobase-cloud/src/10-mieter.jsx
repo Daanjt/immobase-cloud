@@ -840,15 +840,15 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
         {tenant?(
           <div className="card" style={{margin:0}}>
             <div className="detail-header" style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:12,gap:12,flexWrap:"wrap"}}>
-              <div style={{display:"flex",alignItems:"center",gap:11,minWidth:0,flex:"1 1 auto"}}><Av name={tenant.vorname} size={40}/><div style={{minWidth:0}}><div style={{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:16,color:"#1f1d18",wordBreak:"break-word"}}>{tenant.vorname} {tenant.nachname}</div><div style={{fontSize:11,color:"#8a8478",marginTop:2,display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}><span>{tenant.id}</span>{tenant.owner&&<span style={{fontSize:10,fontWeight:600,padding:"2px 7px",borderRadius:3,background:tenant.owner==="Daan"?"#e0e8f0":"#f0e6dc",color:tenant.owner==="Daan"?"#3a4d66":"#7a5c3c",letterSpacing:".05em"}}>👤 {tenant.owner}</span>}{tenant.status==="archiviert"&&<span style={{fontSize:10,fontWeight:600,padding:"2px 7px",borderRadius:3,background:"#e8e3d8",color:"#5a5249",letterSpacing:".05em"}}>📦 ARCHIVIERT</span>}</div></div></div>
+              <div style={{display:"flex",alignItems:"center",gap:11,minWidth:0,flex:"1 1 auto"}}><Av name={tenant.vorname} size={40}/><div style={{minWidth:0}}><div style={{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:16,color:"#1f1d18",wordBreak:"break-word"}}>{tenant.vorname} {tenant.nachname}</div><div style={{fontSize:11,color:"#8a8478",marginTop:2,display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}><span>{tenant.id}</span>{tenant.owner&&<span style={{fontSize:10,fontWeight:600,padding:"2px 7px",borderRadius:3,background:tenant.owner==="Daan"?"#e0e8f0":"#f0e6dc",color:tenant.owner==="Daan"?"#3a4d66":"#7a5c3c",letterSpacing:".05em"}}>{tenant.owner}</span>}{tenant.status==="archiviert"&&<span style={{fontSize:10,fontWeight:600,padding:"2px 7px",borderRadius:3,background:"#e8e3d8",color:"#5a5249",letterSpacing:".05em"}}>ARCHIVIERT</span>}</div></div></div>
               {(()=>{ const vm=istVermietung(); const darf=!vm||(vmRechte&&vmRechte.mieter.has(tenant.id)); if(vm&&!darf) return <div style={{fontSize:11.5,color:"#8a8174"}}>Mitbewohner · nur Ansicht</div>; return (
               <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
-                <button className="btn btn-g btn-sm" onClick={()=>{setForm({...tenant,_originalId:tenant.id});setEditing(true);}}>✏ Bearbeiten</button>
-                {<button className="btn btn-p btn-sm" title="Neuen Vertrag mit Parametern erstellen (z.B. Verlängerung) und verschicken" onClick={()=>openTenantVertrag(tenant)}>📝 Neuer Vertrag</button>}
-                {!vm && <button className="btn btn-g btn-sm" title="Verlängerung (Nachtrag) mit neuem Enddatum, gleiche Basis, zur Unterschrift" onClick={()=>openNachtrag(tenant)}>⏱ Verlängerung</button>}
-                {<button className="btn btn-s btn-sm" title="Kaution bei Evorest vorausgefüllt eröffnen" onClick={()=>window.open(buildEvorestUrl(tenant, apt, (partners||[]).find(p=>p.name===(apt&&apt.eigentuemer))), "_blank")}>💰 Evorest</button>}
+                <button className="btn btn-g btn-sm" onClick={()=>{setForm({...tenant,_originalId:tenant.id});setEditing(true);}}>Bearbeiten</button>
+                {<button className="btn btn-p btn-sm" title="Neuen Vertrag mit Parametern erstellen (z.B. Verlängerung) und verschicken" onClick={()=>openTenantVertrag(tenant)}>Neuer Vertrag</button>}
+                {!vm && <button className="btn btn-g btn-sm" title="Verlängerung (Nachtrag) mit neuem Enddatum, gleiche Basis, zur Unterschrift" onClick={()=>openNachtrag(tenant)}>Verlängerung</button>}
+                {<button className="btn btn-s btn-sm" title="Kaution bei Evorest vorausgefüllt eröffnen" onClick={()=>window.open(buildEvorestUrl(tenant, apt, (partners||[]).find(p=>p.name===(apt&&apt.eigentuemer))), "_blank")}>Evorest</button>}
                 {!vm && tenant.status!=="archiviert" && (
-                  <button className="btn btn-g btn-sm" onClick={()=>{setChangingRoom(tenant);setNewRoomId("");}}>🔄 Zimmer wechseln</button>
+                  <button className="btn btn-g btn-sm" onClick={()=>{setChangingRoom(tenant);setNewRoomId("");}}>Zimmer wechseln</button>
                 )}
                 {!vm && convertTenantToBewerber && (
                   <button className="btn btn-g btn-sm" title="Diesen Mieter zurueck in die Bewerber-Sektion verschieben" onClick={async()=>{
@@ -861,11 +861,11 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
                       const res = await convertTenantToBewerber(tenant);
                       if (res && res.ok) {
                         setSel(null);
-                        alert(`✓ ${name} wurde zurück in die Bewerber-Sektion verschoben.`);
+                        alert(`${name} wurde zurück in die Bewerber-Sektion verschoben.`);
                         navigateTo && navigateTo("bewerber", res.applicantId || null);
                       }
                     } catch(e) { alert("Fehler: " + (e.message||e)); }
-                  }} style={{color:"#3a4d66",borderColor:"#c0cdde"}}>↩ Zu Bewerber</button>
+                  }} style={{color:"#3a4d66",borderColor:"#c0cdde"}}>Zu Bewerber</button>
                 )}
                 {vm ? null : tenant.status==="archiviert" ? (
                   <>
@@ -873,18 +873,18 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
                       if (!confirm(`${tenant.vorname} ${tenant.nachname} wieder als aktiven Mieter reaktivieren?\n\nDanach kannst du ihn/sie einem Zimmer zuteilen.`)) return;
                       await updateTenant(tenant.id, {status:"aktiv", archivedAt:null});
                       setViewMode("aktiv");
-                      alert("✓ Mieter reaktiviert. Im Tab 'Zimmer' kannst du ein freies Zimmer zuweisen.");
+                      alert("Mieter reaktiviert. Im Tab 'Zimmer' kannst du ein freies Zimmer zuweisen.");
                     }}>↑ Reaktivieren</button>
                     <button className="btn btn-sm" onClick={async()=>{
                       const name = `${tenant.vorname} ${tenant.nachname}`;
-                      if (!confirm(`⚠ Archivierten Mieter ${name} ENDGÜLTIG LÖSCHEN?\n\nFolgende Daten werden permanent entfernt:\n• Mieter-Profil\n• Alle hochgeladenen Dokumente\n• Alle Zahlungen\n• Alle Übergabeprotokolle\n\nDieser Vorgang kann NICHT rückgängig gemacht werden.`)) return;
+                      if (!confirm(`Archivierten Mieter ${name} ENDGÜLTIG LÖSCHEN?\n\nFolgende Daten werden permanent entfernt:\n• Mieter-Profil\n• Alle hochgeladenen Dokumente\n• Alle Zahlungen\n• Alle Übergabeprotokolle\n\nDieser Vorgang kann NICHT rückgängig gemacht werden.`)) return;
                       if (!confirm(`Sicher? Tippe nochmal OK um ${name} unwiderruflich zu löschen.`)) return;
                       const ok = await deleteTenant(tenant.id);
                       if (ok) {
                         setSel(null);
-                        alert(`✓ ${name} und alle zugehörigen Daten wurden gelöscht.`);
+                        alert(`${name} und alle zugehörigen Daten wurden gelöscht.`);
                       }
-                    }} style={{background:"#fefcf7",color:"#9b4a3e",border:"1px solid #e0bcb0"}}>🗑 Löschen</button>
+                    }} style={{background:"#fefcf7",color:"#9b4a3e",border:"1px solid #e0bcb0"}}>Löschen</button>
                   </>
                 ) : (
                   <button className="btn btn-g btn-sm" onClick={async()=>{
@@ -899,15 +899,15 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
                       auszug: tenant.auszug || new Date().toLocaleDateString("de-CH"),
                     });
                     setSel(null);
-                    alert("✓ Mieter ins Archiv verschoben. Du findest ihn unter 'Alte Mieter'.");
-                  }} style={{color:"#9b6a4a",borderColor:"#d4c7a8"}}>📦 Archivieren</button>
+                    alert("Mieter ins Archiv verschoben. Du findest ihn unter 'Alte Mieter'.");
+                  }} style={{color:"#9b6a4a",borderColor:"#d4c7a8"}}>Archivieren</button>
                 )}
               </div>
               ); })()}
             </div>
             {tenant.status==="archiviert" && (
               <div style={{background:"#f5efe4",border:"1px solid #d4c7a8",borderRadius:7,padding:"10px 14px",marginBottom:14,fontSize:12,color:"#5a5249",lineHeight:1.5}}>
-                <div style={{fontWeight:600,marginBottom:3}}>📦 Archivierter Mieter</div>
+                <div style={{fontWeight:600,marginBottom:3}}>Archivierter Mieter</div>
                 <div style={{fontSize:11}}>
                   {tenant.archivedAt||tenant.archived_at ? `Archiviert am ${fmtDateDE(tenant.archivedAt||tenant.archived_at)}` : "Archiviert"} · 
                   Auszug: {tenant.auszug || "-"} · 
@@ -915,8 +915,8 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
                 </div>
               </div>
             )}
-            {room&&<div style={{background:"#fafaf7",border:"1px solid #2a2d3e",borderRadius:7,padding:"8px 12px",marginBottom:14,fontSize:12,display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:6}}>
-              <div>🏠 <strong><WohnungLink id={apt?.id}>{apt?.adresse}</WohnungLink></strong> · {apt?.vermietungsart==="wohnung"?<>Wohnung <strong><WohnungLink id={apt.id}/></strong></>:<>Zimmer <strong><ZimmerLink id={room.id}/></strong></>} · {chf(room.miete)}/Mt.</div>
+            {room&&<div style={{...MD_KARTE,padding:"10px 14px",marginBottom:14,fontSize:12,display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:6}}>
+              <div><strong><WohnungLink id={apt?.id}>{apt?.adresse}</WohnungLink></strong> · {apt?.vermietungsart==="wohnung"?<>Wohnung <strong><WohnungLink id={apt.id}/></strong></>:<>Zimmer <strong><ZimmerLink id={room.id}/></strong></>} · {chf(room.miete)}/Mt.</div>
               <div style={{display:"flex",gap:4}}>
                 {apt&&<button className="btn btn-g btn-sm" onClick={()=>navigateTo&&navigateTo("wohnungen",apt.id)} style={{fontSize:9}}>→ Wohnung</button>}
                 <button className="btn btn-g btn-sm" onClick={()=>navigateTo&&navigateTo("zimmer",room.id)} style={{fontSize:9}}>→ Zimmer</button>
@@ -1286,7 +1286,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
         return (
           <div className="ov" onClick={e=>e.target===e.currentTarget&&setChangingRoom(null)}>
             <div className="modal" style={{width:580,maxHeight:"90vh",overflowY:"auto"}}>
-              <div className="mt">🔄 Zimmer wechseln</div>
+              <div className="mt">Zimmer wechseln</div>
               <div style={{fontSize:13,color:"#4a4439",marginBottom:6}}>
                 <strong>{changingRoom.vorname} {changingRoom.nachname}</strong> ({changingRoom.id})
               </div>
@@ -1403,7 +1403,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
         return (
         <div className="ov" onClick={e=>e.target===e.currentTarget && !nachBusy && setNachModal(false)}>
           <div className="modal" style={{width:560,maxHeight:"90vh",overflowY:"auto"}}>
-            <div className="mt">⏱ Verlängerung · <MieterLink id={t.id}>{t.vorname} {t.nachname}</MieterLink></div>
+            <div className="mt">Verlängerung · <MieterLink id={t.id}>{t.vorname} {t.nachname}</MieterLink></div>
             <div style={{fontSize:11.5,color:"var(--muted)",marginBottom:16}}>Nachtrag zum bestehenden Untermietvertrag, gleiche Basis, nur neues Enddatum.</div>
             {nachResult ? (
               <div style={{padding:"16px 18px",borderRadius:8,background:nachResult.ok?"var(--green-soft)":"#f7e4e0",fontSize:13,lineHeight:1.6}}>

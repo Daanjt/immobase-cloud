@@ -271,7 +271,7 @@ function initialen(mail){
 function fmtDatum(v){
   const t=(v||"").toString().trim();
   if(!t) return "-";
-  const m=t.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const m=t.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|T)/);
   return m ? `${+m[3]}.${+m[2]}.${m[1]}` : t;
 }
 function parseDMY(s){if(!s)return null;const parts=s.split(".");if(parts.length===3)return new Date(+parts[2],+parts[1]-1,+parts[0]);return new Date(s);}

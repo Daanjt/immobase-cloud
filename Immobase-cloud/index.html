@@ -813,15 +813,21 @@ html,body{background:var(--bg)}
   /* Zahlungen: Tabelle wird auf dem Handy zu Karten (kein seitliches Scrollen) */
   .zahlungen-tabelle thead { display: none; }
   .zahlungen-tabelle, .zahlungen-tabelle tbody { display: block; width: 100%; }
-  .zahlungen-tabelle tr { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 12px 14px; }
-  .zahlungen-tabelle td { display: block; padding: 0 !important; text-align: left !important; min-width: 0; }
-  .zahlungen-tabelle td:nth-child(1) { grid-column: 1 / -1; }
-  .zahlungen-tabelle td:nth-child(2) { grid-column: 1; padding-left: 42px !important; }
-  .zahlungen-tabelle td:nth-child(3) { grid-column: 2; grid-row: 2; text-align: right !important; }
-  .zahlungen-tabelle td:nth-child(3) div { text-align: right !important; }
-  .zahlungen-tabelle td:nth-child(4) { grid-column: 1 / -1; padding-left: 42px !important; margin-top: 4px; }
-  .zahlungen-tabelle td:nth-child(5) { grid-column: 1 / -1; margin-top: 6px; }
-  .zahlungen-tabelle td:nth-child(5) > div { display: flex !important; justify-content: flex-start !important; }
+  .zahlungen-tabelle tr { display: grid; grid-template-columns: minmax(0,1fr); gap: 2px 14px; padding: 14px 16px; margin: 0; background: transparent; border: none; border-radius: 0; border-bottom: 1px solid #f3efe7 !important; }
+  .zahlungen-tabelle tr:last-child { border-bottom: none !important; }
+  .zahlungen-tabelle td { display: block !important; padding: 0 !important; margin: 0 !important; border: none !important; text-align: left !important; min-width: 0; font-size: 12.5px !important; }
+  .main .card.zahlungen-karte, .card.zahlungen-karte { padding: 0 !important; }
+  .zahlungen-tabelle td:nth-child(1) { grid-column: 1 / -1; grid-row: 1; margin-bottom: 4px !important; border: none !important; padding: 0 !important; }
+  .zahlungen-tabelle td:nth-child(1) div[style*="flex"] { flex-wrap: nowrap !important; }
+  .zahlungen-tabelle td:nth-child(1) div[style*="flex"] > div { min-width: 0; }
+  .zahlungen-tabelle td:nth-child(1) div[style*="flex"] > div > div[style*="flex"] { flex-wrap: wrap !important; }
+  .zahlungen-tabelle td:nth-child(2) { grid-column: 1 / -1; grid-row: 2; padding-left: 42px !important; }
+  .zahlungen-tabelle td:nth-child(3) { grid-column: 1 / -1; grid-row: 3; padding-left: 42px !important; margin-top: 6px !important; font-weight: 600 !important; }
+  .zahlungen-tabelle td:nth-child(3) div { text-align: left !important; white-space: normal !important; font-weight: 400; }
+  .zahlungen-tabelle td:nth-child(4) { grid-column: 1 / -1; padding-left: 42px !important; margin-top: 6px !important; }
+  .zahlungen-tabelle td:nth-child(5) { grid-column: 1 / -1; margin-top: 10px !important; }
+  .zahlungen-tabelle td:nth-child(5) > div { display: flex !important; flex-wrap: wrap !important; justify-content: flex-start !important; gap: 6px !important; }
+  .zahlungen-tabelle td:nth-child(5) .btn, .zahlungen-tabelle td:nth-child(5) button { flex: 0 0 auto !important; width: auto !important; min-height: 32px !important; padding: 6px 12px !important; }
   .zahlungen-tabelle td[colspan] { grid-column: 1 / -1; text-align: center !important; padding: 20px !important; }
 
   /* Globale Sicherheitsregel gegen Rand-Ueberlauf: alle Flex-Reihen duerfen auf

@@ -539,7 +539,7 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
       )}
       
       {/* STAT-CARDS: Status-Übersicht */}
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit, minmax(min(180px, 100%), 1fr))",gap:12,margin:"18px 0 10px"}}>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit, minmax(min(140px, 100%), 1fr))",gap:12,margin:"18px 0 10px"}}>
         <div className="card" style={{margin:0}}>
           <div style={{fontSize:9.5,color:"#8a8174",textTransform:"uppercase",letterSpacing:".25em",marginBottom:6,fontWeight:500}}>Bezahlt</div>
           <div style={{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:22,color:"#5a6e4a"}}>{anzahlBezahlt} <span style={{fontSize:13,color:"#8a8174",fontWeight:400}}>/ {rows.length}</span></div>
@@ -565,7 +565,7 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
       </div>
       
       {/* STAT-CARDS: Finanz-Übersicht */}
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit, minmax(min(220px, 100%), 1fr))",gap:12,marginBottom:18}}>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit, minmax(min(140px, 100%), 1fr))",gap:12,marginBottom:18}}>
         <div className="card" style={{margin:0}}>
           <div style={{fontSize:9.5,color:"#5a6e4a",textTransform:"uppercase",letterSpacing:".25em",marginBottom:6,fontWeight:500}}>Eingenommen</div>
           <div style={{fontFamily:"'Syne',sans-serif",fontWeight:800,fontSize:24,color:"#3a5230"}}>CHF {totalBezahlt.toLocaleString("de-CH", {minimumFractionDigits:2, maximumFractionDigits:2})}</div>
@@ -621,7 +621,7 @@ function Zahlungen({tenants, rooms, apts, payments, upsertPayment, deletePayment
       </div>
       
       {/* TABELLE */}
-      <div className="card" style={{margin:0,padding:0,overflow:"hidden"}}>
+      <div className="card zahlungen-karte" style={{margin:0,padding:0,overflow:"hidden"}}>
         <div style={{overflowX:"auto"}}>
           <table className="finance-table zahlungen-tabelle" style={{width:"100%",borderCollapse:"collapse"}}>
             <thead>
