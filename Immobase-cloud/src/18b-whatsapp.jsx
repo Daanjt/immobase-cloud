@@ -242,7 +242,7 @@ function WhatsAppPage({ tenants, bewerber, navigateTo }) {
       </div>
       <div className="wa-scroll">
         {laden && <div className="wa-leer">Lädt…</div>}
-        {!laden && !gefiltert.length && <div className="wa-leer">{suche.trim() ? "Nichts gefunden" : nurOffen ? "Alles beantwortet 🎉" : "Keine Chats"}</div>}
+        {!laden && !gefiltert.length && <div className="wa-leer">{suche.trim() ? "Nichts gefunden" : nurOffen ? "Alles beantwortet" : "Keine Chats"}</div>}
         {gefiltert.map(x => {
           const kk = kontakte[x.telefon];
           const name = (kk && kk.name) || x.name || x.telefon;
@@ -329,7 +329,7 @@ function WhatsAppPage({ tenants, bewerber, navigateTo }) {
         </div>}
         <textarea className="fi" rows={Math.min(8, Math.max(2, text.split("\n").length))} value={text} onChange={e => setText(e.target.value)}
           onKeyDown={e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!busy && fensterOffen && text.trim()) senden(); } }}
-          placeholder={fensterOffen ? "Nachricht schreiben… oder Stichpunkte eingeben und «✨ KI formulieren» klicken" : "Kein freier Text möglich"} disabled={!fensterOffen} style={{ fontFamily: "inherit", lineHeight: 1.45, margin: 0, resize: "none" }} />
+          placeholder={fensterOffen ? "Nachricht schreiben… oder Stichpunkte eingeben und «KI formulieren» klicken" : "Kein freier Text möglich"} disabled={!fensterOffen} style={{ fontFamily: "inherit", lineHeight: 1.45, margin: 0, resize: "none" }} />
         <div className="wa-knoepfe">
           <button className="btn btn-g btn-sm" style={{ width: "auto" }} disabled={!!busy || !fensterOffen} onClick={kiVorschlag}>{busy === "ki" ? "KI denkt…" : (text.trim() && !(vorschlag && text.trim() === String(vorschlag.antwort || "").trim()) ? "KI formulieren" : "KI-Vorschlag")}</button>
           <button className={"btn btn-sm " + (diktat === "auf" ? "btn-p" : "btn-g")} style={{ width: "auto" }} disabled={(!!busy || !fensterOffen || diktat === "tr")} title="Einsprechen, was du ungefähr sagen willst (auch Stichworte). Die KI macht daraus eine fertige Nachricht im Textfeld, die du vor dem Senden prüfen kannst." onClick={() => diktat === "auf" ? diktatStopp() : diktatStart()}>{diktat === "auf" ? "Stopp" : diktat === "tr" ? "Schreibt ab…" : "Diktieren"}</button>

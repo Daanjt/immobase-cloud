@@ -453,7 +453,7 @@ function Uebergaben({apts,rooms,tenants,bewerber,protokolle,navigateTo,updateTen
           </div>
           {reminders.length === 0 ? (
             <div style={{padding:"40px 20px",textAlign:"center",background:"#fefcf7",border:"1px solid #e1d8c5",borderRadius:8,color:"#8a8174"}}>
-              <div style={{fontSize:32,marginBottom:8}}>📅</div>
+              <div style={{marginBottom:8,color:"#c9bfae",display:"flex",justifyContent:"center"}}><NavIcon n="todos"/></div>
               <div style={{fontSize:14,fontWeight:600,color:"#5a6e4a",marginBottom:4}}>Keine Auszüge in den nächsten 3 Monaten</div>
               <div style={{fontSize:11}}>Mieter mit Auszugsdatum erscheinen hier ab 90 Tagen vorher.</div>
             </div>
@@ -478,7 +478,7 @@ function Uebergaben({apts,rooms,tenants,bewerber,protokolle,navigateTo,updateTen
                     </div>
                     <div style={{fontSize:12,color:"#8a8478",marginTop:2}}><WohnungLink id={r.apt?.id}>{r.apt?.adresse||"–"}</WohnungLink>{r.room?.id ? <> · <ZimmerLink id={r.room.id}>{r.room.id}</ZimmerLink></> : ""}</div>
                     <div style={{display:"flex",flexWrap:"wrap",gap:6,margin:"10px 0 12px"}}>
-                      <span style={{fontSize:11,fontWeight:600,padding:"3px 10px",borderRadius:999,background: r.kautionOffen ? "#fdebe5" : cat.bg,color: r.kautionOffen ? "#9b4a3e" : cat.color}}>{r.kautionOffen ? "Kautionsabrechnung offen" : cat.label}</span>
+                      <PillPunkt c={r.kautionOffen ? "#9b4a3e" : cat.color}>{r.kautionOffen ? "Kautionsabrechnung offen" : cat.label}</PillPunkt>
                       {r.aptEndsToo && <span style={{fontSize:11,fontWeight:600,padding:"3px 10px",borderRadius:999,background:"#efeae0",color:"#6e6656"}}>Hauptmietvertrag endet {r.apt?.mietende}</span>}
                     </div>
                     <div style={{display:"flex",alignItems:"center",gap:10,marginTop:"auto"}}>
@@ -542,7 +542,7 @@ function Uebergaben({apts,rooms,tenants,bewerber,protokolle,navigateTo,updateTen
             </>)}
             {startFor.zahlung && (!startFor.zahlung.kaution || !startFor.zahlung.miete) && (
               <div style={{fontSize:12.5,lineHeight:1.45,margin:"0 0 16px",background:"#fdf1e8",border:"1px solid #ecc9b0",color:"#8a4a2a",borderRadius:8,padding:"10px 12px"}}>
-                ⚠️ {[!startFor.zahlung.kaution && "Kaution", !startFor.zahlung.miete && "1. Miete"].filter(Boolean).join(" und ")} noch nicht als eingegangen erfasst. Die Mail enthält den Code der Schlüsselbox.
+                {[!startFor.zahlung.kaution && "Kaution", !startFor.zahlung.miete && "1. Miete"].filter(Boolean).join(" und ")} noch nicht als eingegangen erfasst. Die Mail enthält den Code der Schlüsselbox.
               </div>
             )}
             </>}
@@ -809,7 +809,7 @@ function Dashboard({istAdmin=true,parkVertraege=[],loadParkVertraege,parkplaetze
             <div style={{display:"flex",flexDirection:"column",gap:8}}>
               {pPendList.map(hp => (
                 <div key={"h"+hp.id} style={row}>
-                  <div style={{fontSize:12.5,color:"#3a352d",minWidth:0}}>🔑 <strong>Übernahmeprotokoll</strong>{nm(hp.mieterVorname,hp.mieterNachname)?` · ${nm(hp.mieterVorname,hp.mieterNachname)}`:""}{hp.submittedAt?<span style={{color:"#8a8478"}}> · eingereicht {new Date(hp.submittedAt).toLocaleDateString("de-CH")}</span>:null}</div>
+                  <div style={{fontSize:12.5,color:"#3a352d",minWidth:0}}><strong>Übernahmeprotokoll</strong>{nm(hp.mieterVorname,hp.mieterNachname)?` · ${nm(hp.mieterVorname,hp.mieterNachname)}`:""}{hp.submittedAt?<span style={{color:"#8a8478"}}> · eingereicht {new Date(hp.submittedAt).toLocaleDateString("de-CH")}</span>:null}</div>
                   <HandoverConfirmButton protocol={hp} onDone={loadHandoverProtocols} />
                 </div>
               ))}

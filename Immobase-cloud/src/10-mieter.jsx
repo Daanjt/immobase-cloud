@@ -42,7 +42,7 @@ function WgNamensschild({a, ms, vorschlag}){
           <div style={{fontWeight:600,fontSize:14}}>{a.adresse}{a.refnr?` · Wohnung ${a.refnr}`:""}</div>
           <div style={{fontSize:12,color:"#8a8174"}}>WG · {ms.length} Mieter{a.stockwerk?` · ${a.stockwerk}`:""}</div>
         </div>
-        {info && <span style={{background:bestellt?(veraltet?"#f6eedb":"#e8eadb"):"#fbeae6",color:bestellt?(veraltet?"#8a6d3b":"#3d4f2f"):"#a4442e",fontSize:11,fontWeight:700,padding:"3px 9px",borderRadius:10}}>{bestellt?(veraltet?"Bewohner geändert":"Bestellt"):"Noch nicht bestellt"}</span>}
+        {info && <PillPunkt c={bestellt?(veraltet?"#8a6a2e":"#4f6b45"):"#9b4a3e"}>{bestellt?(veraltet?"Bewohner geändert":"Bestellt"):"Noch nicht bestellt"}</PillPunkt>}
       </div>
       <div style={{background:"#faf8f3",border:"1px solid #efe7d6",borderRadius:8,padding:"12px 14px",marginTop:10,fontSize:13}}>
         {bestellt && <div style={{marginBottom:8}}><span style={{fontWeight:600}}>{info.namensschild}</span><span style={{color:"#3a5230",fontSize:11.5}}> · bestellt am {d(info.namensschild_bestellt_at)}</span>{veraltet && <div style={{fontSize:11.5,color:"#8a6d3b",marginTop:2}}>Die aktuellen Bewohner weichen ab. Bei Bedarf neu bestellen.</div>}</div>}
@@ -106,7 +106,7 @@ function NamensschilderPage({tenants, rooms, apts, navigateTo, loadAll}){
               <button onClick={()=>navigateTo&&navigateTo("mieter",t.id)} style={{background:"none",border:"none",padding:0,cursor:"pointer",fontWeight:600,fontSize:14,fontFamily:"inherit",color:"var(--ink)"}}>{`${t.vorname||""} ${t.nachname||""}`.trim()||t.id}</button>
               <div style={{fontSize:12,color:"#8a8174"}}>{a.adresse}{a.refnr?` · Wohnung ${a.refnr}`:""}{a.stockwerk?` · ${a.stockwerk}`:""}{t.einzug?` · Einzug ${t.einzug}`:""}</div>
             </div>
-            <span style={{background:ST[st][2],color:ST[st][1],fontSize:11,fontWeight:700,padding:"3px 9px",borderRadius:10}}>{ST[st][0]}</span>
+            <PillPunkt c={ST[st][1]}>{ST[st][0]}</PillPunkt>
           </div>
           {st==="offen" && <div style={{fontSize:12,color:"#8a8174",marginTop:6}}>{t.namensschild_erinnert_at?`Erinnert am ${d(t.namensschild_erinnert_at)}`:"Noch nicht erinnert"}</div>}
           {st!=="offen" && <MieterNamensschild key={t.id+(t.namensschild_bestellt_at||"")} tenant={t} onBestellt={loadAll}/>}
@@ -827,7 +827,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
                 <div style={{fontSize:10.5,color:"#8a8478",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>
                   {tRoom ? (
                     <>
-                      🏠 <strong style={{color:"#5a5249"}}><ZimmerLink id={tRoom.id}/></strong>
+                      <strong style={{color:"#5a5249"}}><ZimmerLink id={tRoom.id}/></strong>
                       {tApt && tApt.zimmer && <> · {tApt.zimmer} Zi.</>}
                       {tApt && tApt.stockwerk && <> · {tApt.stockwerk}</>}
                       {tApt && <> · {tApt.adresse}</>}
@@ -1203,7 +1203,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
             <label className="fl">ID <span style={{fontWeight:400,color:"#bab2a0",fontSize:10}}>(Format: T01, T02, …)</span></label>
             <input className="fi" value={form.id||""} onChange={F("id")} style={{fontFamily:"'JetBrains Mono',monospace",fontWeight:600}}/>
             <div style={{fontSize:10,color:"#bab2a0",marginTop:4,lineHeight:1.4}}>
-              ⚠️ ID-Änderung wirkt sich auf Zimmer-Zuordnung und Dokumente aus.
+              ID-Änderung wirkt sich auf Zimmer-Zuordnung und Dokumente aus.
             </div>
           </div>
           <div className="fg">

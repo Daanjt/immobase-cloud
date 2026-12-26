@@ -25,26 +25,26 @@ function TodoPage({tenants, apts, rooms, documents, todos, insertTodo, updateTod
   const dmHeute = new Date(); dmHeute.setHours(23,59,59,999);
   (tenants||[]).filter(t=>t.status!=="archiviert").forEach(t=>{
     const nm=`${t.vorname||""} ${t.nachname||""}`.trim()||t.id;
-    if(!hasDoc(t,"Untermietvertrag")) auto.push({id:"umv-"+t.id,icon:"📄",label:"Untermietvertrag fehlt",sub:nm,page:"mieter",target:t.id});
-    if(!hasDoc(t,"Anfangsmietzins")) auto.push({id:"amz-"+t.id,icon:"📄",label:"Anfangsmietzinsformular fehlt",sub:nm,page:"mieter",target:t.id});
-    if(!((t.schluesselAnzahl||t.schluesselNr||"").toString().trim())) auto.push({id:"key-"+t.id,icon:"🔑",label:"Schlüsselnummer fehlt",sub:nm,page:"mieter",target:t.id});
-    if((t.namensschild||"").trim() && !t.namensschild_bestellt_at) auto.push({id:"ns-"+t.id+"-"+(t.namensschild_at||""),icon:"🏷️",label:"Namensschild freigeben: "+t.namensschild,sub:nm,page:"mieter",target:t.id});
-    if(!(t.zivilstand||"").trim()) auto.push({id:"civ-"+t.id,icon:"👤",label:"Zivilstand fehlt",sub:nm,page:"mieter",target:t.id});
-    if((t.drittmeldungStatus||"offen")!=="gemeldet") auto.push({id:"dm-ez-"+t.id,icon:"📮",label:"Drittmeldung Einzug offen",sub:nm,page:"mieter",target:t.id});
-    if((t.uebergabeStatus||"offen")!=="erledigt" && !hasDoc(t,"Übergabeprotokoll") && !(handoverProtocols||[]).some(h=>h.tenant_id===t.id && ["accepted","abgeschlossen","completed"].includes(h.status))) auto.push({id:"hop-"+t.id,icon:"🔑",label:"Übergabeprotokoll fehlt",sub:nm,page:"mieter",target:t.id});
+    if(!hasDoc(t,"Untermietvertrag")) auto.push({id:"umv-"+t.id,icon:"dokumente",label:"Untermietvertrag fehlt",sub:nm,page:"mieter",target:t.id});
+    if(!hasDoc(t,"Anfangsmietzins")) auto.push({id:"amz-"+t.id,icon:"dokumente",label:"Anfangsmietzinsformular fehlt",sub:nm,page:"mieter",target:t.id});
+    if(!((t.schluesselAnzahl||t.schluesselNr||"").toString().trim())) auto.push({id:"key-"+t.id,icon:"uebergaben",label:"Schlüsselnummer fehlt",sub:nm,page:"mieter",target:t.id});
+    if((t.namensschild||"").trim() && !t.namensschild_bestellt_at) auto.push({id:"ns-"+t.id+"-"+(t.namensschild_at||""),icon:"namensschilder",label:"Namensschild freigeben: "+t.namensschild,sub:nm,page:"mieter",target:t.id});
+    if(!(t.zivilstand||"").trim()) auto.push({id:"civ-"+t.id,icon:"mieter",label:"Zivilstand fehlt",sub:nm,page:"mieter",target:t.id});
+    if((t.drittmeldungStatus||"offen")!=="gemeldet") auto.push({id:"dm-ez-"+t.id,icon:"kuendigungen",label:"Drittmeldung Einzug offen",sub:nm,page:"mieter",target:t.id});
+    if((t.uebergabeStatus||"offen")!=="erledigt" && !hasDoc(t,"Übergabeprotokoll") && !(handoverProtocols||[]).some(h=>h.tenant_id===t.id && ["accepted","abgeschlossen","completed"].includes(h.status))) auto.push({id:"hop-"+t.id,icon:"uebergaben",label:"Übergabeprotokoll fehlt",sub:nm,page:"mieter",target:t.id});
   });
   (tenants||[]).forEach(t=>{
     const nm=`${t.vorname||""} ${t.nachname||""}`.trim()||t.id;
     const ausD = parseD(t.auszug);
-    if(ausD && ausD <= dmHeute && (t.drittmeldungAuszugStatus||"offen")!=="gemeldet") auto.push({id:"dm-az-"+t.id,icon:"📮",label:"Drittmeldung Auszug offen"+(t.status==="archiviert"?" (archiviert)":""),sub:nm,page:"mieter",target:t.id});
+    if(ausD && ausD <= dmHeute && (t.drittmeldungAuszugStatus||"offen")!=="gemeldet") auto.push({id:"dm-az-"+t.id,icon:"kuendigungen",label:"Drittmeldung Auszug offen"+(t.status==="archiviert"?" (archiviert)":""),sub:nm,page:"mieter",target:t.id});
   });
   (apts||[]).filter(a=>!a.pipeline).forEach(a=>{
     const an = a.adresse||a.id;
-    if(!(a.refnr||"").toString().trim()) auto.push({id:"ref-"+a.id,icon:"🏠",label:"Referenznummer fehlt",sub:an,page:"wohnungen",target:a.id});
-    if(!(a.eigentuemer||"").trim()) auto.push({id:"own-"+a.id,icon:"🏢",label:"Eigentümer fehlt",sub:an,page:"wohnungen",target:a.id});
-    if(!(a.verwaltung||"").trim()) auto.push({id:"verw-"+a.id,icon:"🏢",label:"Verwaltung fehlt",sub:an,page:"wohnungen",target:a.id});
+    if(!(a.refnr||"").toString().trim()) auto.push({id:"ref-"+a.id,icon:"wohnungen",label:"Referenznummer fehlt",sub:an,page:"wohnungen",target:a.id});
+    if(!(a.eigentuemer||"").trim()) auto.push({id:"own-"+a.id,icon:"partner",label:"Eigentümer fehlt",sub:an,page:"wohnungen",target:a.id});
+    if(!(a.verwaltung||"").trim()) auto.push({id:"verw-"+a.id,icon:"partner",label:"Verwaltung fehlt",sub:an,page:"wohnungen",target:a.id});
     (typeof APT_REQUIRED!=="undefined"?APT_REQUIRED:["Hauptmietvertrag","Einzahlungsschein","Kautionsversicherung","Übergabeprotokoll"]).filter(cat=>cat!=="Anfangsmietzinsformular").forEach(cat=>{
-      if(!aptHasDoc(a,cat)) auto.push({id:"apt-"+a.id+"-"+cat,icon:"📄",label:cat+" fehlt",sub:an,page:"wohnungen",target:a.id});
+      if(!aptHasDoc(a,cat)) auto.push({id:"apt-"+a.id+"-"+cat,icon:"dokumente",label:cat+" fehlt",sub:an,page:"wohnungen",target:a.id});
     });
   });
 
@@ -123,7 +123,7 @@ function TodoPage({tenants, apts, rooms, documents, todos, insertTodo, updateTod
                 {(t.zustaendig||t.faelligAm) && (
                   <div style={{display:"flex",gap:6,flexWrap:"wrap",marginTop:7}}>
                     {t.zustaendig && <span style={{fontSize:10,color:"var(--muted)",background:"var(--beige-soft)",borderRadius:20,padding:"2px 8px"}}>{t.zustaendig}</span>}
-                    {t.faelligAm && <span style={{fontSize:10,borderRadius:20,padding:"2px 8px",background:istUeberfaellig(t)?"#f7e4e0":"var(--beige-soft)",color:istUeberfaellig(t)?"#9b4a3e":"var(--muted)"}}>
+                    {t.faelligAm && <span style={{fontSize:11,color:istUeberfaellig(t)?"#9b4a3e":"var(--muted)",fontWeight:istUeberfaellig(t)?600:400}}>
                       {istUeberfaellig(t)?"überfällig ":"fällig "}{fmtFaellig(t.faelligAm)}
                     </span>}
                   </div>
@@ -145,7 +145,7 @@ function TodoPage({tenants, apts, rooms, documents, todos, insertTodo, updateTod
                 <div style={{display:"flex",alignItems:"center",gap:5,marginTop:9}}>
                   <button className="kmini" disabled={s==="offen"} onClick={()=>move(t,-1)} title="Zurück">◀</button>
                   <button className="kmini" disabled={s==="erledigt"} onClick={()=>move(t,1)} title="Weiter">▶</button>
-                  <button className="kmini" onClick={()=>setBearbeite(bearbeite===t.id?null:t.id)} title="Details bearbeiten">{bearbeite===t.id?"✕":"✎"}</button>
+                  <button className="kmini" onClick={()=>setBearbeite(bearbeite===t.id?null:t.id)} title="Details bearbeiten">{bearbeite===t.id?<Ico n="x"/>:<Ico n="edit"/>}</button>
                   <div style={{flex:1}}/>
                   <button className="kmini" onClick={()=>{if(confirm("To-do löschen?"))deleteTodo(t.id);}} title="Löschen" style={{color:"var(--error)"}}>✕</button>
                 </div>
@@ -154,7 +154,7 @@ function TodoPage({tenants, apts, rooms, documents, todos, insertTodo, updateTod
 
             {s==="offen" && auto.map(a=>(
               <button key={a.id} className="kauto" onClick={()=>navigateTo&&navigateTo(a.page,a.target)}>
-                <span style={{fontSize:15}}>{a.icon}</span>
+                <span style={{color:"#a39b8c",display:"inline-flex"}}><NavIcon n={a.icon}/></span>
                 <div style={{flex:1,minWidth:0}}>
                   <div style={{fontSize:12.5,fontWeight:600,color:"var(--ink)"}}>{a.label}</div>
                   <div style={{fontSize:11,color:"var(--muted)",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{a.sub}</div>
@@ -166,7 +166,7 @@ function TodoPage({tenants, apts, rooms, documents, todos, insertTodo, updateTod
               </button>
             ))}
 
-            {s==="offen" && auto.length===0 && manual("offen").length===0 && <div style={{fontSize:12,color:"var(--muted-light)",padding:"8px 2px"}}>Alles erledigt 🎉</div>}
+            {s==="offen" && auto.length===0 && manual("offen").length===0 && <div style={{fontSize:12,color:"var(--muted-light)",padding:"8px 2px"}}>Alles erledigt</div>}
             {s!=="offen" && manual(s).length===0 && <div style={{fontSize:12,color:"var(--muted-light)",padding:"8px 2px"}}>-</div>}
           </div>
         ))}

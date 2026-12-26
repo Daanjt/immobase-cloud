@@ -180,9 +180,9 @@ function AkqVerlauf({bereich,dealId,organisation,dealIds,deals,ich,team,neu}){
     Promise.all([q,zusatz]).then(([a,b])=>{ const alle=[...(a.data||[]),...(b.data||[])]; alle.sort((x,y)=>String(y.created_at).localeCompare(String(x.created_at))); setRows(alle.slice(0,80)); }).catch(()=>setRows([]));
   };
   useEffect(()=>{ laden(); },[dealId,organisation,neu,idsKey]);
-  const dealName=(id)=>{ const d=(deals||[]).find(x=>x.id===id); return d?("🏠 "+(d.strasse||"Wohnung")+": "):""; };
+  const dealName=(id)=>{ const d=(deals||[]).find(x=>x.id===id); return d?((d.strasse||"Wohnung")+": "):""; };
   const add=()=>{ const t=txt.trim(); if(!t) return; akqLog({bereich,deal_id:dealId||null,organisation:organisation||null,typ:"notiz",text:t,von:ich||null}).then(()=>{ setTxt(""); laden(); }); };
-  const ICON={notiz:"📝",mail:"✉️",phase:"➜",zustaendig:"👤",antwort:"💬",schritt:"⏭"};
+  const ICON={notiz:<Ico n="edit" s={13}/>,mail:<NavIcon n="kuendigungen"/>,phase:"→",zustaendig:<NavIcon n="mieter"/>,antwort:<Ico n="chat" s={13}/>,schritt:"→"};
   return (
     <div style={{marginTop:16,borderTop:"1px solid var(--line)",paddingTop:12}}>
       <div style={{fontSize:12,color:"var(--muted)",marginBottom:8,fontWeight:600}}>Verlauf</div>
@@ -318,7 +318,7 @@ function AkqZeitachse({thread,bereich,dealId,organisation,dealIds,deals,ich,team
     ...mails.map(m=>({art:"mail",zeit:m.date,m})),
     ...((logs||[]).filter(r=>!(hatMails&&r.typ==="mail"&&!/geplant|Nachfass/i.test(r.text||""))).map(r=>({art:"log",zeit:r.created_at,r}))),
   ].sort((a,b)=>String(b.zeit||"").localeCompare(String(a.zeit||"")));
-  const ICON={notiz:"📝",mail:"✉️",phase:"➜",zustaendig:"👤",antwort:"💬",schritt:"⏭"};
+  const ICON={notiz:<Ico n="edit" s={13}/>,mail:<NavIcon n="kuendigungen"/>,phase:"→",zustaendig:<NavIcon n="mieter"/>,antwort:<Ico n="chat" s={13}/>,schritt:"→"};
   return (
     <div>
       <div style={{display:"flex",gap:6,marginBottom:12}}>
@@ -519,7 +519,7 @@ function PartnerPipeline({benutzerMail,navTarget,navigateTo,istAdmin}){
             </div>
             {o.reply_pending&&(
               <div style={{marginTop:10,fontSize:12,color:"#8a5a1d",background:"#fbf0df",border:"1px solid #e6cfa0",borderRadius:8,padding:"8px 11px",display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
-                <span>💬 <strong>Antwort erhalten</strong>{o.last_reply_at?" am "+akqDatum(o.last_reply_at):""}</span>
+                <span><strong>Antwort erhalten</strong>{o.last_reply_at?" am "+akqDatum(o.last_reply_at):""}</span>
                 <button onClick={()=>patch(o.organisation,{reply_pending:false},null)} style={{marginLeft:"auto",...knopf2,padding:"3px 10px",fontSize:11}}>erledigt</button>
               </div>
             )}
@@ -527,7 +527,7 @@ function PartnerPipeline({benutzerMail,navTarget,navigateTo,istAdmin}){
             {detTab==="verlauf"?(<div>
             {scheduled.filter(s=>s.organisation===o.organisation).map(s=>(
               <div key={s.id} style={{marginTop:10,background:"#eef5e8",border:"1px solid #cfe0c4",borderRadius:8,padding:"8px 11px",fontSize:12,color:"#2f5a2a",display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}>
-                <span>📅 <strong>{s.is_followup?"Nachfass geplant":"Geplant"}</strong> für {new Date(s.send_at).toLocaleString("de-CH",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})} · {s.subject}</span>
+                <span><strong>{s.is_followup?"Nachfass geplant":"Geplant"}</strong> für {new Date(s.send_at).toLocaleString("de-CH",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})} · {s.subject}</span>
                 <button onClick={()=>{ if(!confirm("Geplante Mail abbrechen?")) return; supabase.from("scheduled_mails").delete().eq("id",s.id).then(()=>laden()); }} style={{marginLeft:"auto",...knopf2,padding:"2px 8px",fontSize:11}}>abbrechen</button>
               </div>
             ))}

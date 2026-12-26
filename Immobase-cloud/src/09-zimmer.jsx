@@ -276,7 +276,7 @@ function Zimmer({rooms,tenants,apts,bewerber,updateRoom,updateBewerber,insertTen
                     <td data-label="Größe" style={{color:"#8a8174",fontSize:12}}>{r.groesse||"-"}</td>
                     <td data-label="Miete" style={{color:"#5a6e4a"}}>{r.miete?chf(r.miete):"-"}</td>
                     <td data-label="Balkon">{r.balkon?"Ja":"-"}</td>
-                    <td data-label="Möbliert"><span style={{display:"inline-block",fontSize:11,fontWeight:600,padding:"3px 9px",borderRadius:11,whiteSpace:"nowrap",lineHeight:1.4,border:`1px solid ${r.moebliert?"#b89a5e":"#ddd6c8"}`,background:r.moebliert?"#f3ead2":"#fff",color:r.moebliert?"#7a5f22":"#b0a894"}}>{r.moebliert?"Möbliert":"Unmöbliert"}</span></td>
+                    <td data-label="Möbliert"><span style={{fontSize:12,color:r.moebliert?"#4a443a":"#a39b8c"}}>{r.moebliert?"Möbliert":"Unmöbliert"}</span></td>
                     <td data-label="Status">{r.occupied?<MdPunkt ok>belegt</MdPunkt>:<MdPunkt>frei</MdPunkt>}{(r.ausschreibOverride==="ja"||(!r.occupied&&r.ausschreibOverride!=="nein"))&&<div style={{fontSize:10.5,color:"#7a5f22",marginTop:3,whiteSpace:"nowrap"}}>ausgeschrieben</div>}{!r.occupied&&r.ausschreibOverride==="nein"&&<div style={{fontSize:10.5,color:"#8a8174",marginTop:3,whiteSpace:"nowrap"}}>nicht auf Website</div>}</td>
                     <td data-label="Mieter">{t?<button onClick={()=>navigateTo&&navigateTo("mieter",t.id)} style={{background:"none",border:"none",color:"#1a1814",cursor:"pointer",padding:0,textDecoration:"underline",fontFamily:"inherit",fontSize:"inherit"}}>{t.vorname} {t.nachname}</button>:"-"}</td>
                     <td style={{textAlign:"right"}}><div style={{display:"flex",flexWrap:"wrap",gap:4,justifyContent:"flex-end"}}>

@@ -112,7 +112,7 @@ function AuslagenPage(){
               <td style={{padding:"10px 8px",whiteSpace:"nowrap",color:"var(--muted)"}}>{dDE(r.datum)}</td>
               <td style={{padding:"10px 8px",textAlign:"right",whiteSpace:"nowrap",fontWeight:600}}>{fmt(r.betrag)}</td>
               <td style={{padding:"10px 8px 10px 24px",whiteSpace:"nowrap"}}>{r.kategorie||"–"}</td>
-              <td style={{padding:"10px 16px",textAlign:"right",whiteSpace:"nowrap"}}><button className="btn btn-g btn-sm" onClick={()=>startEdit(r)} title="Bearbeiten">Bearbeiten</button> <button className="btn btn-g btn-sm" onClick={()=>del(r)} title="Löschen">✕</button></td>
+              <td style={{padding:"10px 16px",textAlign:"right",whiteSpace:"nowrap"}}><button className="btn btn-g btn-sm" onClick={()=>startEdit(r)} title="Bearbeiten">Bearbeiten</button> <button className="btn btn-g btn-sm" onClick={()=>del(r)} title="Löschen"><Ico n="trash"/></button></td>
             </tr>))}</tbody>
          </table>}
       </div>
@@ -307,7 +307,7 @@ function PasswoerterPage(){
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10}} className="auslagen-form">
         <div><label className="fl">Name</label><input className="fi" value={edit.name} onChange={e=>setEdit({...edit,name:e.target.value})} autoFocus/></div>
         <div><label className="fl">Benutzer / E-Mail</label><input className="fi" value={edit.benutzer} onChange={e=>setEdit({...edit,benutzer:e.target.value})}/></div>
-        <div><label className="fl">Passwort</label><div style={{display:"flex",gap:6}}><input className="fi" value={edit.passwort} onChange={e=>setEdit({...edit,passwort:e.target.value})}/><button className="btn btn-g btn-sm" title="Sicheres Passwort erzeugen" onClick={()=>setEdit({...edit,passwort:genPw()})}>🎲</button></div></div>
+        <div><label className="fl">Passwort</label><div style={{display:"flex",gap:6}}><input className="fi" value={edit.passwort} onChange={e=>setEdit({...edit,passwort:e.target.value})}/><button className="btn btn-g btn-sm" title="Sicheres Passwort erzeugen" onClick={()=>setEdit({...edit,passwort:genPw()})}><Ico n="dice"/></button></div></div>
       </div>
       <label className="fl" style={{marginTop:10}}>Notiz / Code</label><input className="fi" value={edit.notiz} onChange={e=>setEdit({...edit,notiz:e.target.value})}/>
       <div style={{display:"flex",gap:8,marginTop:14}}><button className="btn btn-p btn-sm" onClick={save}>Speichern</button><button className="btn btn-g btn-sm" onClick={()=>setEdit(null)}>Abbrechen</button>{edit.id&&<><div style={{flex:1}}/><button className="btn btn-g btn-sm" onClick={()=>del(edit)}>Löschen</button></>}</div>

@@ -218,7 +218,7 @@ function PartnerPage({partners, insertPartner, updatePartner, deletePartner, apt
             <div style={{display:"flex",gap:6}}>
               {!(editing&&editing.id===selPartner.id) && <button className="btn btn-g btn-sm" onClick={()=>startEdit(selPartner)}>Bearbeiten</button>}
               <button className="btn btn-sm" onClick={()=>{remove(selPartner);setSelected(null);}} style={{color:"var(--error)",borderColor:"var(--error-soft)"}}>Löschen</button>
-              <button className="btn btn-sm" onClick={()=>setSelected(null)} title="Schliessen">✕</button>
+              <button className="btn btn-sm" onClick={()=>setSelected(null)} title="Schliessen"><Ico n="x"/></button>
             </div>
           </div>
           <div style={{height:1,background:"var(--line-soft)",margin:"18px 0"}}/>
@@ -255,7 +255,7 @@ function PartnerPage({partners, insertPartner, updatePartner, deletePartner, apt
                         </div>
                         {offen && !pf && <div style={{display:"flex",gap:6}}>
                           <button className="btn btn-g btn-sm" style={{width:"auto"}} onClick={()=>setPf({...k})}>Bearbeiten</button>
-                          <button className="btn btn-sm" style={{width:"auto"}} onClick={()=>setPersonOffen(null)} title="Schliessen">✕</button>
+                          <button className="btn btn-sm" style={{width:"auto"}} onClick={()=>setPersonOffen(null)} title="Schliessen"><Ico n="x"/></button>
                         </div>}
                         {!offen && <span style={{color:"var(--muted-light)",fontSize:16,lineHeight:1}}>›</span>}
                       </div>

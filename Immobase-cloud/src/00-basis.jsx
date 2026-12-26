@@ -231,7 +231,10 @@ function ZimmerLink({id,children,style}){
 function ObjektLink({id,children,style}){ if(!id) return <>{children}</>; return /-\d+$/.test(String(id)) ? <ZimmerLink id={id} style={style}>{children}</ZimmerLink> : <WohnungLink id={id} style={style}>{children}</WohnungLink>; }
 function Av({name,size=30}){const i=(name||"?").trim().split(" ").filter(Boolean).map(n=>n[0]).join("").slice(0,2).toUpperCase();return <div className="av" style={{width:size,height:size,fontSize:size*0.36}}>{i}</div>;}
 const chf=n=>`CHF ${Number(n||0).toLocaleString("de-CH",{minimumFractionDigits:0,maximumFractionDigits:2})}`;
-function Bdg({label,color="x"}){if(!label&&label!==0)return null;return <span className={`bx b-${color}`}>{label}</span>;}
+const ICO_PFADE={x:'<path d="M6 6l12 12M18 6L6 18"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',eye:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',doc:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',chat:'<path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.1-4.8A8 8 0 1 1 21 12z"/>',check:'<path d="M5 12l5 5 9-10"/>',dice:'<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="15" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="9" cy="15" r="1" fill="currentColor"/>',bild:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/>',clip:'<path d="M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7"/>',stern:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.5 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',funke:'<path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3z"/>'};
+function Ico({n,s=14,fill}){return <svg width={s} height={s} viewBox="0 0 24 24" fill={fill||"none"} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" style={{display:"inline-block",verticalAlign:"-2px"}} dangerouslySetInnerHTML={{__html:ICO_PFADE[n]||""}}/>;}
+function PillPunkt({c="#4a443a",d,children,style,onClick}){const dot=d||c;return <span onClick={onClick} style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:12,fontWeight:500,color:c,whiteSpace:"nowrap",lineHeight:1.4,...(style||{})}}><span style={{width:7,height:7,borderRadius:"50%",background:dot,flexShrink:0}}/>{children}</span>;}
+function Bdg({label,color="x"}){if(!label&&label!==0)return null;const t=typeof label==="string"?label.replace(/^[●○✓✗⚠]\uFE0F?\s*/,""):label;return <span className={`bx b-${color}`}><span className="bx-punkt"/>{t}</span>;}
 const MERKMAL_VORSCHLAEGE = ["WLAN inkl.","Zentral","Aussicht","Seesicht","Nähe See","Balkon","Garten","Terrasse","Dachterrasse","Lift","Waschmaschine","Ruhige Lage","Gute ÖV-Anbindung","Nähe Bahnhof","Nähe Hochschulen","Neu renoviert","Altbau","Hell","Parkplatz"];
 function MerkmalePicker({value, onChange, wohnung}){
   const sel = (Array.isArray(value) ? value : []).filter(x => !(wohnung && x === "WLAN inkl."));
@@ -242,7 +245,7 @@ function MerkmalePicker({value, onChange, wohnung}){
   const alle = [...MERKMAL_VORSCHLAEGE.filter(x => !(wohnung && x === "WLAN inkl.")), ...sel.filter(x=>!MERKMAL_VORSCHLAEGE.includes(x))];
   return (<div>
     <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
-      {alle.map(m=>{ const on=sel.includes(m); return <button type="button" key={m} onClick={()=>toggle(m)} style={{fontSize:11.5,padding:"5px 10px",borderRadius:999,border:`1px solid ${on?"#a08864":"#d8c9a4"}`,background:on?"#a08864":"#fff",color:on?"#fff":"#5a5448",cursor:"pointer",fontFamily:"inherit"}}>{on?"✓ ":""}{m}</button>; })}
+      {alle.map(m=>{ const on=sel.includes(m); return <button type="button" key={m} onClick={()=>toggle(m)} style={{fontSize:11.5,padding:"5px 10px",borderRadius:999,border:`1px solid ${on?"#a08864":"#d8c9a4"}`,background:on?"#a08864":"#fff",color:on?"#fff":"#5a5448",cursor:"pointer",fontFamily:"inherit"}}>{m}</button>; })}
     </div>
     <div style={{display:"flex",gap:6,marginTop:8}}>
       <input className="fi" value={eigen} onChange={e=>setEigen(e.target.value)} onKeyDown={e=>{ if(e.key==="Enter"){ e.preventDefault(); add(); } }} placeholder="Eigenes Merkmal hinzufügen" style={{margin:0}}/>
@@ -496,8 +499,8 @@ function natSort(a, b) {
   return String(a).localeCompare(String(b), undefined, {numeric:true, sensitivity:'base'});
 }
 function StatusBdg({status}){
-  const m={"Neu":["b","● Neu"],"In Prüfung":["y","◐ In Prüfung"],"Bestätigt":["g","✓ Bestätigt"],"Abgelehnt":["r","✗ Abgelehnt"],"Zugeteilt":["g","🏠 Zugeteilt"]};
-  const [c,l]=m[status]||["x",status];return <span className={`bx b-${c}`}>{l}</span>;
+  const m={"Neu":["b","Neu"],"In Prüfung":["y","In Prüfung"],"Bestätigt":["g","Bestätigt"],"Abgelehnt":["r","Abgelehnt"],"Zugeteilt":["g","Zugeteilt"]};
+  const [c,l]=m[status]||["x",status];return <span className={`bx b-${c}`}><span className="bx-punkt"/>{l}</span>;
 }
 
 // ─── VALIDIERUNG ─────────────────────────────────────────────────────────────

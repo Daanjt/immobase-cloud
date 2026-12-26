@@ -111,7 +111,7 @@ function SignaturePad({value, onChange, placeholder}) {
         </span>
         {hasDrawn && (
           <button onClick={clear} style={{background:"transparent",border:"1px solid #e1d8c5",borderRadius:4,fontSize:11,padding:"3px 8px",cursor:"pointer",color:"#9b4a3e"}}>
-            ✕ Löschen
+            Löschen
           </button>
         )}
       </div>
@@ -162,7 +162,7 @@ function DrittmeldungTab({ tenant, updateTenant, documents, uploadDocument, getD
       <div style={{border:"1px solid var(--line-soft)",borderRadius:10,padding:"16px 18px",marginBottom:16}}>
         <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:14,flexWrap:"wrap"}}>
           <span style={{fontSize:9.5,textTransform:"uppercase",letterSpacing:".22em",color:"var(--muted)",fontWeight:600}}>Status</span>
-          <span style={{padding:"2px 10px",borderRadius:20,background:isGemeldet?"var(--green-soft)":"#f7e4e0",color:isGemeldet?"#3d4f2f":"#9b4a3e",fontSize:11.5,fontWeight:600}}>{isGemeldet?"Gemeldet":"Offen"}</span>
+          <PillPunkt c={isGemeldet?"#4f6b45":"#9b4a3e"} d={isGemeldet?"#7a9a6c":"#c0604f"}>{isGemeldet?"Gemeldet":"Offen"}</PillPunkt>
           {docs.length>0 && <span style={{fontSize:11.5,color:"#3d4f2f"}}>· Bestätigung hinterlegt</span>}
         </div>
         <div className="frow">
@@ -196,7 +196,7 @@ function DrittmeldungTab({ tenant, updateTenant, documents, uploadDocument, getD
           style={{border:`1.5px dashed ${dragOver===kind?"#a08864":"var(--line-soft)"}`,borderRadius:9,padding:"18px 16px",textAlign:"center",cursor:uploading?"default":"pointer",background:dragOver===kind?"#f5efe4":"var(--surface)",transition:".15s"}}
         >
           {uploading ? <div style={{fontSize:12.5,color:"var(--muted)"}}>Lädt hoch…</div> : (
-            <><div style={{fontSize:18,marginBottom:4}}>📎</div><div style={{fontSize:12,color:"var(--ink)"}}>Bestätigung hierher ziehen oder klicken</div></>
+            <><div style={{marginBottom:4,color:"#a39b8c"}}><Ico n="clip" s={18}/></div><div style={{fontSize:12,color:"var(--ink)"}}>Bestätigung hierher ziehen oder klicken</div></>
           )}
         </div>
       </div>
@@ -260,7 +260,7 @@ function UebergabeProtokoll({tenant, room, apt, uploadDocument, updateTenant, do
           </div>
           {!activeHandover && (
             <button onClick={()=>setShowStartModal(true)} style={{fontSize:12,padding:"7px 14px",background:"#e8efde",color:"#3a5230",border:"1px solid #c5d5b0",borderRadius:5,cursor:"pointer",fontWeight:600}}>
-              📋 Protokoll starten
+              Protokoll starten
             </button>
           )}
         </div>
@@ -285,15 +285,15 @@ function UebergabeProtokoll({tenant, room, apt, uploadDocument, updateTenant, do
               {/* Email-Status: gruener Haken wenn versendet, rote Warnung bei Error */}
               {h.inviteSentAt ? (
                 <div style={{fontSize:10.5,color:"#3a5230",background:"#e8efde",border:"1px solid #c5d5b0",padding:"4px 8px",borderRadius:4,marginBottom:8,display:"inline-block"}}>
-                  ✉️ Einladung versendet {new Date(h.inviteSentAt).toLocaleString("de-CH",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})}
+                  Einladung versendet {new Date(h.inviteSentAt).toLocaleString("de-CH",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})}
                 </div>
               ) : h.inviteEmailError ? (
                 <div style={{fontSize:10.5,color:"#9b4a3e",background:"#fdebe5",border:"1px solid #e0bcb0",padding:"4px 8px",borderRadius:4,marginBottom:8,display:"inline-block"}}>
-                  ⚠️ Email-Fehler: {h.inviteEmailError.substring(0,60)}
+                  Email-Fehler: {h.inviteEmailError.substring(0,60)}
                 </div>
               ) : (
                 <div style={{fontSize:10.5,color:"#8a6a2e",background:"#fdf7e8",border:"1px solid #e8d2a8",padding:"4px 8px",borderRadius:4,marginBottom:8,display:"inline-block"}}>
-                  ⏳ Email wird versendet ...
+                  Email wird versendet ...
                 </div>
               )}
               {isActive && <div style={{marginBottom:8}}>
@@ -305,7 +305,7 @@ function UebergabeProtokoll({tenant, room, apt, uploadDocument, updateTenant, do
                   {isActive && daysLeft >= 0 && <span style={{marginLeft:8,color:daysLeft <= 3 ? "#8a3a2e" : "#8a8478",fontWeight:daysLeft <= 3 ? 600 : 400}}> · Deadline in {daysLeft} Tagen</span>}
                   {isActive && daysLeft < 0 && <span style={{marginLeft:8,color:"#8a3a2e",fontWeight:600}}> · ⌛ Abgelaufen</span>}
                 </span>
-                <span style={{display:"inline-block",padding:"3px 9px",borderRadius:11,background:sc.bg,color:sc.color,border:`1px solid ${sc.border}`,fontSize:10.5,fontWeight:600}}>{sc.label}</span>
+                <PillPunkt c={sc.color}>{sc.label}</PillPunkt>
               </div>
               {h.signUrl && isActive && (
                 <div style={{display:"flex",gap:5,marginBottom:6,alignItems:"center",flexWrap:"wrap"}}>
@@ -316,7 +316,7 @@ function UebergabeProtokoll({tenant, room, apt, uploadDocument, updateTenant, do
               )}
               {isSubmitted && h.submittedAt && (
                 <div style={{fontSize:11,color:"#3a352d",marginBottom:6}}>
-                  Eingereicht am {new Date(h.submittedAt).toLocaleDateString("de-CH")} · {(h.photos||[]).length} Fotos {h.mangelNotes ? `· Mängel angegeben` : `· Keine Mängel`}{(()=>{ const nrs=((h.schluesselData&&h.schluesselData.normal)||[]).map(k=>String((k&&k.nr)||"").trim()).filter(Boolean); return nrs.length?` · 🔑 ${nrs.join(", ")}`:""; })()}
+                  Eingereicht am {new Date(h.submittedAt).toLocaleDateString("de-CH")} · {(h.photos||[]).length} Fotos {h.mangelNotes ? `· Mängel angegeben` : `· Keine Mängel`}{(()=>{ const nrs=((h.schluesselData&&h.schluesselData.normal)||[]).map(k=>String((k&&k.nr)||"").trim()).filter(Boolean); return nrs.length?` · Schlüssel ${nrs.join(", ")}`:""; })()}
                 </div>
               )}
               <div style={{display:"flex",gap:5,justifyContent:"flex-end",flexWrap:"wrap"}}>
@@ -335,7 +335,7 @@ function UebergabeProtokoll({tenant, room, apt, uploadDocument, updateTenant, do
                       if (!confirm(`Protokoll abbrechen?\n\nDer Link wird ungültig.`)) return;
                       try { await cancelHandoverProtocol(h.id); } catch(e){alert("Fehler: "+e.message);}
                     }} style={{fontSize:10.5,padding:"4px 10px",background:"#fbeae6",color:"#8a3a2e",border:"1px solid #e8c5be",borderRadius:4,cursor:"pointer"}}>
-                      ✕ Abbrechen
+                      Abbrechen
                     </button>
                   </>
                 )}
@@ -346,7 +346,7 @@ function UebergabeProtokoll({tenant, room, apt, uploadDocument, updateTenant, do
                   if (!confirm(`Protokoll komplett löschen?`)) return;
                   try { await deleteHandoverProtocol(h.id); } catch(e){alert("Fehler: "+e.message);}
                 }} style={{fontSize:10.5,padding:"4px 10px",background:"#fefcf7",color:"#9b4a3e",border:"1px solid #e0bcb0",borderRadius:4,cursor:"pointer"}}>
-                  🗑
+                  <Ico n="trash"/>
                 </button>
               </div>
               {openProto===h.id && (

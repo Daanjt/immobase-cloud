@@ -40,14 +40,14 @@ function DocumentChecklist({entityType, entityId, documents, onJumpToDocs, tenan
           const ok = present.has(c);
           return (
             <div key={c} style={{display:"flex",alignItems:"center",gap:8,padding:"6px 10px",background:ok?"#e8eadb":"#ffffff",border:`1px solid ${ok?"#c5cda8":"#e8e3d8"}`,borderRadius:6,fontSize:11.5}}>
-              <span style={{fontSize:14,color:ok?"#5a6e4a":"#c5b896",flexShrink:0}}>{ok?"✓":"○"}</span>
+              <span style={{fontSize:14,color:ok?"#5a6e4a":"#c5b896",flexShrink:0}}>{ok?"●":"○"}</span>
               <span style={{flex:1,color:ok?"#3d4f2f":"#8a8174",fontWeight:ok?500:400}}>{c}</span>
             </div>
           );
         })}
         {extra.map(e => (
           <div key={e.label} onClick={e.jump||undefined} style={{display:"flex",alignItems:"center",gap:8,padding:"6px 10px",background:e.ok?"#e8eadb":"#ffffff",border:`1px solid ${e.ok?"#c5cda8":"#e8e3d8"}`,borderRadius:6,fontSize:11.5,cursor:e.jump?"pointer":"default"}}>
-            <span style={{fontSize:14,color:e.ok?"#5a6e4a":"#c5b896",flexShrink:0}}>{e.ok?"✓":"○"}</span>
+            <span style={{fontSize:14,color:e.ok?"#5a6e4a":"#c5b896",flexShrink:0}}>{e.ok?"●":"○"}</span>
             <span style={{flex:1,color:e.ok?"#3d4f2f":"#8a8174",fontWeight:e.ok?500:400}}>{e.label}</span>
           </div>
         ))}
@@ -70,11 +70,11 @@ function fileSize(bytes) {
 
 function fileIcon(mime, filename) {
   const ext = (filename||"").split('.').pop().toLowerCase();
-  if (mime?.includes("pdf") || ext === "pdf") return "📄";
-  if (mime?.includes("image") || ["jpg","jpeg","png","gif","webp"].includes(ext)) return "🖼️";
-  if (mime?.includes("word") || ["doc","docx"].includes(ext)) return "📝";
-  if (mime?.includes("excel") || mime?.includes("sheet") || ["xls","xlsx","csv"].includes(ext)) return "📊";
-  return "📎";
+  if (mime?.includes("pdf") || ext === "pdf") return <Ico n="doc" s={20}/>;
+  if (mime?.includes("image") || ["jpg","jpeg","png","gif","webp"].includes(ext)) return <Ico n="bild" s={20}/>;
+  if (mime?.includes("word") || ["doc","docx"].includes(ext)) return <Ico n="doc" s={20}/>;
+  if (mime?.includes("excel") || mime?.includes("sheet") || ["xls","xlsx","csv"].includes(ext)) return <Ico n="doc" s={20}/>;
+  return <Ico n="clip" s={20}/>;
 }
 
 // ─── PdfPreview: render first page of a PDF as inline image ─────────────
@@ -124,7 +124,7 @@ function PdfPreview({url}){
     _renderPdfPreviewAdmin(url).then(d => { if (!cancelled) setSrc(d); }).catch(e => { console.warn(e); if (!cancelled) setErr(true); });
     return () => { cancelled = true; };
   }, [url]);
-  if (err) return <div style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",height:"100%",color:"#8a8174",fontSize:11,gap:2}}><span style={{fontSize:28}}>📄</span><span style={{fontWeight:600,letterSpacing:".04em"}}>PDF</span></div>;
+  if (err) return <div style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",height:"100%",color:"#8a8174",fontSize:11,gap:2}}><span style={{color:"#a39b8c"}}><Ico n="doc" s={26}/></span><span style={{fontWeight:600,letterSpacing:".04em"}}>PDF</span></div>;
   if (!src) return <div style={{display:"flex",alignItems:"center",justifyContent:"center",height:"100%",color:"#8a8174",fontSize:11,fontStyle:"italic"}}>lädt…</div>;
   return <img src={src} alt="PDF Vorschau" style={{width:"100%",height:"100%",objectFit:"cover",display:"block"}}/>;
 }
@@ -614,9 +614,9 @@ function MediaManager({apt, editApt, rooms}){
                     <button onClick={()=>movePhoto(i,-1)} disabled={i===0} title="Nach oben" style={{background:"none",border:"1px solid #d8c9a4",borderRadius:4,padding:"2px 6px",cursor:i===0?"default":"pointer",opacity:i===0?.3:1,fontSize:11}}>↑</button>
                     <button onClick={()=>movePhoto(i,1)} disabled={i===photos.length-1} title="Nach unten" style={{background:"none",border:"1px solid #d8c9a4",borderRadius:4,padding:"2px 6px",cursor:i===photos.length-1?"default":"pointer",opacity:i===photos.length-1?.3:1,fontSize:11}}>↓</button>
                     <button onClick={()=>downloadPhoto(p,i)} title="Herunterladen" style={{background:"none",border:"1px solid #d8c9a4",borderRadius:4,padding:"2px 6px",cursor:"pointer",fontSize:11}}>⬇</button>
-                    {!String(p.path).toLowerCase().endsWith(".pdf") && <button onClick={()=>editPhotoAI(i,"auto")} disabled={aiIdx!==null} title="KI: Möbel entfernen (falls vorhanden) und dunkle Räume aufhellen" style={{background:aiIdx===i?"#efe4cd":"none",border:"1px solid #d8c9a4",borderRadius:4,padding:"2px 6px",cursor:aiIdx!==null?"default":"pointer",fontSize:11,opacity:(aiIdx!==null&&aiIdx!==i)?.4:1}}>{aiIdx===i?"⏳":"✨"}</button>}
+                    {!String(p.path).toLowerCase().endsWith(".pdf") && <button onClick={()=>editPhotoAI(i,"auto")} disabled={aiIdx!==null} title="KI: Möbel entfernen (falls vorhanden) und dunkle Räume aufhellen" style={{background:aiIdx===i?"#efe4cd":"none",border:"1px solid #d8c9a4",borderRadius:4,padding:"2px 6px",cursor:aiIdx!==null?"default":"pointer",fontSize:11,opacity:(aiIdx!==null&&aiIdx!==i)?.4:1}}>{aiIdx===i?"…":<Ico n="funke"/>}</button>}
                     {!String(p.path).toLowerCase().endsWith(".pdf") && <button onClick={()=>toggleFavorite(i)} title={p.favorite?"Titelbild entfernen":"Als Titelbild festlegen (wird überall zuerst gezeigt)"} style={{background:p.favorite?"#efe4cd":"none",border:"1px solid #d8c9a4",borderRadius:4,padding:"2px 6px",cursor:"pointer",fontSize:11,color:p.favorite?"#a08864":"inherit"}}>{p.favorite?"★":"☆"}</button>}
-                    <button onClick={()=>toggleHidden(i)} title={p.hidden?"Wieder im Inserat zeigen":"Im Inserat verbergen"} style={{background:p.hidden?"#efe4cd":"none",border:"1px solid #d8c9a4",borderRadius:4,padding:"2px 6px",cursor:"pointer",fontSize:11}}>{p.hidden?"🚫":"👁"}</button>
+                    <button onClick={()=>toggleHidden(i)} title={p.hidden?"Wieder im Inserat zeigen":"Im Inserat verbergen"} style={{background:p.hidden?"#efe4cd":"none",border:"1px solid #d8c9a4",borderRadius:4,padding:"2px 6px",cursor:"pointer",fontSize:11}}><Ico n="eye"/></button>
                     <button onClick={()=>deletePhoto(i)} title="Löschen" style={{background:"none",border:"1px solid #c08070",color:"#9b4a3e",borderRadius:4,padding:"2px 6px",cursor:"pointer",fontSize:11}}>×</button>
                   </div>
                 </div>
@@ -637,7 +637,7 @@ function MediaManager({apt, editApt, rooms}){
         <div style={{fontSize:9.5,color:"#8a8174",textTransform:"uppercase",letterSpacing:".25em",marginBottom:10,fontWeight:500}}>Matterport Virtual Tour</div>
         <div style={{display:"flex",gap:8,alignItems:"center"}}>
           <input className="fi" style={{flex:1,margin:0}} value={mp} onChange={e=>setMp(e.target.value)} placeholder="https://my.matterport.com/show/?m=xxxxx"/>
-          <button className="btn btn-p btn-sm" disabled={mpSaving} onClick={saveMatterport}>{mpSaving ? "⏳" : "Speichern"}</button>
+          <button className="btn btn-p btn-sm" disabled={mpSaving} onClick={saveMatterport}>{mpSaving ? "Speichert…" : "Speichern"}</button>
         </div>
         {apt.matterportUrl && (
           <div style={{marginTop:10,borderRadius:6,overflow:"hidden",border:"1px solid #e1d8c5"}}>
@@ -675,7 +675,7 @@ function MediaManager({apt, editApt, rooms}){
           <div>
             <video controls src={supabase.storage.from("assets").getPublicUrl(apt.videoPath).data.publicUrl} style={{width:"100%",borderRadius:6,border:"1px solid #e1d8c5",maxHeight:360,background:"#000"}} />
             <div style={{display:"flex",justifyContent:"flex-end",marginTop:8}}>
-              <button className="btn btn-sm" disabled={vidUp} onClick={removeVideo} style={{color:"#9b4a3e"}}>{vidUp?"⏳":"Video entfernen"}</button>
+              <button className="btn btn-sm" disabled={vidUp} onClick={removeVideo} style={{color:"#9b4a3e"}}>{vidUp?"…":"Video entfernen"}</button>
             </div>
           </div>
         ) : (
@@ -830,7 +830,7 @@ function DocumentsManager({entityType, entityId, documents, uploadDocument, getD
         <div>
           {shownDocs.map(d => (
             <div key={d.id} style={{display:"flex",alignItems:"center",gap:12,padding:"11px 14px",background:"#ffffff",border:"1px solid #e8e3d8",borderRadius:8,marginBottom:6}}>
-              <span style={{fontSize:22}}>{fileIcon(d.mime_type, d.filename)}</span>
+              <span style={{color:"#a39b8c",display:"inline-flex"}}>{fileIcon(d.mime_type, d.filename)}</span>
               <div style={{flex:1,minWidth:0}}>
                 <div style={{fontSize:13,fontWeight:600,color:"#1a1814",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{d.filename}</div>
                 <div style={{fontSize:11,color:"#8a8174",marginTop:2}}>
@@ -839,9 +839,9 @@ function DocumentsManager({entityType, entityId, documents, uploadDocument, getD
                 </div>
               </div>
               <div style={{display:"flex",gap:4}}>
-                <button className="btn btn-g btn-sm" onClick={()=>handleView(d)} title="Anzeigen">👁</button>
+                <button className="btn btn-g btn-sm" onClick={()=>handleView(d)} title="Anzeigen"><Ico n="eye"/></button>
                 <button className="btn btn-g btn-sm" onClick={()=>handleDownload(d)} title="Herunterladen">⬇</button>
-                <button className="btn btn-r btn-sm" onClick={()=>handleDelete(d)} title="Löschen">🗑</button>
+                <button className="btn btn-r btn-sm" onClick={()=>handleDelete(d)} title="Löschen"><Ico n="trash"/></button>
               </div>
             </div>
           ))}

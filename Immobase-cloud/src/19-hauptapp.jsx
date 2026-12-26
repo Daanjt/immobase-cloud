@@ -178,7 +178,7 @@ function MainApp({rolle}) {
 
   return (
     <div className="app">
-      <button className="mobile-menu-btn" onClick={()=>setSidebarOpen(true)} aria-label="Menü öffnen">☰</button>
+      <button className="mobile-menu-btn" onClick={()=>setSidebarOpen(true)} aria-label="Menü öffnen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" style={{display:"block"}}><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <div className={`sidebar-overlay${sidebarOpen?" open":""}`} onClick={()=>setSidebarOpen(false)}></div>
       <div className={`sidebar${sidebarOpen?" open":""}`}>
         <div className="logo" style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
@@ -193,7 +193,7 @@ function MainApp({rolle}) {
             const badges={bewerber:[neueBewerber,"#f5efe4","#a08864"],nachvermietung:[nachvermietungOffen,"#fbeae6","#8a3a2e"],portfoliowatch:[portfolioWatchOffen,"#eae3d6","#7c6a4e"],marktradar:[marktRadarOffen,"#e7e0d3","#7c6a4e"],wohnungsradar:[wohnungsRadarOffen,"#e7e0d3","#7c6a4e"],pipeline:[pipelineOffen,"#d9e0d0","#5f6b4e"],zimmer:[freeCount,"#f6ecd8","#c89653"],parkplaetze:[(data.parkplaetze||[]).filter(p=>ppUebernommen(p)&&!ppVermietet(p)).length,"#f6ecd8","#c89653"],zahlungen:[offeneZahlungen,"#fbeae6","#8a3a2e"],bexio:[rechnungenOffen,"#fbeae6","#8a3a2e"],uebergaben:[(offeneUebergaben||0)+(offeneAuszuege||0),"#fbeae6","#8a3a2e"],schaeden:[portalOffen.schaeden,"#fbeae6","#8a3a2e"],kuendigungen:[portalOffen.kuendigungen,"#fbeae6","#8a3a2e"],whatsapp:[waOffen,"#dcf8c6","#1f7a3a"],namensschilder:[nsMieterGanzeWohnung(data.tenants,data.rooms,data.apts).filter(x=>nsStand(x.t)==="freigabe").length,"#f6eedb","#8a6d3b"]};
             const badge=(id)=>{ const b=badges[id]; return (b&&b[0]>0)?<span style={{background:b[1],color:b[2],fontSize:9,padding:"1px 5px",borderRadius:10,fontWeight:700}}>{b[0]}</span>:null; };
             const knopf=(p,sub)=>(<button key={p.id} className={`nb${page===p.id?" on":""}${sub?" nb-sub":""}`} onClick={()=>{setPage(p.id);setNavTarget(null);setSidebarOpen(false);}}>
-              <span className="ni">{p.icon}</span><span style={{flex:1}}>{p.label}</span>{badge(p.id)}
+              <span className="ni"><NavIcon n={p.id}/></span><span style={{flex:1}}>{p.label}</span>{badge(p.id)}
             </button>);
             const oben=sichtbareSeiten.filter(p=>!p.group&&!p.unten); const ganzUnten=sichtbareSeiten.filter(p=>!p.group&&p.unten);
             return (<>
@@ -206,7 +206,7 @@ function MainApp({rolle}) {
                 const summe=seiten.reduce((n,p)=>{ const b=badges[p.id]; return n+((b&&b[0]>0)?b[0]:0); },0);
                 return (<div key={g.id} className="nav-gruppe">
                   <button className={`nb nb-gruppe${aktiv?" aktiv":""}`} aria-expanded={offen} onClick={()=>{ if(aktiv) return; setNavOffen(o=>{ const n={...o,[g.id]:!o[g.id]}; try{localStorage.setItem("immobase_nav_offen",JSON.stringify(n));}catch(_){} return n; }); }}>
-                    <span className="ni">{g.icon}</span><span style={{flex:1}}>{g.label}</span>
+                    <span className="ni"><NavIcon n={g.id==="finanzen"?"finanzen_g":g.id}/></span><span style={{flex:1}}>{g.label}</span>
                     {!offen&&summe>0&&<span style={{background:"#f0ebe1",color:"#8a8174",fontSize:9,padding:"1px 5px",borderRadius:10,fontWeight:700}}>{summe}</span>}
                     <span className="nb-pfeil" style={{transform:offen?"rotate(90deg)":"none"}}>›</span>
                   </button>
@@ -458,7 +458,7 @@ function KommunikationTab({empfaenger, zielgruppe}) {
   return (
     <div>
       <div style={{fontSize:12,color:"var(--muted)",marginBottom:16}}>
-        An {empfaenger.vorname} {empfaenger.nachname}{empfaenger.email?` · ${empfaenger.email}`:" · keine E-Mail"}{cleanPhone?" · ☏ vorhanden":" · keine Nummer"}
+        An {empfaenger.vorname} {empfaenger.nachname}{empfaenger.email?` · ${empfaenger.email}`:" · keine E-Mail"}{cleanPhone?" · Nummer vorhanden":" · keine Nummer"}
       </div>
 
       <div style={{fontSize:9.5,color:"var(--muted)",textTransform:"uppercase",letterSpacing:".22em",marginBottom:6,fontWeight:500}}>Sprache</div>
@@ -481,7 +481,7 @@ function KommunikationTab({empfaenger, zielgruppe}) {
         <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:8}}>
           {keyboxen.map(k => (
             <button key={k.id} type="button" className="btn btn-sm" disabled={kbBusy} onClick={()=>keyboxEinfuegen(k)} style={{width:"auto",background:"#f3eee4",borderColor:"#e0d5c2",color:"var(--ink)"}}>
-              🔐 {(keyboxen.length>1 ? (k.bezeichnung||"Keybox") : "Keybox")} einfügen{k.bild_path?" (Code + Bild)":" (Code)"}
+              {(keyboxen.length>1 ? (k.bezeichnung||"Keybox") : "Keybox")} einfügen{k.bild_path?" (Code + Bild)":" (Code)"}
             </button>
           ))}
         </div>
@@ -499,10 +499,10 @@ function KommunikationTab({empfaenger, zielgruppe}) {
            onClick={e=>{ if(!cleanPhone||!text){ e.preventDefault(); setMsg({t:"err", m:"Für WhatsApp braucht es eine Nummer und Text."}); } else einzugsinfoMerken(); }}
            className="btn"
            style={{flex:1,minWidth:150,justifyContent:"center",textDecoration:"none",background:"#e8efde",color:"#3a5230",border:"1px solid #c5d5b0",display:"inline-flex",alignItems:"center",gap:6,opacity:(cleanPhone&&text)?1:.5}}>
-          💬 WhatsApp öffnen
+          WhatsApp öffnen
         </a>
         <button type="button" className="btn" disabled={!text} onClick={async()=>{ try{ await navigator.clipboard.writeText(text); setMsg({t:"ok", m:"Text kopiert."}); einzugsinfoMerken(); }catch(_){ setMsg({t:"err", m:"Kopieren nicht möglich, bitte Text markieren und kopieren."}); } }} style={{flex:"0 0 auto",justifyContent:"center"}}>
-          📋 Kopieren
+          Kopieren
         </button>
       </div>
       <div style={{fontSize:10.5,color:"var(--muted-light)",marginTop:10,lineHeight:1.5}}>

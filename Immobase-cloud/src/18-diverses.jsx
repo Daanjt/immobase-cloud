@@ -1,7 +1,7 @@
 function KeinZugriff() {
   return (
     <div style={{padding:"40px 8px",maxWidth:520}}>
-      <div style={{fontSize:34,marginBottom:14}}>🔒</div>
+      <div style={{marginBottom:14,color:"#a39b8c",display:"flex",justifyContent:"center"}}><NavIcon n="passwoerter"/></div>
       <div style={{fontFamily:"Georgia,'Times New Roman',serif",fontSize:22,color:"var(--ink)",marginBottom:10}}>Kein Zugriff</div>
       <div style={{fontSize:13.5,color:"var(--muted)",lineHeight:1.6}}>
         Für diesen Bereich fehlt deinem Konto die Berechtigung. Wende dich an Daan oder Tijn, wenn du Zugriff brauchst.
@@ -480,7 +480,7 @@ function AirbnbEinkaeufePage({apts=[], benutzerMail}){
                 <td style={{textAlign:"right"}}>{r.menge||1}</td>
                 <td style={{textAlign:"right",whiteSpace:"nowrap",fontWeight:600}}>{r.preis==null?"-":fmt((+r.preis)*(r.menge||1))}</td>
                 <td><select value={r.status||"bestellt"} onChange={e=>statusSetzen(r,e.target.value)} style={{background:st[0],color:st[1],border:"1px solid #e1d8c5",borderRadius:10,fontSize:11,padding:"2px 6px"}}><option value="bestellt">Bestellt</option><option value="geliefert">Geliefert</option><option value="retour">Retourniert</option></select></td>
-                <td style={{whiteSpace:"nowrap"}}><button className="btn btn-g btn-sm" onClick={()=>bearbeiten(r)}>✏</button> <button className="btn btn-g btn-sm" onClick={()=>loeschen(r)}>✕</button></td>
+                <td style={{whiteSpace:"nowrap"}}><button className="btn btn-g btn-sm" onClick={()=>bearbeiten(r)}><Ico n="edit"/></button> <button className="btn btn-g btn-sm" onClick={()=>loeschen(r)}>✕</button></td>
               </tr> ); })}</tbody>
           </table>
         )}
