@@ -56,7 +56,7 @@ function WgNamensschild({a, ms, vorschlag}){
           </select>
           <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"flex-end",marginTop:8}}>
             <div style={{flex:"1 1 220px"}}><label className="fl">Schilderhersteller (E-Mail)</label><input className="fi" value={an} onChange={e=>setAn(e.target.value)} placeholder="bestellung@hersteller.ch"/></div>
-            <button className="btn btn-p btn-sm" style={{width:"auto"}} disabled={busy||name.trim().length<2||!an.trim()} onClick={vorschau}>{busy&&!vs?"Lädt…":"✓ Go: Vorschau"}</button>
+            <button className="btn btn-p btn-sm" style={{width:"auto"}} disabled={busy||name.trim().length<2||!an.trim()} onClick={vorschau}>{busy&&!vs?"Lädt…":"Go: Vorschau"}</button>
           </div>
         </>}
         {vs && <div style={{marginTop:10,background:"#fff",border:"1px solid #e3dccb",borderRadius:8,padding:10}}>
@@ -65,7 +65,7 @@ function WgNamensschild({a, ms, vorschlag}){
           <label className="fl" style={{marginTop:8,display:"block"}}>Text</label><textarea className="fi" rows={16} style={{fontFamily:"inherit",lineHeight:1.45}} value={vs.text} onChange={e=>setVs({...vs,text:e.target.value})}/>
           <div style={{display:"flex",gap:8,justifyContent:"flex-end",marginTop:8}}>
             <button className="btn btn-g btn-sm" style={{width:"auto"}} disabled={busy} onClick={()=>setVs(null)}>Abbrechen</button>
-            <button className="btn btn-p btn-sm" style={{width:"auto"}} disabled={busy||!vs.betreff.trim()||!vs.text.trim()} onClick={senden}>{busy?"Sendet…":"✉ Bestellung senden"}</button>
+            <button className="btn btn-p btn-sm" style={{width:"auto"}} disabled={busy||!vs.betreff.trim()||!vs.text.trim()} onClick={senden}>{busy?"Sendet…":"Bestellung senden"}</button>
           </div>
         </div>}
         {msg && <div style={{fontSize:11.5,marginTop:6,color:/Bestellt/.test(msg)?"#3a5230":"#a4442e"}}>{msg}</div>}
@@ -115,6 +115,13 @@ function NamensschilderPage({tenants, rooms, apts, navigateTo, loadAll}){
     </div>
   );
 }
+const MD_KARTE = {background:"#fff",border:"1px solid #efe9de",borderRadius:14,boxShadow:"0 1px 2px rgba(42,38,32,.04), 0 6px 24px rgba(42,38,32,.05)",padding:"14px 16px"};
+const MD_TITEL = {fontSize:13,fontWeight:600,color:"#2a2620"};
+function MdPunkt({ok, rot, children}){
+  const farbe = rot ? "#c0604f" : ok ? "#7a9a6c" : null;
+  return <span style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:12,color:rot?"#9b4a3e":ok?"#4f6b45":"#7a7062",lineHeight:1.4}}>
+    <span style={{width:7,height:7,borderRadius:"50%",flexShrink:0,background:farbe||"transparent",border:farbe?"none":"1px solid #d8cfbf"}}/>{children}</span>;
+}
 function MieterNamensschild({tenant, onBestellt}) {
   const [name, setName] = useState(tenant.namensschild||"");
   const [busy, setBusy] = useState(false);
@@ -136,17 +143,17 @@ function MieterNamensschild({tenant, onBestellt}) {
     setBusy(false);
   }
   return (
-    <div style={{background:"#faf8f3",border:"1px solid #efe7d6",borderRadius:8,padding:"12px 14px",marginTop:10,fontSize:13}}>
-      <div style={{fontSize:12,fontWeight:600,color:"#5a5448",marginBottom:6}}>Namensschild (Briefkasten &amp; Klingel)</div>
+    <div style={{...MD_KARTE,marginTop:12,fontSize:13}}>
+      <div style={{...MD_TITEL,marginBottom:8}}>Namensschild <span style={{fontWeight:400,color:"#a39b8c"}}>Briefkasten &amp; Klingel</span></div>
       {bestelltAm
-        ? <div><span style={{fontWeight:600}}>{name}</span><span style={{color:"#3a5230",fontSize:11.5}}> · bestellt am {d(bestelltAm)}</span></div>
+        ? <div><span style={{fontWeight:600}}>{name}</span><span style={{marginLeft:10}}><MdPunkt ok>bestellt am {d(bestelltAm)}</MdPunkt></span></div>
         : <>
           {tenant.namensschild
             ? <div style={{color:"#8a8174",fontSize:11.5,marginBottom:6}}>Vom Mieter im Portal angegeben am {d(tenant.namensschild_at)}. Prüfen und Go geben.</div>
-            : <div style={{color:"#a4442e",fontSize:11.5,marginBottom:6}}>Noch nicht angegeben{tenant.namensschild_erinnert_at ? ` · erinnert am ${d(tenant.namensschild_erinnert_at)}` : ""}</div>}
+            : <div style={{marginBottom:8}}><MdPunkt rot>Noch nicht angegeben{tenant.namensschild_erinnert_at ? ` · erinnert am ${d(tenant.namensschild_erinnert_at)}` : ""}</MdPunkt></div>}
           <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}>
             <input className="fi" style={{flex:"1 1 200px",minWidth:0}} value={name} maxLength={60} onChange={e=>setName(e.target.value)} placeholder="z.B. M. Muster"/>
-            <button className="btn btn-p btn-sm" style={{width:"auto"}} disabled={busy||name.trim().length<2} onClick={vorschau}>{busy&&!vs?"Lädt…":"✓ Go: Vorschau"}</button>
+            <button className="btn btn-p btn-sm" style={{width:"auto"}} disabled={busy||name.trim().length<2} onClick={vorschau}>{busy&&!vs?"Lädt…":"Go: Vorschau"}</button>
           </div>
           {vs && <div style={{marginTop:10,background:"#fff",border:"1px solid #e3dccb",borderRadius:8,padding:10}}>
             <div className="fl" style={{marginBottom:3}}>An</div><div style={{fontWeight:600,marginBottom:8}}>{vs.an}</div>
@@ -154,7 +161,7 @@ function MieterNamensschild({tenant, onBestellt}) {
             <label className="fl" style={{marginTop:8,display:"block"}}>Text</label><textarea className="fi" rows={16} style={{fontFamily:"inherit",lineHeight:1.45}} value={vs.text} onChange={e=>setVs({...vs,text:e.target.value})}/>
             <div style={{display:"flex",gap:8,justifyContent:"flex-end",marginTop:8}}>
               <button className="btn btn-g btn-sm" style={{width:"auto"}} disabled={busy} onClick={()=>setVs(null)}>Abbrechen</button>
-              <button className="btn btn-p btn-sm" style={{width:"auto"}} disabled={busy||!vs.betreff.trim()||!vs.text.trim()} onClick={senden}>{busy?"Sendet…":"✉ Bestellung senden"}</button>
+              <button className="btn btn-p btn-sm" style={{width:"auto"}} disabled={busy||!vs.betreff.trim()||!vs.text.trim()} onClick={senden}>{busy?"Sendet…":"Bestellung senden"}</button>
             </div>
           </div>}
         </>}
@@ -176,10 +183,10 @@ function MieterSchluessel({tenant, updateTenant, istWohnung}) {
   }
   return (
     <div>
-      <div style={{background:"#f3f6f0",border:"1px solid #d9e2d2",borderRadius:8,padding:"12px 14px"}}>
+      <div style={MD_KARTE}>
         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,marginBottom:edit?10:8}}>
-          <div style={{fontSize:12,fontWeight:600,color:"#3a5230"}}>Schlüssel des Mieters</div>
-          {!edit && <button className="btn btn-g btn-sm" style={{width:"auto"}} onClick={oeffnen}>✏ Bearbeiten</button>}
+          <div style={MD_TITEL}>Schlüssel des Mieters</div>
+          {!edit && <button className="btn btn-g btn-sm" style={{width:"auto"}} onClick={oeffnen}>Bearbeiten</button>}
         </div>
         {edit ? (<>
           <div style={{display:"flex",gap:16,flexWrap:"wrap",alignItems:"flex-end"}}>
@@ -188,11 +195,11 @@ function MieterSchluessel({tenant, updateTenant, istWohnung}) {
           </div>
           <div style={{display:"flex",gap:8,justifyContent:"flex-end",marginTop:10}}>
             <button className="btn btn-g btn-sm" style={{width:"auto"}} disabled={busy} onClick={()=>setEdit(false)}>Abbrechen</button>
-            <button className="btn btn-p btn-sm" style={{width:"auto"}} disabled={busy} onClick={speichern}>{busy?"Speichert…":"✓ Speichern"}</button>
+            <button className="btn btn-p btn-sm" style={{width:"auto"}} disabled={busy} onClick={speichern}>{busy?"Speichert…":"Speichern"}</button>
           </div>
         </>) : (
           <div style={{display:"flex",gap:28,flexWrap:"wrap",fontSize:13}}>
-            <div><div className="fl" style={{marginBottom:3}}>Schlüsselnummer</div><div style={{fontWeight:600,fontFamily:nrStart?"monospace":"inherit",color:nrStart?"inherit":"#a4442e"}}>{nrStart||"fehlt"}</div></div>
+            <div><div className="fl" style={{marginBottom:3}}>Schlüsselnummer</div><div style={{fontWeight:600,fontFamily:nrStart?"monospace":"inherit",color:nrStart?"inherit":"#a4442e"}}>{nrStart||<MdPunkt rot>fehlt</MdPunkt>}</div></div>
             <div style={{minWidth:0}}><div className="fl" style={{marginBottom:3}}>Extra-Schlüssel</div><div style={{fontWeight:600,whiteSpace:"pre-wrap"}}>{(tenant.extraSchluessel||"").trim()||"-"}</div></div>
           </div>
         )}
@@ -977,25 +984,21 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
               };
               return <button className="btn btn-p btn-sm" onClick={doBexio} style={{marginTop:10}}>Bexio: QR-Rechnung erstellen (Entwurf)</button>;
             })()}
-            <div className="tabs">{[["info","Profil"],["docs","Dokumente"],["komm","Kommunikation"],["uebergabe","Übergabe"],["schluessel","🔑\u00a0Schlüssel"],["drittmeldung","Drittmeldepflicht"],["portal","Portal"]].map(([k,l])=>(<button key={k} className={`tab${tab===k?" on":""}`} onClick={()=>setTab(k)}>{l}</button>))}</div>
+            <div className="tabs">{[["info","Profil"],["docs","Dokumente"],["komm","Kommunikation"],["uebergabe","Übergabe"],["schluessel","Schlüssel"],["drittmeldung","Drittmeldepflicht"],["portal","Portal"]].map(([k,l])=>(<button key={k} className={`tab${tab===k?" on":""}`} onClick={()=>setTab(k)}>{l}</button>))}</div>
             {tab==="info"&&<div>
               {(() => {
                 const ezDocs = (documents||[]).filter(d => d.entity_type==="tenant" && d.entity_id===tenant.id && d.category==="Drittmeldebestätigung (Einzug)");
                 const azDocs = (documents||[]).filter(d => d.entity_type==="tenant" && d.entity_id===tenant.id && d.category==="Drittmeldebestätigung (Auszug)");
                 const badge = (label, status, hasDoc) => {
                   const g = status==="gemeldet";
-                  return (<span style={{display:"inline-flex",alignItems:"center",gap:5}}>
-                    <span style={{color:"var(--muted)"}}>{label}:</span>
-                    <span style={{padding:"1px 9px",borderRadius:20,background:g?"var(--green-soft)":"#f7e4e0",color:g?"#3d4f2f":"#9b4a3e",fontSize:11,fontWeight:600}}>{g?"Gemeldet":"Offen"}</span>
-                    {hasDoc && <span style={{color:"#3d4f2f",fontSize:11}} title="Bestätigung hinterlegt">✓</span>}
-                  </span>);
+                  return <MdPunkt ok={g} rot={!g}>{label} {g?"gemeldet":"offen"}{hasDoc?" · Bestätigung da":""}</MdPunkt>;
                 };
                 return (
-                  <div onClick={()=>setTab("drittmeldung")} title="Zur Drittmeldepflicht" style={{display:"flex",alignItems:"center",gap:14,padding:"9px 13px",background:"var(--surface)",border:"1px solid var(--line-soft)",borderRadius:8,marginBottom:16,fontSize:12,cursor:"pointer",flexWrap:"wrap"}}>
-                    <span style={{fontSize:9.5,textTransform:"uppercase",letterSpacing:".22em",color:"var(--muted)",fontWeight:600}}>Drittmeldepflicht</span>
+                  <div onClick={()=>setTab("drittmeldung")} title="Zur Drittmeldepflicht" style={{...MD_KARTE,padding:"11px 16px",display:"flex",alignItems:"center",gap:"8px 18px",marginBottom:18,fontSize:12,cursor:"pointer",flexWrap:"wrap"}}>
+                    <span style={MD_TITEL}>Drittmeldepflicht</span>
                     {badge("Einzug", tenant.drittmeldungStatus||"offen", ezDocs.length>0)}
                     {badge("Auszug", tenant.drittmeldungAuszugStatus||"offen", azDocs.length>0)}
-                    <span style={{marginLeft:"auto",color:"var(--muted)",fontSize:12}}>→</span>
+                    <span style={{marginLeft:"auto",color:"#a39b8c",fontSize:12}}>Öffnen ›</span>
                   </div>
                 );
               })()}
@@ -1028,7 +1031,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
                 ["Servicegebühr/Mt.",tenant.kautionAufschlag?`CHF ${tenant.kautionAufschlag}`:"CHF 0"],
                 ["Möbliert",tenant.moebliert?"Ja"+(tenant.moeblierungPauschale?` (CHF ${tenant.moeblierungPauschale}${tenant.moeblierungModus==="monatlich"?"/Mt.":" einmalig"})`:""):"Nein"],
                 false && ["Möbliert",tenant.moebliert?"Ja":"Nein"],
-                ["Keine offenen Betreibungen",tenant.noDebt?<span style={{color:"#5a6e4a",fontWeight:600}}>✓ Bestätigt</span>:<span style={{color:"#8a8174"}}>- Nicht bestätigt</span>],
+                ["Keine offenen Betreibungen",tenant.noDebt?<MdPunkt ok>Bestätigt</MdPunkt>:<MdPunkt>Nicht bestätigt</MdPunkt>],
               ].filter(Boolean).map(([l,v])=>(<div key={l} className="ig"><label>{l}</label><span>{v}</span></div>))}</div>
               
               {/* QR-Einzahlungsschein Sektion */}
@@ -1045,7 +1048,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
                 return (
                   <div style={{marginTop:22}}>
                     <div style={{fontSize:9.5,color:"#8a8174",textTransform:"uppercase",letterSpacing:".25em",marginBottom:8,fontWeight:500}}>QR-Einzahlungsschein · Dauerauftrag</div>
-                    <div style={{background:hasQR?"#fafaf7":"#fefcf7",border:"1px solid #e1d8c5",borderRadius:8,padding:"14px 16px"}}>
+                    <div style={MD_KARTE}>
                       {hasQR ? (
                         <>
                           <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:12,flexWrap:"wrap",marginBottom:10}}>
@@ -1059,13 +1062,14 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
                             </div>
                           </div>
                           <div style={{fontSize:10.5,color:"#8a8174",lineHeight:1.6,marginBottom:amountChanged?10:12}}>
-                            {generatedAt && <>📄 Erstellt: {fmtDateDE(generatedAt)}</>}
-                            {sentAt && <> · 📧 Gesendet: {fmtDateDE(sentAt)}</>}
-                            {!sentAt && generatedAt && <> · ⚠️ noch nicht versendet</>}
+                            <span style={{display:"inline-flex",gap:"4px 16px",flexWrap:"wrap"}}>
+                              {generatedAt && <MdPunkt ok>Erstellt {fmtDateDE(generatedAt)}</MdPunkt>}
+                              {sentAt ? <MdPunkt ok>Gesendet {fmtDateDE(sentAt)}</MdPunkt> : (generatedAt && <MdPunkt>noch nicht versendet</MdPunkt>)}
+                            </span>
                           </div>
                           {amountChanged && (
-                            <div style={{background:"#fdf7e8",border:"1px solid #e8d2a8",borderRadius:6,padding:"8px 12px",marginBottom:12,fontSize:11.5,color:"#8a6a2e",lineHeight:1.5}}>
-                              ⚠️ Miete hat sich geändert: CHF {lastAmount?.toLocaleString("de-CH")} → <strong>CHF {miete.toLocaleString("de-CH")}</strong>. Bitte neu generieren und an Mieter senden.
+                            <div style={{background:"#fbf6ec",boxShadow:"inset 2px 0 0 #b8843e",borderRadius:8,padding:"8px 12px",marginBottom:12,fontSize:11.5,color:"#8a6a2e",lineHeight:1.5}}>
+                              Miete hat sich geändert: CHF {lastAmount?.toLocaleString("de-CH")} → <strong>CHF {miete.toLocaleString("de-CH")}</strong>. Bitte neu generieren und an Mieter senden.
                             </div>
                           )}
                           <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
@@ -1075,10 +1079,10 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
                                 if (!confirm(`${action} generieren und an ${tenant.email} senden?\n\nDie QR-Referenz bleibt gleich, nur Betrag wird aktualisiert.`)) return;
                                 generateQrBill(tenant.id);
                               }} disabled={sending}>
-                                {sending ? "⏳ Sende..." : (amountChanged ? "🔄 Neu generieren + senden" : "📧 Erneut senden")}
+                                {sending ? "Sende…" : (amountChanged ? "Neu generieren und senden" : "Erneut senden")}
                               </button>
                             ) : (
-                              <div style={{fontSize:11,color:"#9b4a3e"}}>⚠️ Mieter hat keine Email-Adresse hinterlegt</div>
+                              <MdPunkt rot>Keine E-Mail-Adresse hinterlegt</MdPunkt>
                             )}
                           </div>
                         </>
@@ -1092,11 +1096,11 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
                               if (!confirm(`QR-Einzahlungsschein für ${tenant.vorname} ${tenant.nachname} erstellen und an ${tenant.email} senden?\n\nBetrag: CHF ${miete.toLocaleString("de-CH",{minimumFractionDigits:2,maximumFractionDigits:2})}`)) return;
                               generateQrBill(tenant.id);
                             }} disabled={sending}>
-                              {sending ? "⏳ Erstelle PDF..." : "📄 QR-Einzahlungsschein erstellen + senden"}
+                              {sending ? "Erstelle PDF…" : "QR-Einzahlungsschein erstellen und senden"}
                             </button>
                           ) : (
                             <div style={{fontSize:11.5,color:"#9b4a3e",lineHeight:1.5}}>
-                              ⚠️ Mieter hat keine Email-Adresse hinterlegt. Bitte zuerst Email in den Profil-Daten ergänzen.
+                              Mieter hat keine Email-Adresse hinterlegt. Bitte zuerst Email in den Profil-Daten ergänzen.
                             </div>
                           )}
                         </>
@@ -1108,7 +1112,7 @@ function Mieter({parkplaetze=[],tenants,rooms,apts,partners,contracts,loadContra
               
               {tenant.bemerkung&&<div style={{marginTop:18}}>
                 <div style={{fontSize:9.5,color:"#8a8174",textTransform:"uppercase",letterSpacing:".25em",marginBottom:8,fontWeight:500}}>Bemerkung</div>
-                <div style={{padding:"10px 14px",background:"#fefcf7",border:"1px solid #e1d8c5",borderRadius:6,fontSize:12.5,lineHeight:1.6}}>{tenant.bemerkung}</div>
+                <div style={{...MD_KARTE,fontSize:12.5,lineHeight:1.6,whiteSpace:"pre-wrap"}}>{tenant.bemerkung}</div>
               </div>}
               
               {tenant.bewerberId&&<div style={{marginTop:14,fontSize:11,color:"#8a8174",fontStyle:"italic"}}>↗ Übernommen aus Bewerbung #{tenant.bewerberId}</div>}
