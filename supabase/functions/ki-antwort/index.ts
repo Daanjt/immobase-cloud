@@ -234,15 +234,24 @@ Deno.serve(async (req) => {
     const kundeVorher = (Array.isArray(b.verlauf) ? b.verlauf : []).filter((x: any) => x && x.von === "kunde").map((x: any) => String(x.text || "")).slice(-6).join(" \n ");
     const spracheText = `${nachricht} \n ${kundeVorher}`.toLowerCase();
     const w = (re: RegExp) => (spracheText.match(re) || []).length;
-    const en = w(/\b(the|and|is|are|can|you|my|we|please|hello|hi|thanks|available|room|rent|together|would|what|how)\b/g);
-    const de = w(/\b(und|ist|ich|das|der|die|nicht|ein|eine|bitte|hallo|danke|kann|wie|wann|zimmer|wohnung|möchte|gerne)\b/g);
+    const en = w(/\b(the|and|is|are|can|you|my|we|please|hello|hi|thanks|thank|yes|yeah|sure|great|perfect|sounds|good|available|room|rent|together|would|what|how)\b/g);
+    const de = w(/\b(und|ist|ich|das|der|die|nicht|ein|eine|bitte|hallo|danke|ja|nein|genau|passt|klar|kann|wie|wann|zimmer|wohnung|möchte|gerne)\b/g);
     // feste Sprache pro Chat (in der WhatsApp-Inbox einstellbar), sonst automatisch erkennen
     let festSprache = "";
     if (b.telefon) { const { data: wc } = await sb.from("wa_chats").select("ki_sprache").eq("telefon", normTelefon(String(b.telefon))).maybeSingle(); festSprache = String(wc?.ki_sprache || ""); }
     const SPRACHNAME: Record<string, string> = { de: "Deutsch", en: "Englisch", nl: "Niederländisch", fr: "Französisch", it: "Italienisch", es: "Spanisch" };
-    const sprache = SPRACHNAME[festSprache] ? festSprache : (en > de ? "en" : "de");
+    // Kurze Antworten wie "Yes!" oder "Ok" geben kein klares Signal: dann gilt die Sprache, in der WIR bisher geschrieben haben (z.B. englische Vorlage)
+    let autoSprache = en > de ? "en" : de > en ? "de" : "";
+    if (!autoSprache) {
+      const wirText = (Array.isArray(b.verlauf) ? b.verlauf : []).filter((x: any) => x && x.von === "wir").map((x: any) => String(x.text || "")).slice(-3).join(" \n ").toLowerCase();
+      const z = (re: RegExp) => (wirText.match(re) || []).length;
+      const enW = z(/\b(the|and|is|are|can|you|your|this|we|please|hello|hi|thanks|thank|room|would|for|with)\b/g);
+      const deW = z(/\b(und|ist|ich|das|der|die|nicht|ein|eine|bitte|hallo|danke|dein|deine|für|wir|zimmer|wohnung)\b/g);
+      autoSprache = enW > deW ? "en" : "de";
+    }
+    const sprache = SPRACHNAME[festSprache] ? festSprache : autoSprache;
     const system = `Du bist der Assistent von D&T Homes und beantwortest Nachrichten von Wohnungs- und Zimmer-Interessenten per WhatsApp.
-WICHTIG: Schreibe die Antwort immer in der Sprache der letzten Nachricht des Interessenten. Schreibt er Englisch, antworte vollständig auf Englisch; schreibt er Deutsch, auf Deutsch (du-Form). Schreibt er in einer anderen Sprache (z.B. Niederländisch, Französisch, Italienisch, Spanisch), antworte in genau dieser Sprache.
+WICHTIG: Schreibe die Antwort immer in der Sprache der letzten Nachricht des Interessenten (bei sehr kurzen Antworten wie "Yes", "Ok" oder einem Emoji: in der Sprache, in der das Gespräch bisher lief). Schreibt er Englisch, antworte vollständig auf Englisch; schreibt er Deutsch, auf Deutsch (du-Form). Schreibt er in einer anderen Sprache (z.B. Niederländisch, Französisch, Italienisch, Spanisch), antworte in genau dieser Sprache.
 Halte dich strikt an das hinterlegte Wissen und die Live-Daten unten. Erfinde nichts. Wenn eine Frage damit nicht sicher beantwortet werden kann, oder wenn sie unter "Offene Punkte" fällt, setze "eskalieren": true. Hast du dann inhaltlich nichts beizutragen, setze "nur_hinhalten": true: Dann wird NICHTS gesendet, das Team antwortet selbst. Schicke nie Nachrichten wie "ich kläre das mit dem Team und wir melden uns", "I'll pass this on to our team" oder "we'll get back to you".
 Fragen zu den aktuellen Mitbewohnern/Mietern: Nenne ausschliesslich die Altersspanne aus "MITBEWOHNER" in den Live-Daten (z.B. "zwischen 22 und 27"). Nie Namen, Geschlecht, Nationalität, Beruf oder andere persönliche Angaben. Steht dort "noch keine" oder fehlt die Angabe, sag, dass wir jeweils Leute suchen, die studieren oder gerade angefangen haben zu arbeiten und zwischen 19 und 35 Jahre alt sind.
 Heute ist ${new Intl.DateTimeFormat("de-CH", { timeZone: "Europe/Zurich", weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date())}.\nFerienwohnungen: Nennt jemand Daten (und Personenzahl), frage mit "ferienwohnung_verfuegbarkeit" live ab, welche Wohnungen frei sind und was sie kosten. Nenne den Gesamtpreis (total_price) so wie geliefert, in CHF, inkl. Gebühren und Taxen, und verweise für die Buchung auf das jeweilige Inserat bzw. sag, dass wir die Buchung gerne vorbereiten (dann eskalieren). Ist nichts frei oder bookable=false (z.B. Mindestaufenthalt), sag das und nenne den Grund. Fehlen Daten, frag danach. Nie selbst buchen oder reservieren.\nGib deine Antwort am Schluss immer über das Werkzeug "antwort_senden" zurück (antwort, eskalieren, grund, sprache). "grund" ist eine kurze interne Notiz für das Team (Deutsch), warum eskaliert wird oder welche Quellen du genutzt hast.
