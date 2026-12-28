@@ -215,7 +215,7 @@ function Uebergaben({apts,rooms,tenants,bewerber,protokolle,navigateTo,updateTen
   }
   const oeffneStart = (eintrag, mitInfos) => {
     const t = eintrag.tenant;
-    setMitEinzugsinfo(true); // Infos und Protokoll gehen immer zusammen raus
+    setMitEinzugsinfo(true); // Standard: Infos und Protokoll zusammen; im Dialog abwählbar (nur Protokoll)
     setSNr(((t.schluesselNr||"").trim() || (t.schluesselAnzahl||"").toString().trim()));
     setSExtra((t.extraSchluessel||"").trim());
     setNormalCount(+(t.schluesselAnzahl)||1);
@@ -540,7 +540,11 @@ function Uebergaben({apts,rooms,tenants,bewerber,protokolle,navigateTo,updateTen
               <textarea value={wgText} onChange={e=>setWgText(e.target.value)} rows={2} placeholder="z.B. 1x Keller, 1x Waschküche"
                 style={{width:"100%",padding:"8px 10px",border:"1px solid var(--line)",borderRadius:6,fontSize:13,marginBottom:16,fontFamily:"inherit",resize:"vertical"}}/>
             </>)}
-            {startFor.zahlung && (!startFor.zahlung.kaution || !startFor.zahlung.miete) && (
+            <label style={{display:"flex",gap:10,alignItems:"flex-start",cursor:"pointer",margin:"0 0 16px",padding:"12px 14px",background:"#fff",border:"1px solid #efe9de",borderRadius:12,fontSize:13,lineHeight:1.45,color:"#2a2620"}}>
+              <input type="checkbox" checked={mitEinzugsinfo} onChange={e=>{ setMitEinzugsinfo(e.target.checked); setStartSchritt(1); }} style={{marginTop:3,accentColor:"#2a2620"}}/>
+              <span><span style={{fontWeight:600}}>Einzugsinfos mitsenden</span><br/><span style={{color:"#7a7062",fontSize:12}}>Adresse, Schlüsselbox-Code und Hinweise zum Einzug. Ohne Haken geht nur das Übernahmeprotokoll raus.</span></span>
+            </label>
+            {mitEinzugsinfo && startFor.zahlung && (!startFor.zahlung.kaution || !startFor.zahlung.miete) && (
               <div style={{fontSize:12.5,lineHeight:1.45,margin:"0 0 16px",background:"#fdf1e8",border:"1px solid #ecc9b0",color:"#8a4a2a",borderRadius:8,padding:"10px 12px"}}>
                 {[!startFor.zahlung.kaution && "Kaution", !startFor.zahlung.miete && "1. Miete"].filter(Boolean).join(" und ")} noch nicht als eingegangen erfasst. Die Mail enthält den Code der Schlüsselbox.
               </div>
