@@ -196,6 +196,13 @@ function FinanzenSection({ tenants, apts, rooms, smoobuBookings, parkplaetze=[] 
   };
   const now = new Date();
   const floorFut = (v, fut) => (fut && v<0) ? 0 : v;
+  // Airbnb: Umsatz, der im laufenden oder in einem kuenftigen Monat noch fehlt bis zur Marge 0.
+  // Zusaetzlicher Umsatz kostet Plattform-Kommission, darum durch (1 - Kommissionsanteil) geteilt.
+  const bisBreakEven = (f, vergangen) => {
+    if (vergangen || !(f.marge < 0)) return 0;
+    const anteil = f.umsatz > 0 ? Math.min(0.3, Math.max(0, f.kommission / f.umsatz)) : 0.15;
+    return Math.ceil(-f.marge / (1 - anteil));
+  };
   const months = [];
   for (let i=-5; i<=6; i++){
     const d = new Date(now.getFullYear(), now.getMonth()+i, 1);
@@ -278,7 +285,7 @@ function FinanzenSection({ tenants, apts, rooms, smoobuBookings, parkplaetze=[] 
       const s=new Date(cy,cm,1); const e=new Date(cy,cm+1,0,23,59,59,999); const eNext=new Date(cy,cm+1,1);
       const f=airbnbFin(s,e,eNext,abSel);
       const fut = new Date(cy,cm,1) > new Date(now.getFullYear(),now.getMonth(),1);
-      abMonths.push({ key:`${cy}-${cm}`, label:s.toLocaleDateString("de-CH",{month:"short",year:"2-digit"}), full:s.toLocaleDateString("de-CH",{month:"long",year:"numeric"}), ...f, marge: floorFut(f.marge, fut),
+      abMonths.push({ key:`${cy}-${cm}`, label:s.toLocaleDateString("de-CH",{month:"short",year:"2-digit"}), full:s.toLocaleDateString("de-CH",{month:"long",year:"numeric"}), ...f, marge: floorFut(f.marge, fut), bisBE: bisBreakEven(f, new Date(cy,cm+1,1) <= new Date(now.getFullYear(),now.getMonth(),1)),
         future: fut, current: cy===now.getFullYear()&&cm===now.getMonth() });
       cm++; if(cm>11){cm=0;cy++;}
     }
@@ -286,7 +293,7 @@ function FinanzenSection({ tenants, apts, rooms, smoobuBookings, parkplaetze=[] 
   const abSelKey = `${abMo.getFullYear()}-${abMo.getMonth()}`;
   const abCur = (()=>{ const s=new Date(abMo.getFullYear(),abMo.getMonth(),1), e=new Date(abMo.getFullYear(),abMo.getMonth()+1,0,23,59,59,999), eNext=new Date(abMo.getFullYear(),abMo.getMonth()+1,1);
     const fut = s > new Date(now.getFullYear(),now.getMonth(),1); const f=airbnbFin(s,e,eNext,abSel);
-    return { ...f, marge: floorFut(f.marge, fut), future: fut, full: s.toLocaleDateString("de-CH",{month:"long",year:"numeric"}) }; })();
+    return { ...f, marge: floorFut(f.marge, fut), bisBE: bisBreakEven(f, eNext <= new Date(now.getFullYear(),now.getMonth(),1)), future: fut, full: s.toLocaleDateString("de-CH",{month:"long",year:"numeric"}) }; })();
   const abIstHeute = abMo.getFullYear()===now.getFullYear() && abMo.getMonth()===now.getMonth();
   // Gesamt (WG + Airbnb), seit Dezember 2025
   const combinedMonths = [];
@@ -483,6 +490,13 @@ function FinanzenSection({ tenants, apts, rooms, smoobuBookings, parkplaetze=[] 
               <div style={{fontSize:9,textTransform:"uppercase",letterSpacing:".2em",color:abCur.marge>=0?"#3d4f2f":"#9b4a3e",fontWeight:600,marginBottom:8}}>Marge</div>
               <div style={{fontSize:21,fontWeight:400,fontFamily:"'Manrope',sans-serif",color:abCur.marge>=0?"#3d4f2f":"#9b4a3e",lineHeight:1}}>{abCur.marge>=0?"+":""}{chf(Math.round(abCur.marge))}</div>
             </div>
+            {abCur.bisBE>0 && (
+              <div title="Zusätzlicher Umsatz, der in diesem Monat noch nötig ist, bis die Marge bei null liegt (inkl. Plattform-Kommission auf dem Zusatzumsatz)" style={{background:"#fbf3e6",border:"1px solid #efe0c4",borderRadius:10,padding:"14px 16px"}}>
+                <div style={{fontSize:9,textTransform:"uppercase",letterSpacing:".2em",color:"#8a6420",fontWeight:600,marginBottom:8}}>Bis Break-even</div>
+                <div style={{fontSize:21,fontWeight:400,fontFamily:"'Manrope',sans-serif",color:"#8a6420",lineHeight:1}}>{chf(abCur.bisBE)}</div>
+                <div style={{fontSize:10.5,color:"var(--muted)",marginTop:6}}>Umsatz noch nötig</div>
+              </div>
+            )}
           </div>
           <AirbnbKalender bookings={smoobuBookings} monat={abMo} setMonat={setAbMo} nurWohnung={abSel} />
           <div style={{fontSize:10.5,color:"var(--muted)",marginBottom:8,fontWeight:600}}>Auslastung pro Monat</div>
@@ -517,14 +531,16 @@ function FinanzenSection({ tenants, apts, rooms, smoobuBookings, parkplaetze=[] 
             {(()=>{ const mx=Math.max(1,...abMonths.map(m=>Math.abs(m.marge))); return abMonths.map((m,i)=>{
               const h=Math.max(2,Math.round(Math.abs(m.marge)/mx*H)); const neg=m.marge<0;
               return (
-                <div key={i} onClick={()=>setAbMo(new Date(+m.key.split("-")[0],+m.key.split("-")[1],1))} data-current={m.current?"1":undefined} title={`${m.full}: Marge ${m.marge>=0?"+":""}${chf(Math.round(m.marge))} · Umsatz ${chf(Math.round(m.umsatz))} · Kommission ${chf(Math.round(m.kommission))} · Miete ${chf(Math.round(m.miete))} · Möbl. ${chf(Math.round(m.moeblierung))} · Putzen ${chf(Math.round(m.putzen))} · Wäsche ${chf(Math.round(m.waesche))}`} style={{cursor:"pointer",flex:"1 0 30px",minWidth:30,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"flex-end"}}>
+                <div key={i} onClick={()=>setAbMo(new Date(+m.key.split("-")[0],+m.key.split("-")[1],1))} data-current={m.current?"1":undefined} title={`${m.full}: Marge ${m.marge>=0?"+":""}${chf(Math.round(m.marge))}${m.bisBE>0?` · bis Break-even noch ${chf(m.bisBE)} Umsatz`:""} · Umsatz ${chf(Math.round(m.umsatz))} · Kommission ${chf(Math.round(m.kommission))} · Miete ${chf(Math.round(m.miete))} · Möbl. ${chf(Math.round(m.moeblierung))} · Putzen ${chf(Math.round(m.putzen))} · Wäsche ${chf(Math.round(m.waesche))}`} style={{cursor:"pointer",flex:"1 0 30px",minWidth:30,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"flex-end"}}>
                   <div style={{fontSize:8,color:m.current?"var(--ink)":"var(--muted)",fontWeight:m.current?700:400,marginBottom:2,whiteSpace:"nowrap"}}>{kfmt(m.marge)}</div>
+                  {m.bisBE>0 && <div title={`Bis Break-even fehlen noch ${chf(m.bisBE)} Umsatz`} style={{fontSize:7.5,color:"#8a6420",fontWeight:600,marginBottom:2,whiteSpace:"nowrap"}}>+{kfmt(m.bisBE)}</div>}
                   <div style={{width:"68%",height:h,background:neg?(m.future?"#e0bcb0":"#9b4a3e"):(m.future?"#c5cda8":"#5a6e4a"),borderRadius:"3px 3px 0 0"}}/>
                   <div style={{fontSize:8.5,color:m.current?"var(--ink)":"var(--muted)",fontWeight:(m.key===abSelKey)?700:400,textDecoration:(m.key===abSelKey)?"underline":"none",marginTop:4,whiteSpace:"nowrap"}}>{m.label}</div>
                 </div>
               );
             }); })()}
           </div>
+          {abMonths.some(m=>m.bisBE>0) && <div style={{fontSize:10.5,color:"#8a6420",marginTop:-14,marginBottom:8}}>Orange: Umsatz, der im Monat noch fehlt bis Break-even (Marge 0).</div>}
           </div>
         </>
       )}
