@@ -1,6 +1,6 @@
 // ─── FINANZEN (Monats-KPIs) ──────────────────────────────────────────────────
 // Belegungskalender Airbnb: pro Wohnung ein Monatsraster, belegte Nächte farbig nach Kanal
-function AirbnbKalender({ bookings, monat, setMonat, nurWohnung }){
+function AirbnbKalender({ bookings, monat, setMonat, nurWohnung, bisBEfuer }){
   const heute = new Date(); heute.setHours(0,0,0,0);
   const [moLokal, setMoLokal] = useState(()=>new Date(heute.getFullYear(), heute.getMonth(), 1));
   const mo = monat || moLokal; const setMo = setMonat || setMoLokal;
@@ -61,6 +61,9 @@ function AirbnbKalender({ bookings, monat, setMonat, nurWohnung }){
                 <span style={{fontSize:13,fontWeight:600,color:"var(--ink)"}}>{name}</span>
                 <span style={{fontSize:11,color:"var(--muted)"}}>{belegt} belegt · {frei} frei</span>
               </div>
+              {(()=>{ const be = bisBEfuer ? bisBEfuer(wid, mo) : 0; return be>0 ? (
+                <div title="Zusätzlicher Umsatz, der in diesem Monat für diese Wohnung noch nötig ist, bis die Marge bei null liegt (inkl. Plattform-Kommission)" style={{fontSize:11,color:"#8a6420",background:"#fbf3e6",border:"1px solid #efe0c4",borderRadius:6,padding:"3px 8px",marginBottom:8,display:"inline-block"}}>Bis Break-even: noch {chf(be)} Umsatz</div>
+              ) : null; })()}
               <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",gap:3}}>
                 {["Mo","Di","Mi","Do","Fr","Sa","So"].map(w=><div key={w} style={{fontSize:9,color:"var(--muted)",textAlign:"center",paddingBottom:2}}>{w}</div>)}
                 {zellen}
@@ -498,7 +501,7 @@ function FinanzenSection({ tenants, apts, rooms, smoobuBookings, parkplaetze=[] 
               </div>
             )}
           </div>
-          <AirbnbKalender bookings={smoobuBookings} monat={abMo} setMonat={setAbMo} nurWohnung={abSel} />
+          <AirbnbKalender bookings={smoobuBookings} monat={abMo} setMonat={setAbMo} nurWohnung={abSel} bisBEfuer={(wid, m)=>{ const s0=new Date(m.getFullYear(),m.getMonth(),1), e0=new Date(m.getFullYear(),m.getMonth()+1,0,23,59,59,999), n0=new Date(m.getFullYear(),m.getMonth()+1,1); return bisBreakEven(airbnbFin(s0,e0,n0,wid), n0 <= new Date(now.getFullYear(),now.getMonth(),1)); }} />
           <div style={{fontSize:10.5,color:"var(--muted)",marginBottom:8,fontWeight:600}}>Auslastung pro Monat</div>
           <div ref={zentriereAktuellen} style={{display:"flex",alignItems:"flex-end",gap:4,height:H+52,boxSizing:"border-box",paddingTop:6,marginBottom:22,overflowX:"auto",paddingBottom:2}}>
             {abMonths.map((m,i)=>{
