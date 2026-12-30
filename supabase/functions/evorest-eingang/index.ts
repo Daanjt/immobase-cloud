@@ -40,7 +40,8 @@ Deno.serve(async (req) => {
       alle.push(...(ms.value || []));
       url = ms["@odata.nextLink"] || null;
     }
-    const mails = alle.filter((m: any) => /Einzahlungsbest/i.test(m.subject || ""));
+    // Evorest schickt je nach Fall "Einzahlungsbestätigung verfügbar - ..." oder "Kaution eingezahlt - ..."
+    const mails = alle.filter((m: any) => /Einzahlungsbest|Kaution eingezahlt/i.test(m.subject || ""));
     const [{ data: apts }, { data: rooms }, { data: tenants }] = await Promise.all([
       sb.from("apartments").select("id,adresse,refnr"),
       sb.from("rooms").select("id,apt_id,tenant_id"),
