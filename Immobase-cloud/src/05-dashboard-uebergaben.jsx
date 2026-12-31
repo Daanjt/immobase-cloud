@@ -359,9 +359,14 @@ function Uebergaben({apts,rooms,tenants,bewerber,protokolle,navigateTo,updateTen
                 let aktion;
                 if (s.kategorie === "review") aktion = {txt:"Prüfen & abschicken", fn:(e)=>{e.stopPropagation(); navigateTo&&navigateTo("mieter",t.id);}, primaer:true};
                 else if (s.kategorie === "todo") aktion = {txt:"Infos & Protokoll senden", fn:(e)=>{e.stopPropagation(); oeffneStart({...s, zahlung:x}, true);}, primaer:(x.kaution && x.miete) || !!s.unversendet || (s.daysTilEinzug != null && s.daysTilEinzug <= 0)};
-                else if (s.kategorie === "waiting" && !x.infos && x.kaution && x.miete && !(s.daysTilEinzug != null && s.daysTilEinzug < -7)) aktion = {txt:"Einzugsinfo senden", fn:einzugsinfo, primaer:false}; // Protokoll lief bewusst ohne Infos: Infos bleiben moeglich, aber nur als zweitrangige Aktion
                 else aktion = {txt:"Öffnen", fn:(e)=>{e.stopPropagation(); navigateTo&&navigateTo("mieter",t.id);}, primaer:false};
                 const ueberfaellig = s.daysTilEinzug != null && s.daysTilEinzug < 0 && s.kategorie === "todo";
+                // Status-Text verlinkt auf das Übergabeprotokoll, sobald eines verschickt wurde
+                const protUrl = s.latest && s.latest.signUrl;
+                const protTxt = protUrl ? <a href={protUrl} target="_blank" rel="noopener" onClick={e=>e.stopPropagation()} title="Übergabeprotokoll öffnen" style={{color:"inherit",textDecoration:"underline",textUnderlineOffset:2}}>{prot.txt}</a> : prot.txt;
+                // Protokoll lief bewusst ohne Infos: Infos bleiben moeglich, aber nur als kleiner Zusatzknopf
+                const infosNachsenden = s.kategorie === "waiting" && !x.infos && !(s.daysTilEinzug != null && s.daysTilEinzug < -7);
+                const infosKnopf = (stil) => infosNachsenden ? <button title="Einzugsinfo (Adresse, Schlüsselbox, Hinweise) nachträglich senden" onClick={einzugsinfo} style={{background:"transparent",border:"none",color:"#8a8174",fontSize:12,cursor:"pointer",textDecoration:"underline",textUnderlineOffset:2,fontFamily:"inherit",...stil}}>Infos senden</button> : null;
                 if (mobil) return (
                   <div key={t.id} style={{background:"#fff", border:"1px solid " + (s.kategorie === "review" ? "#c9d6e3" : "#efe9de"), borderRadius:14, padding:"14px 16px", marginBottom:10, boxShadow:"0 1px 2px rgba(42,38,32,.04), 0 6px 24px rgba(42,38,32,.05)"}}>
                     <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:10}}>
@@ -374,9 +379,10 @@ function Uebergaben({apts,rooms,tenants,bewerber,protokolle,navigateTo,updateTen
                       <span style={{display:"inline-flex",alignItems:"center",gap:5}}>1. Miete <Punkt ok={x.miete}/></span>
                       <span style={{display:"inline-flex",alignItems:"center",gap:5}}>Infos {(!x.infos && s.daysTilEinzug != null && s.daysTilEinzug < -7) ? <span style={{color:"#c9c0b0"}}>eingezogen</span> : <Punkt ok={x.infos}/>}</span>
                     </div>
-                    <div style={{fontSize:12,color:prot.farbe,marginBottom:10}}>Protokoll: {prot.txt}</div>
+                    <div style={{fontSize:12,color:prot.farbe,marginBottom:10}}>Protokoll: {protTxt}</div>
                     <div style={{display:"flex",alignItems:"center",gap:10}}>
                       <button onClick={aktion.fn} style={{flex:1,background: s.kategorie === "review" ? "#2c4a6e" : aktion.primaer ? "#2a2620" : "transparent", color: (s.kategorie === "review" || aktion.primaer) ? "#fefcf7" : "#4a4439", border: (s.kategorie === "review" || aktion.primaer) ? "none" : "1px solid #e6dfd1", borderRadius:8, padding:"10px 14px", fontSize:13, fontWeight:600, fontFamily:"inherit", cursor:"pointer"}}>{aktion.txt}</button>
+                      {infosKnopf({padding:"8px 4px"})}
                       {s.kategorie !== "done" && <button onClick={(e)=>{e.stopPropagation(); if(window.confirm("Übergabe ohne digitales Protokoll als erledigt markieren?")) updateTenant(t.id,{uebergabeStatus:"erledigt", uebergabeNotiz:"Manuell als erledigt markiert"});}} style={{background:"transparent",border:"none",color:"#a39a8a",fontSize:12,cursor:"pointer",padding:"8px 4px"}}>erledigt</button>}
                     </div>
                   </div>
@@ -389,9 +395,10 @@ function Uebergaben({apts,rooms,tenants,bewerber,protokolle,navigateTo,updateTen
                       onClick={(!x.kaution || (x.garantie && !t.kautionEingegangenAm)) ? (e)=>{e.stopPropagation(); if(window.confirm(x.garantie ? `Ist die Kaution für ${t.vorname} (Garantie) inzwischen effektiv eingegangen?` : `Kaution von ${t.vorname} als eingegangen markieren?`)) updateTenant(t.id,{kautionEingegangenAm:new Date().toISOString().slice(0,10)});} : undefined}/></td>
                     <td style={{...td,textAlign:"center"}}><Punkt ok={x.miete} titel={x.mieteInfo}/></td>
                     <td style={{...td,textAlign:"center"}}>{(!x.infos && s.daysTilEinzug != null && s.daysTilEinzug < -7) ? <span title="Schon eingezogen" style={{color:"#c9c0b0",fontSize:11}}>eingezogen</span> : <Punkt ok={x.infos} titel={x.infos ? `Gesendet am ${new Date(t.einzugsinfoGesendetAt).toLocaleDateString("de-CH")}` : "Noch nicht gesendet"} onClick={!x.infos ? einzugsinfo : undefined}/>}</td>
-                    <td style={{...td,whiteSpace:"nowrap",color:prot.farbe,fontSize:12}}>{prot.txt}</td>
+                    <td style={{...td,whiteSpace:"nowrap",color:prot.farbe,fontSize:12}}>{protTxt}</td>
                     <td style={{...td,textAlign:"right",whiteSpace:"nowrap"}}>
                       <button onClick={aktion.fn} style={{background: s.kategorie === "review" ? "#2c4a6e" : aktion.primaer ? "#2a2620" : "transparent", color: (s.kategorie === "review" || aktion.primaer) ? "#fefcf7" : "#4a4439", border: (s.kategorie === "review" || aktion.primaer) ? "none" : "1px solid #e6dfd1", borderRadius:8, padding:"0 14px", height:30, fontSize:12, fontWeight:600, fontFamily:"inherit", cursor:"pointer"}}>{aktion.txt}</button>
+                      {infosKnopf({marginLeft:8,padding:0})}
                       {s.kategorie !== "done" && <button title="Übergabe ohne digitales Protokoll als erledigt markieren" onClick={(e)=>{e.stopPropagation(); if(window.confirm("Übergabe ohne digitales Protokoll als erledigt markieren?")) updateTenant(t.id,{uebergabeStatus:"erledigt", uebergabeNotiz:"Manuell als erledigt markiert"});}} style={{marginLeft:6,background:"transparent",border:"none",color:"#a39a8a",fontSize:11,cursor:"pointer"}}>erledigt</button>}
                     </td>
                   </tr>
