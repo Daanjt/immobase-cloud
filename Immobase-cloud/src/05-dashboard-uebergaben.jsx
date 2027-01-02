@@ -740,8 +740,11 @@ function Dashboard({istAdmin=true,parkVertraege=[],loadParkVertraege,parkplaetze
     .reduce((s,t) => s + moeblVon(t), 0);
   
   // Einnahmen = Zimmer-Miete + Strom + Servicegebühr + monatliche Moeblierung (alles inkl.)
-  const wgEinnahmenIst = wgRooms.filter(r=>r.occupied).reduce((s,r)=>{const _t=tenants.find(x=>x.id===r.tenantId);return s+((_t&&_t.mietzins!=null&&_t.mietzins!=="")?+_t.mietzins:(+r.miete||0));},0) + wgStromIst + wgAufschlag + wgMoeblierung;
-  const wgEinnahmenMax = wgRooms.reduce((s,r)=>s+(+r.miete||0),0) + wgStromMax + wgAufschlag + wgMoeblierung;
+  // Belegte Zimmer: effektiver Mietzins des Mieters (kann vom Inseratspreis abweichen). Freie Zimmer: Inseratspreis.
+  const _zimmerMiete = (r) => { const _t = r.occupied ? tenants.find(x=>x.id===r.tenantId) : null; return (_t&&_t.mietzins!=null&&_t.mietzins!=="") ? +_t.mietzins : (+r.miete||0); };
+  const wgEinnahmenIst = wgRooms.filter(r=>r.occupied).reduce((s,r)=>s+_zimmerMiete(r),0) + wgStromIst + wgAufschlag + wgMoeblierung;
+  // Max = Ist + was die freien Zimmer bringen wuerden. Ein tieferer Vertragspreis bei einem belegten Zimmer ist kein Leerstand.
+  const wgEinnahmenMax = wgRooms.reduce((s,r)=>s+_zimmerMiete(r),0) + wgStromMax + wgAufschlag + wgMoeblierung;
   
   const wgMargeIst = wgEinnahmenIst - wgAusgaben;
   const wgMargeMax = wgEinnahmenMax - wgAusgaben;
